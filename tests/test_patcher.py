@@ -89,7 +89,7 @@ def main_device():
     found = params(pat)
     longs = [p[1] for p in found]
     check(len(longs) == len(set(longs)), "parameter long names are unique")
-    check(len(found) == 42, f"41 automatable parameters + the State blob ({len(found)} found)")
+    check(len(found) == 29, f"28 automatable parameters + the State blob ({len(found)} found)")
     blob = [p for p in found if p[0] == "State"]
     check(len(blob) == 1 and blob[0][2]["parameter_type"] == 3 and blob[0][2]["parameter_invisible"] == 1,
           "State is a hidden blob parameter")
@@ -101,7 +101,7 @@ def main_device():
         panel_src = f.read()
     for word in proute.split()[1:]:
         check(f'"{word}"' in panel_src, f"panel sends '{word}' (route outlet in use)")
-    sroute = [t for t in texts if t.startswith("route inst ")][0].split()[1:]
+    sroute = [t for t in texts if t.startswith("route inst0 ")][0].split()[1:]
     for word in sroute:
         check(any(t == f"prepend param {word}" for t in texts), f"parameter {word} echoes back to the panel")
     check(any(t.startswith("delay ") for t in texts) and texts.count("gate 1") == 2, "MIDI and SPLIT outputs pass a load gate")

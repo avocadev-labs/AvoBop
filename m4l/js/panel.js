@@ -1,4 +1,6 @@
 // panel.js — the AVO BOP device face (jsui, mgraphics) and the owner of its state. build_device.py prepends core.js.
+// Left: the BopPad's four physical quadrants A-D (click = edit that quadrant; lit while it receives MIDI). Centre: the
+// 12 Rytm instruments (click = assign to the quadrant being edited). Right: that quadrant's four modulation slots.
 // Everything the BopPad sends arrives here byte by byte ("byte n" from [midiin]); core.js translates it and the result
 // leaves through outlet 0 at once — there is no Send/Apply step. Outlet 0 messages (routed in build_device.py):
 //   midi <bytes…>              -> load gate -> [midiout] (the track's MIDI To)
@@ -25,9 +27,13 @@ var AUTOSAVE_MS = 1200;        // after the last change
 var AUTOSAVE_NAME = "last-session.avobop.json";
 var APP_DIR = "Documents/AVO BOP";      // shared with AVO BOP.app; install.sh creates it (Max js cannot)
 var FILE_CHUNK = 16000;        // Max's File string calls are limited to 32767 characters
-var GRID_X = 10, GRID_Y = 26, CELL_W = 56, CELL_H = 30, CELL_GAP = 4;
-var MID_X = 258, MID_W = 140;
-var MOD_X = 410, MOD_Y = 24, MOD_H = 22, MOD_STEP = 25, MOD_W = 340;
+var EDGE_X = 10;
+var PAD_CX = 88, PAD_CY = 77, PAD_R = 52, HUB_R = 13;   // the circular BopPad
+var QUAD_ANGLES = [Math.PI, 1.5 * Math.PI, 0, 0.5 * Math.PI];  // wedge start angles, clockwise: A top-left, B top-right, C bottom-right, D bottom-left
+var QUAD_GLOW_MS = 180;        // a quadrant glows this long after each message it receives
+var GRID_X = 180, GRID_Y = 26, CELL_W = 50, CELL_H = 22, CELL_GAP = 4, CELL_VGAP = 3;
+var STRIP_Y = 101, STRIP_W = 212;
+var MOD_X = 404, MOD_Y = 24, MOD_H = 22, MOD_STEP = 25, MOD_W = 346;
 var FOOT_Y = 131;
 var KEY_W = 26;                // note overlay: white key width
 
@@ -46,7 +52,8 @@ var parser = createParser();
 var ui = {
     ready: false, active: true, overlay: null, editSlot: 0, octave: 3, inAt: -1e9, outAt: -1e9, rytmAt: -1e9,
     message: "", messageAt: -1e9, warn: false, meters: [0, 0, 0, 0], midiTo: null, midiToCh: null, midiFrom: null,
-    inPorts: null, helpers: {}, unrouted: {}, dirty: true, changedAt: -1e9, saved: true, monitor: []
+    inPorts: null, helpers: {}, unrouted: {}, dirty: true, changedAt: -1e9, saved: true, monitor: [],
+    quadInAt: [-1e9, -1e9, -1e9, -1e9]
 };
 var hits = [];
 var smoothTask = null;
@@ -71,7 +78,7 @@ function bang() {
 }
 
 function frame() {
-    if (ui.dirty || now() - ui.inAt < 2 * LED_MS || now() - ui.outAt < 2 * LED_MS || now() - ui.messageAt < MESSAGE_MS + 100) {
+    if (ui.dirty || now() - ui.inAt < QUAD_GLOW_MS + FRAME_MS || now() - ui.outAt < 2 * LED_MS || now() - ui.messageAt < MESSAGE_MS + 100) {
         ui.dirty = false;
         mgraphics.redraw();
     }
@@ -102,8 +109,9 @@ function byte(b) {
     ui.inAt = now();
     logMonitor("IN ", msg);
     if (!ui.active) return;
-    var out = handleInput(engine, msg);
-    if (out.length) dispatch(out);
+    var routed = routeInput(engine, msg);
+    if (routed.quad >= 0) ui.quadInAt[routed.quad] = ui.inAt;
+    if (routed.out.length) dispatch(routed.out);
     if (!isEmpty(engine.smooth) && smoothTask) smoothTask.repeat();
 }
 
@@ -125,12 +133,9 @@ function dispatch(out) {
 }
 
 function meterFor(m) {
-    var inst = preset.instruments[preset.selected], p = PARAMS[m.dest];
-    for (var s = 0; s < SLOTS; s++) {
-        if (inst.mods[s].dest !== m.dest) continue;
-        var top = p.encoding.type === "cc" ? p.range[1] : 16383;
-        ui.meters[s] = top > 0 ? m.value / top : 0;
-    }
+    if (m.quad !== preset.selected || m.slot === undefined) return;
+    var p = PARAMS[m.dest], top = p.encoding.type === "cc" ? p.range[1] : 16383;
+    ui.meters[m.slot] = top > 0 ? m.value / top : 0;
 }
 
 function logMonitor(dir, bytes) {
@@ -149,26 +154,26 @@ function hello(ch) {
 
 // ================================================================== Live parameters (automation, recall)
 
-var INST_SHORT = INSTRUMENTS;
-
 /** Pushes the preset's parameter-backed fields to the Live parameters (preset import / autosave restore). */
 function pushAllParams() {
-    outlet(0, "setparam", "inst", preset.selected);
-    for (var i = 0; i < 12; i++) {
-        outlet(0, "setparam", "trig" + i, preset.instruments[i].triggerMode === "chromatic" ? 1 : 0);
-        outlet(0, "setparam", "note" + i, preset.instruments[i].chromaticNote);
+    for (var q = 0; q < 4; q++) {
+        var quad = preset.quadrants[q];
+        outlet(0, "setparam", "inst" + q, quad.instrument);
+        outlet(0, "setparam", "trig" + q, quad.triggerMode === "chromatic" ? 1 : 0);
+        outlet(0, "setparam", "note" + q, quad.chromaticNote);
     }
 }
 
-/** Echo of a Live parameter: "param <name> <value>". The parameters are the truth for these fields. */
+/** Echo of a Live parameter: "param <name> <value>". The parameters are the truth for these fields:
+ *  inst0-3 / trig0-3 / note0-3 = quadrant A-D's instrument, trigger mode and chromatic note; mon/mdep/mlo/mhi0-3 = slot macros. */
 function param(name, value) {
-    var m, before = JSON.stringify([preset.selected, preset.instruments, engine.macros]);
-    if (name === "inst") {
-        selectInstrument(engine, clamp(Math.round(value), 0, 11));
-    } else if ((m = /^trig(\d+)$/.exec(name))) {
-        preset.instruments[+m[1]].triggerMode = value >= 0.5 ? "chromatic" : "normal";
-    } else if ((m = /^note(\d+)$/.exec(name))) {
-        preset.instruments[+m[1]].chromaticNote = clamp(Math.round(value), CHROMATIC_LO, CHROMATIC_HI);
+    var m, before = JSON.stringify([preset.quadrants, engine.macros]);
+    if ((m = /^inst(\d)$/.exec(name))) {
+        assignInstrument(engine, +m[1], clamp(Math.round(value), 0, 11));
+    } else if ((m = /^trig(\d)$/.exec(name))) {
+        preset.quadrants[+m[1]].triggerMode = value >= 0.5 ? "chromatic" : "normal";
+    } else if ((m = /^note(\d)$/.exec(name))) {
+        preset.quadrants[+m[1]].chromaticNote = clamp(Math.round(value), CHROMATIC_LO, CHROMATIC_HI);
     } else if ((m = /^mon(\d)$/.exec(name))) {
         engine.macros[+m[1]].on = value >= 0.5;
     } else if ((m = /^mdep(\d)$/.exec(name))) {
@@ -179,7 +184,7 @@ function param(name, value) {
         engine.macros[+m[1]].hi = clamp(value / 100, 0, 1);
     } else return;
     // recall and our own setparam echo repeat known values: only a real change marks the set as edited
-    if (JSON.stringify([preset.selected, preset.instruments, engine.macros]) !== before) changed(false);
+    if (JSON.stringify([preset.quadrants, engine.macros]) !== before) changed(false);
 }
 
 // ================================================================== persistence
@@ -307,9 +312,10 @@ function edit(path, jsonValue) {
     if (path === "@import") { outlet(0, "opendialog"); return; }
     var res = applyEdit(preset, path, value);
     if (!res.ok) { say(res.errors[0] || "Edit refused", true); sendEditor(); return; }
+    // swapped in place: held notes keep sounding and still end on the Rytm note they started (core.js active map)
     preset = res.preset;
-    dispatch(loadPreset(engine, preset));
-    if (/^instruments\.\d+\.(triggerMode|chromaticNote)$/.test(path) || path === "selected") pushAllParams();
+    engine.preset = preset;
+    if (/^quadrants\.\d\.(instrument|triggerMode|chromaticNote)$/.test(path)) pushAllParams();
     changed(true);
 }
 
@@ -429,6 +435,7 @@ function keycap(x, y, w, h, label, lit, size) {
     text(label, x + w / 2, y + h / 2 + (size || 11) * 0.36, size || 11, lit ? C.green : C.white, true, 1);
 }
 
+
 // ================================================================== paint
 
 function paint() {
@@ -439,59 +446,114 @@ function paint() {
     vgrad(0, 0, VW, VH, C.shellTop, C.shellBottom, 0);
     strokeRect(0, 0, VW, VH, C.edge, 0, 1);
     drawHeader();
-    drawGrid();
+    drawPad();
     if (ui.overlay === "note") drawNoteOverlay();
-    else { drawSelected(); drawMods(); }
+    else { drawGrid(); drawStrip(); drawMods(); }
     drawFooter();
     g.restore();
 }
 
+function quad() { return preset.quadrants[preset.selected]; }
+
 function drawHeader() {
-    text("AVO BOP", GRID_X, 17, 12, C.white, true, 0);
-    text("BOPPAD › RYTM", GRID_X + 62, 17, 8, C.dim, false, 0);
+    text("AVO BOP", EDGE_X, 17, 12, C.white, true, 0);
     var t = now(), bop = bopStatus();
-    led(176, 13, t - ui.inAt < LED_MS, C.green); text("IN", 184, 16, 8, C.dim, true, 0);
-    led(206, 13, t - ui.outAt < LED_MS, C.green); text("OUT", 214, 16, 8, C.dim, true, 0);
-    led(MID_X + 6, 13, bop.ok === true, bop.ok === false ? C.amber : C.green);
-    if (bop.ok === false) rect(MID_X + 2, 9, 8, 8, C.amber, 8);
-    text(fit(bop.text, 8, true, 128), MID_X + 14, 16, 8, bop.ok === false ? C.amber : C.dim, true, 0);
-    text("MOD", MOD_X, 16, 8, C.dim, true, 0);
-    text("SOURCE › DESTINATION", MOD_X + 50, 16, 8, C.faint, true, 0);
+    led(110, 13, t - ui.inAt < LED_MS, C.green); text("IN", 117, 16, 8, C.dim, true, 0);
+    led(140, 13, t - ui.outAt < LED_MS, C.green); text("OUT", 147, 16, 8, C.dim, true, 0);
+    led(GRID_X + 4, 13, bop.ok === true, bop.ok === false ? C.amber : C.green);
+    text(fit(bop.text, 8, true, 140), GRID_X + 12, 16, 8, bop.ok === false ? C.amber : C.dim, true, 0);
+    if (ui.overlay === "note") return;
+    text("RYTM", GRID_X + STRIP_W, 16, 8, C.faint, true, 2);
+    text("PAD " + quad().id + " MODS", MOD_X, 16, 8, C.dim, true, 0);
+    text("SOURCE › DESTINATION", MOD_X + 76, 16, 8, C.faint, true, 0);
     text("DEPTH", MOD_X + MOD_W, 16, 8, C.faint, true, 2);
 }
 
+/** The BopPad seen from above: four 90° quadrants around a hub, A-D clockwise from the top left. */
+function wedge(q, r) {
+    var a = QUAD_ANGLES[q];
+    g.move_to(PAD_CX, PAD_CY);
+    g.arc(PAD_CX, PAD_CY, r, a, a + Math.PI / 2);
+    g.close_path();
+}
+
+function drawPad() {
+    var t = now();
+    rect(PAD_CX - PAD_R - 4, PAD_CY - PAD_R - 4, 2 * PAD_R + 8, 2 * PAD_R + 8, [0.03, 0.03, 0.035, 1], 2 * PAD_R + 8);
+    for (var q = 0; q < 4; q++) {
+        var quadQ = preset.quadrants[q], sel = q === preset.selected;
+        var glow = Math.max(0, 1 - (t - ui.quadInAt[q]) / QUAD_GLOW_MS), held = engine.heldPerQuad[q] > 0;
+        var p = g.pattern_create_radial(PAD_CX, PAD_CY, HUB_R, PAD_CX, PAD_CY, PAD_R);
+        p.add_color_stop_rgba(0, 0.20, 0.205, 0.215, 1);
+        p.add_color_stop_rgba(1, 0.125, 0.128, 0.135, 1);
+        g.set_source(p);
+        wedge(q, PAD_R);
+        g.fill();
+        if (glow > 0 || held) {
+            color([C.green[0], C.green[1], C.green[2], held ? Math.max(0.35, glow * 0.75) : glow * 0.75]);
+            wedge(q, PAD_R);
+            g.fill();
+        }
+        var mid = QUAD_ANGLES[q] + Math.PI / 4, lx = PAD_CX + Math.cos(mid) * PAD_R * 0.58, ly = PAD_CY + Math.sin(mid) * PAD_R * 0.58;
+        text(quadQ.id, lx, ly - 5, 8, sel ? C.green : C.dim, true, 1);
+        text(INSTRUMENTS[quadQ.instrument], lx, ly + 8, 12, glow > 0.3 ? C.ebony : (sel ? C.white : C.label), true, 1);
+        if (quadQ.triggerMode === "chromatic") text(noteName(quadQ.chromaticNote), lx, ly + 17, 7, C.green, true, 1);
+        var hx = Math.cos(mid) >= 0 ? PAD_CX : PAD_CX - PAD_R, hy = Math.sin(mid) >= 0 ? PAD_CY : PAD_CY - PAD_R;
+        hit("quad", hx, hy, PAD_R, PAD_R, q);
+    }
+    color(C.shellBottom);     // the dividing cross and the hub, as on the hardware
+    g.set_line_width(3);
+    g.move_to(PAD_CX - PAD_R, PAD_CY); g.line_to(PAD_CX + PAD_R, PAD_CY);
+    g.move_to(PAD_CX, PAD_CY - PAD_R); g.line_to(PAD_CX, PAD_CY + PAD_R);
+    g.stroke();
+    color(C.green);           // the edited quadrant's outline goes over the cross, under the hub
+    g.set_line_width(2);
+    wedge(preset.selected, PAD_R - 1);
+    g.stroke();
+    rect(PAD_CX - HUB_R, PAD_CY - HUB_R, 2 * HUB_R, 2 * HUB_R, C.recess, 2 * HUB_R);
+    strokeRect(PAD_CX - HUB_R, PAD_CY - HUB_R, 2 * HUB_R, 2 * HUB_R, C.edge, 2 * HUB_R, 1);
+    text("BOP", PAD_CX, PAD_CY + 3, 7, C.faint, true, 1);
+}
+
+/** Quadrant letters using each instrument, e.g. "AC". */
+function quadsOn(instIndex) {
+    var s = "";
+    for (var q = 0; q < 4; q++) if (preset.quadrants[q].instrument === instIndex) s += QUADRANTS[q];
+    return s;
+}
+
 function drawGrid() {
+    var assigned = quad().instrument;
     for (var i = 0; i < 12; i++) {
         var col = i % 4, row = Math.floor(i / 4);
-        var x = GRID_X + col * (CELL_W + CELL_GAP), y = GRID_Y + row * (CELL_H + CELL_GAP);
-        var inst = preset.instruments[i], held = engine.heldPerInst[i] > 0;
-        keycap(x, y, CELL_W, CELL_H, INST_SHORT[i], preset.selected === i, 12);
-        if (inst.triggerMode === "chromatic") text(noteName(inst.chromaticNote), x + CELL_W - 4, y + 10, 7, preset.selected === i ? C.green : C.dim, true, 2);
-        if (preset.global.trackChannels[i] === 0) text("OFF", x + 4, y + 10, 7, C.amber, true, 0);
-        if (held) rect(x + CELL_W / 2 - 8, y + CELL_H - 5, 16, 2, C.green, 1);
+        var x = GRID_X + col * (CELL_W + CELL_GAP), y = GRID_Y + row * (CELL_H + CELL_VGAP);
+        keycap(x, y, CELL_W, CELL_H, INSTRUMENTS[i], assigned === i, 11);
+        var tags = quadsOn(i);
+        if (tags) text(tags, x + CELL_W - 3, y + 8, 7, assigned === i ? C.green : C.dim, true, 2);
+        if (preset.global.trackChannels[i] === 0) text("OFF", x + 3, y + 8, 7, C.amber, true, 0);
         hit("inst", x, y, CELL_W, CELL_H, i);
     }
 }
 
-function drawSelected() {
-    var inst = preset.instruments[preset.selected], x = MID_X, mode = inst.triggerMode;
-    rect(x, 24, MID_W, 100, C.recess, 3);
-    text("SELECTED", x + 8, 36, 8, C.dim, true, 0);
-    text(inst.id, x + 8, 62, 24, C.white, true, 0);
-    var machine = inst.machine || "machine: any";
-    text(fit(machine, 8, false, 70), x + MID_W - 8, 36, 8, C.dim, false, 2);
-    var tgt = triggerTarget(preset, preset.selected);
-    text(tgt.ch > 0 ? "trig ch " + tgt.ch : "trig ch OFF", x + MID_W - 8, 60, 9, tgt.ch > 0 ? C.label : C.amber, true, 2);
-    text("TRIGGER", x + 8, 80, 8, C.dim, true, 0);
-    segment(x + 8, 84, MID_W - 16, 15, ["NORMAL", "CHROMATIC"], mode === "chromatic" ? 1 : 0, "trigmode");
-    var note = mode === "chromatic" ? inst.chromaticNote : inst.triggerNote;
-    rect(x + 8, 104, MID_W - 16, 15, [0.03, 0.03, 0.035, 1], 2);
-    text("‹", x + 16, 115, 11, C.label, true, 1);
-    text("›", x + MID_W - 16, 115, 11, C.label, true, 1);
-    text(noteName(note) + "  ·  " + note, x + MID_W / 2, 115, 9, mode === "chromatic" ? C.green : C.white, true, 1);
-    hit("notestep", x + 8, 104, 20, 15, -1);
-    hit("notestep", x + MID_W - 28, 104, 20, 15, 1);
-    hit("noteopen", x + 28, 104, MID_W - 56, 15, 0);
+/** Under the instruments: the edited quadrant's trigger mode and note, its input channel and its trigger channel. */
+function drawStrip() {
+    var qd = quad(), x = GRID_X, y = STRIP_Y, chromatic = qd.triggerMode === "chromatic", tgt = triggerTarget(preset, preset.selected);
+    rect(x, y, STRIP_W, 27, C.recess, 3);
+    text("PAD " + qd.id + " › " + INSTRUMENTS[qd.instrument], x + 6, y + 10, 8, C.white, true, 0);
+    var info = "in ch " + qd.channel + (qd.note >= 0 ? " · note " + qd.note : "") + "  ·  " + (tgt.ch > 0 ? "trig ch " + tgt.ch : "trig ch OFF");
+    text(info, x + STRIP_W - 6, y + 10, 7, tgt.ch > 0 ? C.dim : C.amber, true, 2);
+    hit("inch", x + 110, y, STRIP_W - 110, 12, 0);
+    segment(x + 4, y + 13, 96, 12, ["NORMAL", "CHROM"], chromatic ? 1 : 0, "trigmode");
+    var note = chromatic ? qd.chromaticNote : normalNote(qd);
+    var nx = x + 106, nw = STRIP_W - 110;
+    rect(nx, y + 13, nw, 12, [0.03, 0.03, 0.035, 1], 2);
+    text("‹", nx + 7, y + 22, 10, C.label, true, 1);
+    text("›", nx + nw - 7, y + 22, 10, C.label, true, 1);
+    text(noteName(note) + " · " + note + (!chromatic && qd.triggerNote === AUTO_NOTE ? " auto" : ""), nx + nw / 2, y + 22, 8,
+        chromatic ? C.green : C.white, true, 1);
+    hit("notestep", nx, y + 13, 16, 12, -1);
+    hit("notestep", nx + nw - 16, y + 13, 16, 12, 1);
+    hit("noteopen", nx + 16, y + 13, nw - 32, 12, 0);
 }
 
 function segment(x, y, w, h, labels, sel, id) {
@@ -499,40 +561,46 @@ function segment(x, y, w, h, labels, sel, id) {
     rect(x, y, w, h, [0.03, 0.03, 0.035, 1], 2);
     for (var i = 0; i < labels.length; i++) {
         if (i === sel) { rect(x + i * cw + 1, y + 1, cw - 2, h - 2, C.greenDim, 2); strokeRect(x + i * cw + 1, y + 1, cw - 2, h - 2, C.green, 2, 1); }
-        text(labels[i], x + i * cw + cw / 2, y + h / 2 + 3, 8, i === sel ? C.green : C.dim, true, 1);
+        text(labels[i], x + i * cw + cw / 2, y + h / 2 + 3, 7, i === sel ? C.green : C.dim, true, 1);
         hit(id, x + i * cw, y, cw, h, i);
     }
 }
 
 function drawMods() {
-    var instIndex = preset.selected, inst = preset.instruments[instIndex];
+    var q = preset.selected, qd = quad();
     for (var s = 0; s < SLOTS; s++) {
-        var y = MOD_Y + s * MOD_STEP, slot = inst.mods[s], macro = engine.macros[s];
+        var y = MOD_Y + s * MOD_STEP, slot = qd.mods[s], macro = engine.macros[s];
         var on = slot.enabled && macro.on;
         rect(MOD_X, y, MOD_W, MOD_H, C.recess, 3);
         led(MOD_X + 10, y + MOD_H / 2, on, C.green);
         hit("modtoggle", MOD_X, y, 22, MOD_H, s);
         text("MOD " + (s + 1), MOD_X + 22, y + 15, 9, on ? C.white : C.dim, true, 0);
-        var summary = slotSummary(preset, instIndex, s);
-        var dest = slot.dest ? resolveDest(preset, instIndex, slot) : null;
+        var summary = slotSummary(preset, q, s);
+        var dest = slot.dest ? resolveDest(preset, q, slot) : null;
         var warn = dest && dest.ch < 1;
         if (warn) summary += "  (ch OFF)";
-        text(fit(summary, 10, false, 196), MOD_X + 66, y + 15, 10, warn ? C.amber : (on ? C.label : C.dim), false, 0);
-        hit("modedit", MOD_X + 22, y, 240, MOD_H, s);
-        rect(MOD_X + 266, y + 8, 36, 6, [0.02, 0.02, 0.025, 1], 2);
-        if (on) rect(MOD_X + 266, y + 8, Math.max(1, 36 * ui.meters[s]), 6, C.green, 2);
+        text(fit(summary, 10, false, 200), MOD_X + 66, y + 15, 10, warn ? C.amber : (on ? C.label : C.dim), false, 0);
+        hit("modedit", MOD_X + 22, y, 246, MOD_H, s);
+        rect(MOD_X + 272, y + 8, 34, 6, [0.02, 0.02, 0.025, 1], 2);
+        if (on) rect(MOD_X + 272, y + 8, Math.max(1, 34 * ui.meters[s]), 6, C.green, 2);
         text(Math.round(macro.depth * 100) + "%", MOD_X + MOD_W - 6, y + 15, 9, macro.on ? C.label : C.faint, true, 2);
-        hit("moddepth", MOD_X + 304, y, 36, MOD_H, s);
+        hit("moddepth", MOD_X + 308, y, 38, MOD_H, s);
     }
 }
 
 function drawNoteOverlay() {
-    var instIndex = preset.selected, inst = preset.instruments[instIndex], x = MID_X, w = VW - MID_X - 10;
-    var chromatic = inst.triggerMode === "chromatic", note = chromatic ? inst.chromaticNote : inst.triggerNote;
-    rect(x, 24, w, 100, C.recess, 3);
-    strokeRect(x, 24, w, 100, C.edge, 3, 1);
-    text(inst.id + " · TRIGGER NOTE", x + 10, 38, 9, C.white, true, 0);
-    segment(x + 150, 28, 150, 14, ["NORMAL", "CHROMATIC"], chromatic ? 1 : 0, "trigmode");
+    var q = preset.selected, qd = quad(), x = GRID_X, w = VW - GRID_X - EDGE_X;
+    var chromatic = qd.triggerMode === "chromatic", note = chromatic ? qd.chromaticNote : normalNote(qd);
+    rect(x, 24, w, 104, C.recess, 3);
+    strokeRect(x, 24, w, 104, C.edge, 3, 1);
+    text("PAD " + qd.id + " › " + INSTRUMENTS[qd.instrument] + " · TRIGGER NOTE", x + 10, 38, 9, C.white, true, 0);
+    segment(x + 190, 28, 150, 14, ["NORMAL", "CHROMATIC"], chromatic ? 1 : 0, "trigmode");
+    if (!chromatic) {
+        var auto = qd.triggerNote === AUTO_NOTE;
+        rect(x + 350, 28, 70, 14, auto ? C.greenDim : [0.03, 0.03, 0.035, 1], 2);
+        text("TRACK NOTE", x + 385, 38, 7, auto ? C.green : C.dim, true, 1);
+        hit("noteauto", x + 350, 28, 70, 14, 0);
+    }
     text("DONE", x + w - 10, 38, 9, C.green, true, 2);
     hit("noteclose", x + w - 50, 26, 46, 16, 0);
     var lo = chromatic ? CHROMATIC_LO : 0, hi = chromatic ? CHROMATIC_HI : 127;
@@ -553,36 +621,34 @@ function drawNoteOverlay() {
         rect(bx, ky, 14, kh * 0.6, nb === note ? C.green : (inR ? C.ebony : C.faint), 2);
         if (inR) hit("notekey", bx, ky, 14, kh * 0.6, nb);
     }
-    for (var j = 0; j < 7; j++) {   // white-key tops behind the black keys stay clickable
+    for (var j = 0; j < 7; j++) {   // white-key tops between the black keys stay clickable
         var nw = ui.octave * 12 + whites[j];
         if (nw >= lo && nw <= hi) hit("notekey", kx + j * KEY_W, ky, KEY_W - 2, kh * 0.6, nw);
     }
     var ex = kx + 7 * KEY_W + 4;
     text("›", ex + 12, ky + 34, 16, ui.octave < octHi ? C.label : C.faint, true, 1);
     hit("octave", ex, ky, 28, kh, 1);
-    var rx = ex + 44;
+    var rx = ex + 44, tgt = triggerTarget(preset, q);
     text(noteName(note), rx, ky + 24, 22, chromatic ? C.green : C.white, true, 0);
     text("MIDI " + note, rx, ky + 40, 10, C.label, true, 0);
-    var tgt = triggerTarget(preset, instIndex);
     text((tgt.ch > 0 ? "ch " + tgt.ch : "ch OFF") + (chromatic ? " · plays the Rytm's ACTIVE track" : " · track trigger"),
         rx, ky + 54, 8, chromatic ? C.amber : C.dim, false, 0);
     text(chromatic ? "Notes 12–59 (C1–B4), manual 8.6. Chromatic play must be on in the Sound." :
-        "Default 0–11 = tracks 1–12 (manual C.8).", x + 10, 120, 8, C.dim, false, 0);
+        "TRACK NOTE = the instrument's own note (BD 0 … CB 11, manual C.8).", x + 10, 122, 8, C.dim, false, 0);
 }
 
 function drawFooter() {
     var y = FOOT_Y;
-    rect(GRID_X, y, VW - 2 * GRID_X, 32, C.recess, 3);
-    text("PRESET", GRID_X + 8, y + 12, 7, C.dim, true, 0);
-    text(fit(preset.name, 10, true, 110) + (ui.saved ? "" : " •"), GRID_X + 8, y + 25, 10, C.white, true, 0);
-    hit("export", GRID_X, y, 130, 32, 0);
+    rect(EDGE_X, y, VW - 2 * EDGE_X, 32, C.recess, 3);
+    text("PRESET", EDGE_X + 8, y + 12, 7, C.dim, true, 0);
+    text(fit(preset.name, 10, true, 110) + (ui.saved ? "" : " •"), EDGE_X + 8, y + 25, 10, C.white, true, 0);
+    hit("export", EDGE_X, y, 150, 32, 0);
     var st = outStatus();
-    text("OUTPUT", 148, y + 12, 7, C.dim, true, 0);
-    text(fit(st.text, 9, true, 300), 148, y + 25, 9, st.warn ? C.amber : C.label, true, 0);
-    hit("outmode", 148, y, 300, 32, 0);
-    var msgOn = now() - ui.messageAt < MESSAGE_MS;
-    if (msgOn) text(fit(ui.message, 8, false, 150), 456, y + 19, 8, ui.warn ? C.amber : C.green, false, 0);
-    var labels = ["SETUP", "EDIT", "EXPORT"], bx = VW - GRID_X - 3 * 50;
+    text("OUTPUT", GRID_X, y + 12, 7, C.dim, true, 0);
+    text(fit(st.text, 9, true, 290), GRID_X, y + 25, 9, st.warn ? C.amber : C.label, true, 0);
+    hit("outmode", GRID_X, y, 290, 32, 0);
+    if (now() - ui.messageAt < MESSAGE_MS) text(fit(ui.message, 8, false, 140), 476, y + 19, 8, ui.warn ? C.amber : C.green, false, 0);
+    var labels = ["SETUP", "EDIT", "EXPORT"], bx = VW - EDGE_X - 3 * 50;
     for (var i = 0; i < labels.length; i++) {
         keycap(bx + i * 50 + 2, y + 6, 46, 20, labels[i], false, 8);
         hit("btn", bx + i * 50 + 2, y + 6, 46, 20, labels[i]);
@@ -600,37 +666,47 @@ function findHit(x, y) {
     return null;
 }
 
+function selectForEdit(q) {
+    if (selectQuadrant(engine, q)) { ui.meters = [0, 0, 0, 0]; changed(true); }
+}
+
 /** Right-click arrives as ctrl (macOS) or as button 2; cmd-click is the fallback when Live keeps the right click. */
 function onclick(x, y, button, cmd, shift, capslock, option, ctrl) {
     var h = findHit(x, y);
     if (!h) return;
-    var secondary = ctrl || cmd || button === 2;
-    var inst = preset.instruments[preset.selected];
-    if (h.id === "inst") {
-        outlet(0, "setparam", "inst", h.arg);   // the parameter echo selects (automation sees the change)
-        if (secondary) { ui.overlay = "note"; ui.octave = noteOctave(h.arg); }
+    var secondary = ctrl || cmd || button === 2, q = preset.selected, qd = quad();
+    if (h.id === "quad") {
+        selectForEdit(h.arg);
+        if (secondary) openNotes();
+    } else if (h.id === "inst") {
+        outlet(0, "setparam", "inst" + q, h.arg);   // the parameter echo assigns (automation sees the change)
+        if (secondary) openNotes();
     } else if (h.id === "trigmode") {
-        outlet(0, "setparam", "trig" + preset.selected, h.arg);
-        ui.octave = noteOctaveFor(preset.selected, h.arg ? "chromatic" : "normal");
+        outlet(0, "setparam", "trig" + q, h.arg);
+        ui.octave = Math.floor((h.arg ? qd.chromaticNote : normalNote(qd)) / 12);
     } else if (h.id === "notestep") {
         stepNote(h.arg);
     } else if (h.id === "noteopen") {
-        ui.overlay = "note"; ui.octave = noteOctave(preset.selected);
+        openNotes();
     } else if (h.id === "noteclose") {
         ui.overlay = null;
+    } else if (h.id === "noteauto") {
+        edit("quadrants." + q + ".triggerNote", JSON.stringify(AUTO_NOTE));
     } else if (h.id === "octave") {
         ui.octave += h.arg;
     } else if (h.id === "notekey") {
-        setNote(preset.selected, h.arg);
+        setNote(h.arg);
     } else if (h.id === "modtoggle") {
-        var wanted = !inst.mods[h.arg].enabled;
-        edit("instruments." + preset.selected + ".mods." + h.arg + ".enabled", JSON.stringify(wanted));
+        var wanted = !qd.mods[h.arg].enabled;
+        edit("quadrants." + q + ".mods." + h.arg + ".enabled", JSON.stringify(wanted));
         // a slot without source or destination cannot switch on: open it so one can be chosen
-        if (wanted && !preset.instruments[preset.selected].mods[h.arg].enabled) openEditor(h.arg);
+        if (wanted && !quad().mods[h.arg].enabled) openEditor(h.arg);
     } else if (h.id === "modedit") {
         openEditor(h.arg);
     } else if (h.id === "moddepth") {
         outlet(0, "setparam", "mon" + h.arg, engine.macros[h.arg].on ? 0 : 1);
+    } else if (h.id === "inch") {
+        openEditor(-2);
     } else if (h.id === "btn") {
         if (h.arg === "EXPORT") outlet(0, "savedialog");
         else openEditor(h.arg === "SETUP" ? -1 : ui.editSlot);
@@ -640,43 +716,45 @@ function onclick(x, y, button, cmd, shift, capslock, option, ctrl) {
     ui.dirty = true;
 }
 
-function ondblclick(x, y, button, cmd, shift, capslock, option, ctrl) {
+function ondblclick(x, y) {
     var h = findHit(x, y);
-    if (h && h.id === "inst") { ui.overlay = "note"; ui.octave = noteOctave(h.arg); ui.dirty = true; }
+    if (h && (h.id === "quad" || h.id === "inst")) openNotes();
 }
 
 function onwheel(x, y, wheelX, wheelY) {
-    var h = findHit(x, y);
+    var h = findHit(x, y), q = preset.selected;
     if (!h || wheelY === 0) return;
     var step = wheelY > 0 ? 1 : -1;
     if (h.id === "notestep" || h.id === "noteopen" || h.id === "notekey") stepNote(step);
     else if (h.id === "moddepth") outlet(0, "setparam", "mdep" + h.arg, clamp(Math.round(engine.macros[h.arg].depth * 100) + 5 * step, 0, 100));
-    else if (h.id === "inst") outlet(0, "setparam", "inst", clamp(preset.selected - step, 0, 11));
+    else if (h.id === "inst") outlet(0, "setparam", "inst" + q, clamp(quad().instrument - step, 0, 11));
+    else if (h.id === "quad") selectForEdit(clamp(q - step, 0, 3));
+    else if (h.id === "inch") edit("quadrants." + q + ".channel", JSON.stringify(clamp(quad().channel + step, 1, 16)));
 }
 
-function noteOctave(i) { return noteOctaveFor(i, preset.instruments[i].triggerMode); }
-
-function noteOctaveFor(i, mode) {
-    var inst = preset.instruments[i];
-    return Math.floor((mode === "chromatic" ? inst.chromaticNote : inst.triggerNote) / 12);
+function openNotes() {
+    var qd = quad();
+    ui.overlay = "note";
+    ui.octave = Math.floor((qd.triggerMode === "chromatic" ? qd.chromaticNote : normalNote(qd)) / 12);
+    ui.dirty = true;
 }
 
 function stepNote(step) {
-    var inst = preset.instruments[preset.selected];
-    setNote(preset.selected, (inst.triggerMode === "chromatic" ? inst.chromaticNote : inst.triggerNote) + step);
+    var qd = quad();
+    setNote((qd.triggerMode === "chromatic" ? qd.chromaticNote : normalNote(qd)) + step);
 }
 
-function setNote(i, n) {
-    var inst = preset.instruments[i];
-    if (inst.triggerMode === "chromatic") outlet(0, "setparam", "note" + i, clamp(n, CHROMATIC_LO, CHROMATIC_HI));
-    else edit("instruments." + i + ".triggerNote", JSON.stringify(clamp(n, 0, 127)));
+function setNote(n) {
+    var q = preset.selected, qd = quad();
+    if (qd.triggerMode === "chromatic") outlet(0, "setparam", "note" + q, clamp(n, CHROMATIC_LO, CHROMATIC_HI));
+    else edit("quadrants." + q + ".triggerNote", JSON.stringify(clamp(n, 0, 127)));
     ui.octave = Math.floor(clamp(n, 0, 127) / 12);
 }
 
-/** slot -1 = the SETUP page. */
+/** slot -1 = the SETUP page, -2 = the INPUT page (quadrant channels). */
 function openEditor(slot) {
     if (slot >= 0) ui.editSlot = slot;
-    ui.editorPage = slot < 0 ? "setup" : "slot";
+    ui.editorPage = slot === -1 ? "setup" : (slot === -2 ? "input" : "slot");
     sendEditor();
     outlet(0, "openeditor", ui.editorPage);
 }

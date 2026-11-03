@@ -45,10 +45,16 @@ function panel(files) {
 (function () {
     const dev = panel();
     check.eq(dev.ctx.ui.ready, true, "bang makes the panel ready");
-    check.eq(dev.out.filter(o => o[1] === "setparam").length, 25, "startup pushes instrument + 12 trigger modes + 12 notes");
+    check.eq(dev.out.filter(o => o[1] === "setparam").length, 12, "startup pushes instrument, trigger mode and note of pads A-D");
     dev.take("midi");
     dev.bytes(0x90, 36, 100);
-    check.eq(dev.take("midi"), [[176, 80, 100], [157, 0, 100]], "BopPad hit -> amp decay CC + BD trig on AUTO ch 14");
+    check.eq(dev.take("midi"), [[176, 80, 100], [157, 0, 100]], "quadrant A hit -> amp decay CC + BD trig on AUTO ch 14");
+    check.eq(Date.now() - dev.ctx.ui.quadInAt[0] < 1000 && dev.ctx.ui.quadInAt[1] < 0, true, "quadrant A lights up, B does not");
+    dev.bytes(0x92, 42, 70);
+    check.eq(dev.take("midi"), [[184, 80, 70], [157, 8, 70]], "quadrant C (ch 3) plays its own instrument, CH");
+    check.eq(Date.now() - dev.ctx.ui.quadInAt[2] < 1000, true, "quadrant C lights up");
+    dev.bytes(0x82, 42, 0);
+    check.eq(dev.take("midi"), [[141, 8, 0]], "C releases on its own");
     dev.bytes(0x80, 36, 0);
     check.eq(dev.take("midi"), [[141, 0, 0]], "release -> note-off");
     dev.bytes(0xF8, 0xB0, 20, 0xF8, 64, 21, 30);   // realtime bytes inside a message, then running status
@@ -61,27 +67,44 @@ function panel(files) {
 // ---------------------------------------------------------------- clicks and Live parameters
 (function () {
     const dev = panel();
-    dev.click("inst", 1);
-    check.eq(dev.ctx.preset.selected, 1, "clicking SD selects it through the Instrument parameter");
+    dev.click("quad", 1);
+    check.eq(dev.ctx.preset.selected, 1, "clicking quadrant B selects it for editing");
+    dev.click("inst", 3);
+    check.eq(dev.ctx.preset.quadrants.map(q => q.instrument), [0, 3, 8, 9], "clicking CP assigns it to B only (Pad B Instrument)");
     dev.take("midi");
-    dev.bytes(0x90, 40, 64);
-    check.eq(dev.take("midi"), [[177, 80, 64], [157, 1, 64]], "SD plays note 1, its CC on ch 2");
-    dev.bytes(0x80, 40, 0);
-    dev.click("inst", 3, { ctrl: 1 });
-    check.eq([dev.ctx.preset.selected, dev.ctx.ui.overlay], [3, "note"], "right-click selects CP and opens the note editor");
+    dev.bytes(0x91, 40, 64);
+    check.eq(dev.take("midi"), [[179, 80, 64], [157, 3, 64]], "B now plays CP (note 3), its CC on ch 4");
+    dev.bytes(0x81, 40, 0);
+    check.eq(dev.take("midi"), [[141, 3, 0]], "B releases CP");
+    dev.bytes(0x90, 36, 64);
+    check.eq(dev.take("midi"), [[176, 80, 64], [157, 0, 64]], "A still plays BD");
+    dev.bytes(0x80, 36, 0);
+    dev.click("quad", 0);
+    check.eq(dev.ctx.quad().instrument, 0, "switching back to A shows A's own settings at once");
+    dev.click("inst", 5, { ctrl: 1 });
+    check.eq([dev.ctx.preset.quadrants[0].instrument, dev.ctx.ui.overlay], [5, "note"], "right-click assigns LT to A and opens its note editor");
     dev.click("trigmode", 1);
-    check.eq(dev.ctx.preset.instruments[3].triggerMode, "chromatic", "CHROMATIC via the CP Trigger parameter");
+    check.eq(dev.ctx.preset.quadrants[0].triggerMode, "chromatic", "CHROMATIC via the Pad A Trigger parameter");
     dev.click("notekey", 40);
-    check.eq(dev.ctx.preset.instruments[3].chromaticNote, 40, "keyboard sets the CP Chromatic Note parameter");
+    check.eq(dev.ctx.preset.quadrants[0].chromaticNote, 40, "keyboard sets the Pad A Chromatic Note parameter");
+    check.eq(dev.ctx.preset.quadrants[1].triggerMode, "normal", "B keeps its own trigger mode");
     dev.take("midi");
     dev.bytes(0x90, 36, 99);
-    check.eq(dev.take("midi").pop(), [157, 40, 99], "CP plays chromatic note 40 on AUTO");
+    check.eq(dev.take("midi").pop(), [157, 40, 99], "A plays chromatic note 40 on AUTO");
     dev.bytes(0x80, 36, 0);
     dev.click("noteclose", 0);
     check.eq(dev.ctx.ui.overlay, null, "DONE closes the note editor");
-    dev.click("inst", 0);
+    dev.click("trigmode", 0);
     dev.click("notestep", 1);
-    check.eq(dev.ctx.preset.instruments[0].triggerNote, 1, "normal trigger note steps with the arrows (preset field)");
+    check.eq(dev.ctx.preset.quadrants[0].triggerNote, 6, "normal note steps from LT's track note (5) to an explicit 6");
+    dev.click("quad", 2, { ctrl: 1 });
+    dev.click("noteauto", 0);
+    check.eq(dev.ctx.preset.quadrants[2].triggerNote, -1, "TRACK NOTE returns C to its instrument's own note");
+    dev.click("noteclose", 0);
+    dev.paint();
+    const inch = dev.ctx.hits.filter(h => h.id === "inch")[0];
+    dev.ctx.onwheel(inch.x + 2, inch.y + 2, 0, 1);
+    check.eq(dev.ctx.preset.quadrants[2].channel, 4, "wheel on the strip changes C's input channel");
     dev.click("moddepth", 0);
     check.eq(dev.ctx.engine.macros[0].on, false, "depth readout click toggles the Mod 1 On parameter");
     dev.send("param", "mdep1", 50);
@@ -90,15 +113,26 @@ function panel(files) {
     check.eq(dev.take("openeditor"), [["slot"]], "switching on an empty slot opens the editor on it");
 })();
 
+// ---------------------------------------------------------------- an edit while a note is held does not cut it
+(function () {
+    const dev = panel();
+    dev.bytes(0x90, 36, 100);
+    dev.take("midi");
+    dev.send("edit", "quadrants.0.mods.0.dest", JSON.stringify("amp.reverbsend"));
+    check.eq(dev.take("midi"), [], "no all-notes-off on a live edit");
+    dev.bytes(0x80, 36, 0);
+    check.eq(dev.take("midi"), [[141, 0, 0]], "the held note still ends normally");
+})();
+
 // ---------------------------------------------------------------- persistence
 (function () {
     const dev = panel();
     dev.send("edit", "name", JSON.stringify("Live Set A"));
-    dev.send("edit", "instruments.2.mods.0.dest", "lfo.speed");   // quotes lost on the way: still accepted
+    dev.send("edit", "quadrants.2.mods.0.dest", "lfo.speed");   // quotes lost on the way: still accepted
     const blob = dev.ctx.getvalueof();
     const dev2 = panel();
     dev2.ctx.setvalueof(blob);
-    check.eq([dev2.ctx.preset.name, dev2.ctx.preset.instruments[2].mods[0].dest], ["Live Set A", "lfo.speed"],
+    check.eq([dev2.ctx.preset.name, dev2.ctx.preset.quadrants[2].mods[0].dest], ["Live Set A", "lfo.speed"],
         "the blob parameter restores the preset");
     dev.ctx.autosave();
     const saved = dev.files[HOME + "/Documents/AVO BOP/last-session.avobop.json"];
@@ -162,11 +196,11 @@ function panel(files) {
     check.eq(!!rev, true, "search 'reverb send' lists the Reverb Send destination");
     ed.ctx.onclick(rev.x + 2, rev.y + 2, 1, 0, 0);
     const sent = ed.out.pop();
-    check.eq(sent, [0, "edit", "instruments.0.mods.0.dest", "\"amp.reverbsend\""], "clicking it sends a validated-edit request");
+    check.eq(sent, [0, "edit", "quadrants.0.mods.0.dest", "\"amp.reverbsend\""], "clicking it sends a validated-edit request");
     dev.send.apply(null, sent.slice(1));
-    check.eq(dev.ctx.preset.instruments[0].mods[0].dest, "amp.reverbsend", "panel applies the edit");
-    dev.send("edit", "instruments.0.mods.0.min", "999999");
-    check.eq([dev.ctx.preset.instruments[0].mods[0].min, dev.ctx.ui.warn], [0, true], "out-of-range edit refused");
+    check.eq(dev.ctx.preset.quadrants[0].mods[0].dest, "amp.reverbsend", "panel applies the edit");
+    dev.send("edit", "quadrants.0.mods.0.min", "999999");
+    check.eq([dev.ctx.preset.quadrants[0].mods[0].min, dev.ctx.ui.warn], [0, true], "out-of-range edit refused");
     ["slot", "setup", "input", "preset", "monitor"].forEach(page => {
         ed.ctx.curPage = page;
         dev.ctx.sendEditor();
@@ -189,7 +223,7 @@ function panel(files) {
 (function () {
     const dev = panel();
     const g = dev.paint();
-    ["AVO BOP", "BD", "CB", "MOD 1", "Pressure > Filter Cutoff", "Radius > Filter Resonance", "Velocity > Amp Decay", "Off",
+    ["AVO BOP", "A", "B", "C", "D", "OH", "CB", "PAD A MODS", "PAD A › BD", "MOD 1", "Pressure > Filter Cutoff", "Radius > Filter Resonance", "Velocity > Amp Decay", "Off",
         "PRESET", "Default", "SETUP", "EDIT", "EXPORT"].forEach(t => check.eq(g.texts.indexOf(t) >= 0, true, "panel shows " + t));
     const out = load(path.join(DEV, "avobop_out_panel.js"), { width: 150, height: 169 });
     out.send("channel", 5);

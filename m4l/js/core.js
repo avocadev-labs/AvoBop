@@ -1,12 +1,15 @@
 // AVO BOP mapping engine: every BopPad -> Analog Rytm rule as plain functions over a state object. No Max calls,
 // so node runs it against shared/fixtures and the macOS app can reproduce it from docs/MAPPING.md.
-// ES5 only (Max's classic js engine).
+// The BopPad's four physical quadrants (A-D) are the unit of mapping: each one is assigned a Rytm instrument and
+// carries its own trigger note, input channel and four modulation slots. ES5 only (Max's classic js engine).
 
 var DB = (typeof RYTM_DB !== "undefined") ? RYTM_DB : require("../../shared/params/rytm_params.json");
 
 var PRESET_FORMAT = "avobop.preset";
-var PRESET_VERSION = 1;
+var PRESET_VERSION = 2;
 var INSTRUMENTS = ["BD", "SD", "RS", "CP", "BT", "LT", "MT", "HT", "CH", "OH", "CY", "CB"];
+var QUADRANTS = ["A", "B", "C", "D"];
+var DEFAULT_QUAD_INSTRUMENTS = [0, 1, 8, 9];   // A BD, B SD, C CH, D OH
 var SOURCES = ["off", "velocity", "pressure", "radius", "initialRadius", "relativeRadius"];
 var SOURCE_LABELS = { off: "Off", velocity: "Velocity", pressure: "Pressure", radius: "Radius",
     initialRadius: "Init Radius", relativeRadius: "Rel Radius" };
@@ -16,6 +19,7 @@ var INPUT_TYPES = ["cc", "chanpressure", "polypressure", "pitchbend", "none"];
 var SLOTS = 4;
 var CHROMATIC_LO = 12, CHROMATIC_HI = 59;   // manual 8.6: notes 12-59 play the active track chromatically
 var SMOOTH_STEP_MS = 10;                    // smoothing is defined per 10 ms step, whatever the tick rate
+var AUTO_NOTE = -1;                         // triggerNote -1 = the assigned instrument's own track note (0-11)
 
 var PARAMS = {};
 (function () { for (var i = 0; i < DB.params.length; i++) PARAMS[DB.params[i].id] = DB.params[i]; })();
@@ -27,14 +31,21 @@ function defaultSlot(source, dest) {
         offset: 0, curve: "linear", invert: false, smoothing: 0, channel: 0, release: "hold", base: 64, original: null };
 }
 
-function defaultInstrument(index) {
-    var mods = [defaultSlot("pressure", "filter.cutoff"), defaultSlot("radius", "filter.resonance"),
+function defaultMods() {
+    return [defaultSlot("pressure", "filter.cutoff"), defaultSlot("radius", "filter.resonance"),
         defaultSlot("velocity", "amp.decay"), defaultSlot()];
-    return { id: INSTRUMENTS[index], machine: "", triggerMode: "normal", triggerNote: index, chromaticNote: 36, mods: mods };
+}
+
+function defaultInstrument(index) { return { id: INSTRUMENTS[index], machine: "" }; }
+
+/** Quadrant q listens on channel q+1 (the BopPad Editor's template) to any note. */
+function defaultQuadrant(q) {
+    return { id: QUADRANTS[q], channel: q + 1, note: -1, instrument: DEFAULT_QUAD_INSTRUMENTS[q], triggerMode: "normal",
+        triggerNote: AUTO_NOTE, chromaticNote: 36, mods: defaultMods() };
 }
 
 function defaultInput() {
-    return { channels: [], pressure: { type: "cc", cc: 20 }, radius: { type: "cc", cc: 21 },
+    return { pressure: { type: "cc", cc: 20 }, radius: { type: "cc", cc: 21 },
         initialRadius: { type: "cc", cc: 22 }, relativeRadius: { type: "cc", cc: 23 },
         acceptChannelPressure: true, acceptPolyPressure: true };
 }
@@ -42,13 +53,14 @@ function defaultInput() {
 /** A complete preset with the documented defaults (docs/RESEARCH.md: AUTO 14, FX 13, tracks 1-12).
  *  @return {object} preset */
 function defaultPreset() {
-    var instruments = [];
+    var instruments = [], quadrants = [];
     for (var i = 0; i < INSTRUMENTS.length; i++) instruments.push(defaultInstrument(i));
+    for (var q = 0; q < QUADRANTS.length; q++) quadrants.push(defaultQuadrant(q));
     return { format: PRESET_FORMAT, version: PRESET_VERSION, name: "Default", selected: 0,
         global: { outputMode: "direct", autoChannel: 14, fxChannel: 13, perfChannel: 15,
             trackChannels: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
             normalTriggerChannel: "auto", chromaticChannel: "auto", input: defaultInput() },
-        instruments: instruments };
+        instruments: instruments, quadrants: quadrants };
 }
 
 function isNum(v) { return typeof v === "number" && isFinite(v); }
@@ -107,6 +119,15 @@ function validateSlot(raw, errors, where) {
     return s;
 }
 
+function validateMods(raw, dflt, errors, where) {
+    var mods = [];
+    for (var s = 0; s < SLOTS; s++) {
+        var rs = raw instanceof Array ? raw[s] : undefined;
+        mods.push(rs === undefined ? dflt[s] : validateSlot(rs, errors, where + "mods." + (s + 1) + "."));
+    }
+    return mods;
+}
+
 function validateInputSource(raw, dflt, errors, where) {
     if (raw === undefined) return dflt;
     if (typeof raw !== "object" || raw === null) { errors.push(where + "is not an object"); return dflt; }
@@ -116,7 +137,55 @@ function validateInputSource(raw, dflt, errors, where) {
     return out;
 }
 
-/** Checks an imported or recalled preset and fills every missing field with its default. Unknown fields are dropped.
+function validateInstrument(raw, index, errors) {
+    var where = "instruments." + INSTRUMENTS[index] + ".", inst = defaultInstrument(index);
+    if (typeof raw !== "object" || raw === null) { errors.push(where + "is not an object"); return inst; }
+    if (raw.id !== undefined && raw.id !== INSTRUMENTS[index]) errors.push(where + "id '" + raw.id + "' is out of order");
+    if (raw.machine) {
+        if (DB.trackMachines[inst.id].indexOf(raw.machine) >= 0) inst.machine = raw.machine;
+        else errors.push(where + "machine '" + raw.machine + "' cannot load on the " + inst.id + " track");
+    }
+    return inst;
+}
+
+function validateQuadrant(raw, q, errors) {
+    var d = defaultQuadrant(q), where = "quadrants." + QUADRANTS[q] + ".";
+    if (typeof raw !== "object" || raw === null) { errors.push(where + "is not an object"); return d; }
+    return { id: QUADRANTS[q],
+        channel: readInt(raw, "channel", 1, 16, d.channel, errors, where),
+        note: readInt(raw, "note", -1, 127, d.note, errors, where),
+        instrument: readInt(raw, "instrument", 0, 11, d.instrument, errors, where),
+        triggerMode: readEnum(raw, "triggerMode", ["normal", "chromatic"], d.triggerMode, errors, where),
+        triggerNote: readInt(raw, "triggerNote", AUTO_NOTE, 127, d.triggerNote, errors, where),
+        chromaticNote: readInt(raw, "chromaticNote", CHROMATIC_LO, CHROMATIC_HI, d.chromaticNote, errors, where),
+        mods: validateMods(raw.mods, d.mods, errors, where) };
+}
+
+/** Version 1 kept trigger notes and modulations per instrument: quadrant A takes the selected instrument's, the others
+ *  keep their defaults but adopt the v1 settings of the instrument they are assigned to. */
+function migrateV1(raw) {
+    var v2 = clone(raw), insts = raw.instruments instanceof Array ? raw.instruments : [];
+    var quads = [];
+    for (var q = 0; q < QUADRANTS.length; q++) {
+        var d = defaultQuadrant(q);
+        if (q === 0 && isNum(raw.selected) && raw.selected >= 0 && raw.selected < 12) d.instrument = raw.selected;
+        var old = insts[d.instrument];
+        if (old && typeof old === "object") {
+            if (old.triggerMode !== undefined) d.triggerMode = old.triggerMode;
+            if (old.chromaticNote !== undefined) d.chromaticNote = old.chromaticNote;
+            if (isNum(old.triggerNote) && old.triggerNote !== d.instrument) d.triggerNote = old.triggerNote;
+            if (old.mods !== undefined) d.mods = old.mods;
+        }
+        quads.push(d);
+    }
+    v2.version = PRESET_VERSION;
+    v2.selected = 0;
+    v2.quadrants = quads;
+    return v2;
+}
+
+/** Checks an imported or recalled preset and fills every missing field with its default. Unknown fields are dropped;
+ *  version 1 presets are migrated.
  *  @param {object} raw  parsed JSON
  *  @return {{ok: boolean, preset: object, errors: string[]}} ok is false only when raw is not an AVO BOP preset */
 function validatePreset(raw) {
@@ -127,8 +196,9 @@ function validatePreset(raw) {
     if (!isNum(raw.version) || raw.version > PRESET_VERSION) {
         return { ok: false, preset: p, errors: ["preset version " + raw.version + " is newer than this AVO BOP (" + PRESET_VERSION + ")"] };
     }
+    if (raw.version < 2) raw = migrateV1(raw);
     if (typeof raw.name === "string" && raw.name.length) p.name = raw.name.substring(0, 32);
-    p.selected = readInt(raw, "selected", 0, 11, 0, errors, "");
+    p.selected = readInt(raw, "selected", 0, 3, 0, errors, "");
     var g = raw.global || {}, pg = p.global;
     pg.outputMode = readEnum(g, "outputMode", ["direct", "split"], pg.outputMode, errors, "global.");
     pg.autoChannel = readInt(g, "autoChannel", 1, 16, pg.autoChannel, errors, "global.");
@@ -141,13 +211,6 @@ function validatePreset(raw) {
         else for (var t = 0; t < 12; t++) pg.trackChannels[t] = readInt(g.trackChannels, t, 0, 16, pg.trackChannels[t], errors, "global.trackChannels.");
     }
     var gi = g.input || {}, pi = pg.input;
-    if (gi.channels instanceof Array) {
-        pi.channels = [];
-        for (var c = 0; c < gi.channels.length; c++) {
-            var ch = readInt(gi.channels, c, 1, 16, null, errors, "global.input.channels.");
-            if (ch !== null && pi.channels.indexOf(ch) < 0) pi.channels.push(ch);
-        }
-    }
     var names = ["pressure", "radius", "initialRadius", "relativeRadius"];
     for (var n = 0; n < names.length; n++) pi[names[n]] = validateInputSource(gi[names[n]], pi[names[n]], errors, "global.input." + names[n] + ".");
     if (gi.acceptChannelPressure !== undefined) pi.acceptChannelPressure = !!gi.acceptChannelPressure;
@@ -156,49 +219,30 @@ function validatePreset(raw) {
         if (!(raw.instruments instanceof Array) || raw.instruments.length !== 12) errors.push("instruments must list 12 entries");
         else for (var i = 0; i < 12; i++) p.instruments[i] = validateInstrument(raw.instruments[i], i, errors);
     }
+    if (raw.quadrants !== undefined) {
+        if (!(raw.quadrants instanceof Array) || raw.quadrants.length !== 4) errors.push("quadrants must list 4 entries (A-D)");
+        else for (var q = 0; q < 4; q++) p.quadrants[q] = validateQuadrant(raw.quadrants[q], q, errors);
+    }
     return { ok: true, preset: p, errors: errors };
-}
-
-function validateInstrument(raw, index, errors) {
-    var d = defaultInstrument(index), where = "instruments." + INSTRUMENTS[index] + ".";
-    if (typeof raw !== "object" || raw === null) { errors.push(where + "is not an object"); return d; }
-    if (raw.id !== undefined && raw.id !== INSTRUMENTS[index]) errors.push(where + "id '" + raw.id + "' is out of order");
-    var inst = { id: INSTRUMENTS[index] };
-    inst.machine = "";
-    if (raw.machine) {
-        if (DB.trackMachines[inst.id].indexOf(raw.machine) >= 0) inst.machine = raw.machine;
-        else errors.push(where + "machine '" + raw.machine + "' cannot load on the " + inst.id + " track");
-    }
-    inst.triggerMode = readEnum(raw, "triggerMode", ["normal", "chromatic"], d.triggerMode, errors, where);
-    inst.triggerNote = readInt(raw, "triggerNote", 0, 127, d.triggerNote, errors, where);
-    inst.chromaticNote = readInt(raw, "chromaticNote", CHROMATIC_LO, CHROMATIC_HI, d.chromaticNote, errors, where);
-    inst.mods = [];
-    for (var s = 0; s < SLOTS; s++) {
-        var rs = raw.mods instanceof Array ? raw.mods[s] : undefined;
-        inst.mods.push(rs === undefined ? d.mods[s] : validateSlot(rs, errors, where + "mods." + (s + 1) + "."));
-    }
-    return inst;
 }
 
 // ------------------------------------------------------------------ runtime state
 
 function defaultMacro() { return { on: true, depth: 1, lo: 0, hi: 1 }; }
 
-/** Runtime state around a preset: held notes, source values, smoothing and the last value sent per destination.
+/** Runtime state around a preset: held notes, source values per quadrant, smoothing, last value sent per destination.
  *  @param {object} preset  a validated preset
  *  @return {object} state */
 function createState(preset) {
     var macros = [];
     for (var s = 0; s < SLOTS; s++) macros.push(defaultMacro());
-    return { preset: preset, macros: macros, active: {}, outRefs: {}, heldPerInst: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-        sources: {}, lastInst: {}, smooth: {}, lastSent: {} };
+    return { preset: preset, macros: macros, active: {}, outRefs: {}, heldPerQuad: [0, 0, 0, 0],
+        sources: [freshSources(), freshSources(), freshSources(), freshSources()], smooth: {}, lastSent: {} };
 }
 
-function inputSources(state, ch) {
-    var key = String(ch);
-    if (!state.sources[key]) state.sources[key] = { velocity: 0, pressure: 0, radius: 0, initialRadius: 0, relativeRadius: 0.5,
+function freshSources() {
+    return { velocity: 0, pressure: 0, radius: 0, initialRadius: 0, relativeRadius: 0.5,
         haveInitialRadius: false, haveRelativeRadius: false };
-    return state.sources[key];
 }
 
 /** The channel an instrument's messages for a parameter scope go to; 0 = channel OFF (nothing is sent). */
@@ -209,14 +253,17 @@ function scopeChannel(preset, instIndex, scope) {
     return g.trackChannels[instIndex];
 }
 
-/** Outgoing note and channel for an instrument's trigger (manual 8.6 / C.8).
+/** The normal trigger note a quadrant sends: its own, or (AUTO_NOTE) its instrument's track note. */
+function normalNote(quad) { return quad.triggerNote === AUTO_NOTE ? quad.instrument : quad.triggerNote; }
+
+/** Outgoing note and channel for a quadrant's trigger (manual 8.6 / C.8).
  *  @return {{ch: number, note: number}} ch 0 = the chosen channel is OFF */
-function triggerTarget(preset, instIndex) {
-    var inst = preset.instruments[instIndex], g = preset.global;
-    if (inst.triggerMode === "chromatic") {
-        return { ch: g.chromaticChannel === "auto" ? g.autoChannel : g.trackChannels[instIndex], note: inst.chromaticNote };
+function triggerTarget(preset, q) {
+    var quad = preset.quadrants[q], g = preset.global, trackCh = g.trackChannels[quad.instrument];
+    if (quad.triggerMode === "chromatic") {
+        return { ch: g.chromaticChannel === "auto" ? g.autoChannel : trackCh, note: quad.chromaticNote };
     }
-    return { ch: g.normalTriggerChannel === "auto" ? g.autoChannel : g.trackChannels[instIndex], note: inst.triggerNote };
+    return { ch: g.normalTriggerChannel === "auto" ? g.autoChannel : trackCh, note: normalNote(quad) };
 }
 
 // ------------------------------------------------------------------ modulation chain
@@ -243,12 +290,13 @@ function shapeValue(slot, macro, x) {
     return Math.round(slot.min + v * (slot.max - slot.min));
 }
 
-/** Destination of a slot for an instrument: parameter, channel, encoding (machine-aware for synth slots).
+/** Destination of a slot for a quadrant: parameter, channel, encoding (machine-aware for synth slots), all taken
+ *  from the instrument the quadrant is assigned to.
  *  @return {object|null} null when the parameter is unknown */
-function resolveDest(preset, instIndex, slot) {
+function resolveDest(preset, q, slot) {
     var p = PARAMS[slot.dest];
     if (!p) return null;
-    var inst = preset.instruments[instIndex];
+    var instIndex = preset.quadrants[q].instrument, inst = preset.instruments[instIndex];
     var ch = slot.channel > 0 ? slot.channel : scopeChannel(preset, instIndex, p.scope);
     var enc = p.encoding, label = p.name, range = p.range;
     if (p.machines && inst.machine) {
@@ -275,32 +323,32 @@ function encodeValue(encoding, ch, value) {
 
 function sendKey(dest) { return dest.ch + ":" + dest.param.id; }
 
-function emitValue(state, out, dest, value) {
+function emitValue(state, out, dest, value, q, s) {
     if (dest.ch < 1) return;            // channel OFF on the Rytm: the message would be ignored, so it is not sent
     var v = clamp(value, dest.range[0], dest.range[1]);
     var key = sendKey(dest);
     if (state.lastSent[key] === v) return;   // no repeated values: keeps the MIDI stream thin
     state.lastSent[key] = v;
-    out.push({ ch: dest.ch, bytes: encodeValue(dest.encoding, dest.ch, v), dest: dest.param.id, value: v });
+    out.push({ ch: dest.ch, bytes: encodeValue(dest.encoding, dest.ch, v), dest: dest.param.id, value: v, quad: q, slot: s });
 }
 
-function slotKey(instIndex, s) { return instIndex + ":" + s; }
+function slotKey(q, s) { return q + ":" + s; }
 
-/** Evaluates every enabled slot of an instrument whose source is in `which` (an object of source names). */
-function evaluateSlots(state, out, instIndex, srcs, which) {
-    var inst = state.preset.instruments[instIndex];
+/** Evaluates every enabled slot of a quadrant whose source is in `which` (an object of source names). */
+function evaluateSlots(state, out, q, which) {
+    var quad = state.preset.quadrants[q], srcs = state.sources[q];
     for (var s = 0; s < SLOTS; s++) {
-        var slot = inst.mods[s], macro = state.macros[s];
+        var slot = quad.mods[s], macro = state.macros[s];
         if (!slot.enabled || !macro.on || !which[slot.source]) continue;
-        var dest = resolveDest(state.preset, instIndex, slot);
+        var dest = resolveDest(state.preset, q, slot);
         if (!dest) continue;
         var target = shapeValue(slot, macro, srcs[slot.source]);
         if (slot.smoothing > 0) {
-            var sm = state.smooth[slotKey(instIndex, s)];
-            if (!sm) { state.smooth[slotKey(instIndex, s)] = { y: target, target: target, inst: instIndex, slot: s }; }
+            var sm = state.smooth[slotKey(q, s)];
+            if (!sm) { state.smooth[slotKey(q, s)] = { y: target, target: target, quad: q, slot: s }; }
             else { sm.target = target; continue; }   // tick() glides towards it
         }
-        emitValue(state, out, dest, target);
+        emitValue(state, out, dest, target, q, s);
     }
 }
 
@@ -310,34 +358,44 @@ function tick(state, dtMs) {
     var out = [];
     for (var key in state.smooth) {
         if (!state.smooth.hasOwnProperty(key)) continue;
-        var sm = state.smooth[key], slot = state.preset.instruments[sm.inst].mods[sm.slot];
+        var sm = state.smooth[key], slot = state.preset.quadrants[sm.quad].mods[sm.slot];
         var k = 1 - Math.pow(slot.smoothing, dtMs / SMOOTH_STEP_MS);
         sm.y += (sm.target - sm.y) * k;
         if (Math.abs(sm.target - sm.y) < 0.5) sm.y = sm.target;
-        var dest = resolveDest(state.preset, sm.inst, slot);
-        if (dest) emitValue(state, out, dest, Math.round(sm.y));
+        var dest = resolveDest(state.preset, sm.quad, slot);
+        if (dest) emitValue(state, out, dest, Math.round(sm.y), sm.quad, sm.slot);
     }
     return out;
 }
 
-function releaseInstrument(state, out, instIndex) {
-    var inst = state.preset.instruments[instIndex];
+function releaseQuadrant(state, out, q) {
+    var quad = state.preset.quadrants[q];
     for (var s = 0; s < SLOTS; s++) {
-        var slot = inst.mods[s];
-        delete state.smooth[slotKey(instIndex, s)];
+        var slot = quad.mods[s];
+        delete state.smooth[slotKey(q, s)];
         if (!slot.enabled || slot.release === "hold") continue;
         var value = slot.release === "base" ? slot.base : slot.original;
         if (value === null) continue;   // "original" unknown: nothing trustworthy to return to, so hold
-        var dest = resolveDest(state.preset, instIndex, slot);
-        if (dest) emitValue(state, out, dest, value);
+        var dest = resolveDest(state.preset, q, slot);
+        if (dest) emitValue(state, out, dest, value, q, s);
     }
 }
 
 // ------------------------------------------------------------------ input
 
-function acceptsChannel(preset, ch) {
-    var list = preset.global.input.channels;
-    return list.length === 0 || list.indexOf(ch) >= 0;
+/** The quadrant a note belongs to: same channel, and same note when the quadrant has a note filter. -1 = none. */
+function quadrantForNote(preset, ch, note) {
+    for (var q = 0; q < 4; q++) {
+        var quad = preset.quadrants[q];
+        if (quad.channel === ch && (quad.note < 0 || quad.note === note)) return q;
+    }
+    return -1;
+}
+
+/** The quadrant an expression message belongs to: the first one on its channel. -1 = none. */
+function quadrantForChannel(preset, ch) {
+    for (var q = 0; q < 4; q++) if (preset.quadrants[q].channel === ch) return q;
+    return -1;
 }
 
 /** Which source an incoming non-note message carries under the input profile, with its value 0-1. */
@@ -355,22 +413,20 @@ function classifyExpression(input, status, d1, d2) {
     return found;
 }
 
-function noteOn(state, out, ch, note, vel) {
-    var p = state.preset, key = ch + ":" + note;
+function noteOn(state, out, q, ch, note, vel) {
+    var key = ch + ":" + note;
     if (state.active[key]) noteOff(state, out, ch, note);   // a re-strike before the release: close the old one first
-    var instIndex = p.selected, target = triggerTarget(p, instIndex);
-    var srcs = inputSources(state, ch);
+    var target = triggerTarget(state.preset, q), srcs = state.sources[q];
     srcs.velocity = vel / 127;
     if (!srcs.haveInitialRadius) srcs.initialRadius = srcs.radius;
-    state.lastInst[String(ch)] = instIndex;
-    state.heldPerInst[instIndex]++;
+    state.heldPerQuad[q]++;
     // velocity and initial-radius modulations land before the trig, so the hit already carries them
-    evaluateSlots(state, out, instIndex, srcs, { velocity: true, initialRadius: true });
-    state.active[key] = { inst: instIndex, ch: target.ch, note: target.note };
+    evaluateSlots(state, out, q, { velocity: true, initialRadius: true });
+    state.active[key] = { quad: q, ch: target.ch, note: target.note };
     if (target.ch < 1) return;
     var outKey = target.ch + ":" + target.note;
     state.outRefs[outKey] = (state.outRefs[outKey] || 0) + 1;
-    out.push({ ch: target.ch, bytes: [0x90 + target.ch - 1, target.note, vel], note: target.note });
+    out.push({ ch: target.ch, bytes: [0x90 + target.ch - 1, target.note, vel], note: target.note, quad: q });
 }
 
 function noteOff(state, out, ch, note) {
@@ -382,21 +438,21 @@ function noteOff(state, out, ch, note) {
         state.outRefs[outKey]--;
         if (state.outRefs[outKey] <= 0) {   // two quadrants on the same Rytm note: release only when both let go
             delete state.outRefs[outKey];
-            out.push({ ch: held.ch, bytes: [0x80 + held.ch - 1, held.note, 0], note: held.note });
+            out.push({ ch: held.ch, bytes: [0x80 + held.ch - 1, held.note, 0], note: held.note, quad: held.quad });
         }
     }
-    state.heldPerInst[held.inst]--;
-    if (state.heldPerInst[held.inst] <= 0) {
-        state.heldPerInst[held.inst] = 0;
-        var srcs = inputSources(state, ch);
+    state.heldPerQuad[held.quad]--;
+    if (state.heldPerQuad[held.quad] <= 0) {
+        state.heldPerQuad[held.quad] = 0;
+        var srcs = state.sources[held.quad];
         srcs.haveInitialRadius = false;
         srcs.haveRelativeRadius = false;
-        releaseInstrument(state, out, held.inst);
+        releaseQuadrant(state, out, held.quad);
     }
 }
 
-function expression(state, out, ch, found) {
-    var srcs = inputSources(state, ch), which = {};
+function expression(state, out, q, found) {
+    var srcs = state.sources[q], which = {};
     for (var i = 0; i < found.length; i++) {
         srcs[found[i].source] = found[i].value;
         which[found[i].source] = true;
@@ -407,25 +463,36 @@ function expression(state, out, ch, found) {
         srcs.relativeRadius = clamp(0.5 + (srcs.radius - srcs.initialRadius) / 2, 0, 1);
         which.relativeRadius = true;
     }
-    var last = state.lastInst[String(ch)];
-    var instIndex = (last !== undefined && state.heldPerInst[last] > 0) ? last : state.preset.selected;
-    evaluateSlots(state, out, instIndex, srcs, which);
+    evaluateSlots(state, out, q, which);
 }
 
-/** Translates one incoming MIDI message (BopPad or a clip replaying one).
+/** Translates one incoming MIDI message (BopPad or a clip replaying one). The message's channel (and note, for
+ *  quadrants with a note filter) picks the quadrant; messages no quadrant claims are ignored.
  *  @param {number[]} bytes  a complete channel message
- *  @return {object[]} outgoing messages {ch, bytes, ...}; empty when the message is not part of the input profile */
-function handleInput(state, bytes) {
+ *  @return {{quad: number, out: object[]}} quad -1 = not claimed; out = outgoing messages {ch, bytes, …} */
+function routeInput(state, bytes) {
     var out = [];
-    if (!bytes || bytes.length < 2) return out;
+    if (!bytes || bytes.length < 2) return { quad: -1, out: out };
     var status = bytes[0], kind = status & 0xF0, ch = (status & 0x0F) + 1;
-    if (kind < 0x80 || kind === 0xF0 || !acceptsChannel(state.preset, ch)) return out;
-    var d1 = bytes[1], d2 = bytes.length > 2 ? bytes[2] : 0;
-    if (kind === 0x90 && d2 > 0) noteOn(state, out, ch, d1, d2);
-    else if (kind === 0x80 || kind === 0x90) noteOff(state, out, ch, d1);
-    else expression(state, out, ch, classifyExpression(state.preset.global.input, status, d1, d2));
-    return out;   // program/bank changes the BopPad sends on preset load never reach the Rytm (they would switch patterns)
+    if (kind < 0x80 || kind === 0xF0) return { quad: -1, out: out };
+    var d1 = bytes[1], d2 = bytes.length > 2 ? bytes[2] : 0, q;
+    if (kind === 0x90 && d2 > 0) {
+        q = quadrantForNote(state.preset, ch, d1);
+        if (q >= 0) noteOn(state, out, q, ch, d1, d2);
+    } else if (kind === 0x80 || kind === 0x90) {
+        q = state.active[ch + ":" + d1] ? state.active[ch + ":" + d1].quad : quadrantForNote(state.preset, ch, d1);
+        noteOff(state, out, ch, d1);
+    } else if (kind === 0xC0) {
+        q = -1;   // program/bank changes the BopPad sends on preset load would switch Rytm patterns
+    } else {
+        q = quadrantForChannel(state.preset, ch);
+        if (q >= 0) expression(state, out, q, classifyExpression(state.preset.global.input, status, d1, d2));
+    }
+    return { quad: q, out: out };
 }
+
+/** routeInput without the quadrant: the outgoing messages only. */
+function handleInput(state, bytes) { return routeInput(state, bytes).out; }
 
 /** Note-offs for everything still sounding (device off, preset change, panic).
  *  @return {object[]} outgoing messages */
@@ -437,15 +504,27 @@ function allNotesOff(state) {
         out.push({ ch: ch, bytes: [0x80 + ch - 1, note, 0], note: note });
     }
     state.active = {}; state.outRefs = {}; state.smooth = {};
-    state.heldPerInst = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+    state.heldPerQuad = [0, 0, 0, 0];
     return out;
 }
 
-/** Selects the instrument the BopPad plays next. Held notes keep their own instrument until released.
+/** Chooses the quadrant the UI edits. Playing is not affected: every quadrant always plays its own mapping.
  *  @return {boolean} true when the selection changed */
-function selectInstrument(state, index) {
-    if (!isNum(index) || index < 0 || index > 11 || state.preset.selected === index) return false;
-    state.preset.selected = index;
+function selectQuadrant(state, q) {
+    if (!isNum(q) || q < 0 || q > 3 || state.preset.selected === q) return false;
+    state.preset.selected = q;
+    return true;
+}
+
+/** Assigns a Rytm instrument to a quadrant. Notes already held end on the instrument they started on.
+ *  @return {boolean} true when the assignment changed */
+function assignInstrument(state, q, instIndex) {
+    if (!isNum(q) || q < 0 || q > 3 || !isNum(instIndex) || instIndex < 0 || instIndex > 11) return false;
+    var quad = state.preset.quadrants[q];
+    if (quad.instrument === instIndex) return false;
+    quad.instrument = instIndex;
+    delete state.smooth[slotKey(q, 0)]; delete state.smooth[slotKey(q, 1)];
+    delete state.smooth[slotKey(q, 2)]; delete state.smooth[slotKey(q, 3)];
     return true;
 }
 
@@ -487,7 +566,7 @@ function createParser() {
 
 function clone(obj) { return JSON.parse(JSON.stringify(obj)); }
 
-/** Sets one preset field by dotted path ("instruments.0.mods.1.dest") and re-validates the whole preset, so both UIs
+/** Sets one preset field by dotted path ("quadrants.0.mods.1.dest") and re-validates the whole preset, so both UIs
  *  share one set of rules. Nothing changes when the result would not validate.
  *  @return {{ok: boolean, preset: object, errors: string[]}} */
 function applyEdit(preset, path, value) {
@@ -511,17 +590,18 @@ var NOTE_NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B
 /** Elektron naming: note 0 = C0 (manual 8.6). */
 function noteName(n) { return NOTE_NAMES[n % 12] + Math.floor(n / 12); }
 
-/** One-line description of a slot for the panel ("Pressure > Filter Cutoff"). */
-function slotSummary(preset, instIndex, s) {
-    var slot = preset.instruments[instIndex].mods[s];
+/** One-line description of a quadrant's slot for the panel ("Pressure > Filter Cutoff"). */
+function slotSummary(preset, q, s) {
+    var slot = preset.quadrants[q].mods[s];
     if (!slot.dest || slot.source === "off") return "Off";
-    var dest = resolveDest(preset, instIndex, slot);
+    var dest = resolveDest(preset, q, slot);
     return SOURCE_LABELS[slot.source] + " > " + (dest ? dest.label : slot.dest);
 }
 
-/** Destinations usable for an instrument, in database order, optionally filtered by a search string. */
-function destinations(preset, instIndex, query) {
-    var q = (query || "").toLowerCase(), list = [], machine = preset.instruments[instIndex].machine;
+/** Destinations usable for a quadrant's instrument, in database order, optionally filtered by a search string. */
+function destinations(preset, q, query) {
+    var lc = (query || "").toLowerCase(), list = [];
+    var machine = preset.instruments[preset.quadrants[q].instrument].machine;
     for (var i = 0; i < DB.params.length; i++) {
         var p = DB.params[i], label = p.name;
         if (p.machines && machine) {
@@ -529,17 +609,19 @@ function destinations(preset, instIndex, query) {
             label = p.machines[machine].label + " (" + p.name + ")";
         }
         var hay = (label + " " + p.category + " " + p.short).toLowerCase();
-        if (!q || hay.indexOf(q) >= 0) list.push({ id: p.id, label: label, category: p.category });
+        if (!lc || hay.indexOf(lc) >= 0) list.push({ id: p.id, label: label, category: p.category });
     }
     return list;
 }
 
 if (typeof module !== "undefined") {
-    module.exports = { DB: DB, PARAMS: PARAMS, INSTRUMENTS: INSTRUMENTS, SOURCES: SOURCES, SOURCE_LABELS: SOURCE_LABELS,
-        CURVES: CURVES, RELEASES: RELEASES, SLOTS: SLOTS, CHROMATIC_LO: CHROMATIC_LO, CHROMATIC_HI: CHROMATIC_HI,
+    module.exports = { DB: DB, PARAMS: PARAMS, INSTRUMENTS: INSTRUMENTS, QUADRANTS: QUADRANTS, SOURCES: SOURCES,
+        SOURCE_LABELS: SOURCE_LABELS, CURVES: CURVES, RELEASES: RELEASES, SLOTS: SLOTS, AUTO_NOTE: AUTO_NOTE,
+        CHROMATIC_LO: CHROMATIC_LO, CHROMATIC_HI: CHROMATIC_HI,
         defaultPreset: defaultPreset, validatePreset: validatePreset, createState: createState, handleInput: handleInput,
-        tick: tick, allNotesOff: allNotesOff, selectInstrument: selectInstrument, loadPreset: loadPreset,
-        triggerTarget: triggerTarget, shapeValue: shapeValue, resolveDest: resolveDest, encodeValue: encodeValue,
-        noteName: noteName, slotSummary: slotSummary, destinations: destinations, defaultSlot: defaultSlot,
-        createParser: createParser, applyEdit: applyEdit, clone: clone, scopeChannel: scopeChannel };
+        routeInput: routeInput, tick: tick, allNotesOff: allNotesOff, selectQuadrant: selectQuadrant,
+        assignInstrument: assignInstrument, loadPreset: loadPreset, triggerTarget: triggerTarget, normalNote: normalNote,
+        shapeValue: shapeValue, resolveDest: resolveDest, encodeValue: encodeValue, noteName: noteName,
+        slotSummary: slotSummary, destinations: destinations, defaultSlot: defaultSlot, createParser: createParser,
+        applyEdit: applyEdit, clone: clone, scopeChannel: scopeChannel };
 }

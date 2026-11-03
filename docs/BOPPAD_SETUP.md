@@ -2,7 +2,9 @@
 
 Make this in the **BopPad Editor** (it writes the pad; AVO BOP never does). Store it on a slot you don't need.
 
-Per quadrant (A–D), channels 1–4 as in the editor's template (any channels work; AVO BOP listens to all by default):
+Give **each quadrant its own MIDI channel** — A–D = 1–4, the editor's template and AVO BOP's default. AVO BOP tells the
+quadrants apart by channel (editor › INPUT if you use others; a note filter there separates quadrants sharing one).
+Per quadrant:
 
 | Modline | Source | Message | Notes |
 |---|---|---|---|

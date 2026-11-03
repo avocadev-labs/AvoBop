@@ -44,14 +44,17 @@ function bytes(dev, list) { list.forEach(b => dev.send("byte", b)); }
 
 write("panel-idle", panel(() => {}), 760, 169);
 write("panel-playing", panel(dev => {
-    dev.send("param", "inst", 1);
-    bytes(dev, [0x90, 36, 110, 0xB0, 20, 90, 0xB0, 21, 40]);
+    dev.send("edit", "selected", "1");
+    dev.send("param", "inst1", 3);
+    dev.send("param", "trig2", 1);
+    dev.send("param", "note2", 40);
+    bytes(dev, [0x91, 36, 110, 0xB1, 20, 90, 0xB1, 21, 40]);
     dev.send("param", "mdep2", 60);
 }), 760, 169);
 write("panel-chromatic", panel(dev => {
-    dev.send("param", "inst", 3);
-    dev.send("param", "trig3", 1);
-    dev.send("param", "note3", 40);
+    dev.send("edit", "selected", "2");
+    dev.send("param", "trig2", 1);
+    dev.send("param", "note2", 40);
     dev.ctx.ui.overlay = "note";
     dev.ctx.ui.octave = 3;
 }), 760, 169);

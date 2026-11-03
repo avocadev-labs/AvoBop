@@ -45,6 +45,13 @@ class SvgGraphics {
         this.path += `M${x + r} ${y} H${x + w - r} A${r} ${r} 0 0 1 ${x + w} ${y + r} V${y + h - r} A${r} ${r} 0 0 1 ` +
             `${x + w - r} ${y + h} H${x + r} A${r} ${r} 0 0 1 ${x} ${y + h - r} V${y + r} A${r} ${r} 0 0 1 ${x + r} ${y} Z `;
     }
+    arc(cx, cy, r, a1, a2) {
+        this.num(cx, cy, r, a1, a2);
+        const sx = cx + r * Math.cos(a1), sy = cy + r * Math.sin(a1), ex = cx + r * Math.cos(a2), ey = cy + r * Math.sin(a2);
+        this.path += `${this.path ? "L" : "M"}${sx} ${sy} A${r} ${r} 0 ${a2 - a1 > Math.PI ? 1 : 0} 1 ${ex} ${ey} `;
+        this.cursor = [ex, ey];
+    }
+    close_path() { this.path += "Z "; }
     ellipse(x, y, w, h) {
         this.num(x, y, w, h);
         const rx = w / 2, ry = h / 2, cx = x + rx, cy = y + ry;

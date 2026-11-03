@@ -15,3 +15,4 @@ Nothing below has been run; everything else was checked in node (`scripts/test.s
 | T9 | `[midiinfo]` lists the BopPad port inside M4L (BopPad LED) | unplug/replug | the LED stays "?" — harmless |
 | T10 | Right-click on a jsui reaches the device (ctrl flag) or Live keeps it | | use cmd-click / double-click |
 | T11 | Import / Export dialogs, `.avobop.json` round trip | | |
+| T12 | Each physical quadrant lights its own wedge, and A–D sit where the panel draws them | hit each quadrant | change QUAD_ANGLES / the BopPad preset's channels |

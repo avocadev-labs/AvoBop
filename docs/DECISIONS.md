@@ -17,16 +17,16 @@ Both are listed in `docs/HARDWARE_TESTS.md`.
 input profile (CC 20–23 by default; channel/poly pressure also accepted as Pressure). No preset writes, no live
 parameter edits to the pad. Program/bank changes from the BopPad are dropped: on the Rytm they switch patterns.
 
-**D5 — Live parameters are the truth for performance fields.** Instrument, per-instrument Trigger + Chromatic Note,
+**D5 — Live parameters are the truth for performance fields.** Pad A–D Instrument, Trigger and Chromatic Note,
 and Mod 1–4 On/Depth/Lo/Hi are hidden `live.*` parameters (automation, Push, recall). The rest of the preset is one
 hidden blob parameter, plus an autosave file in `~/Documents/AVO BOP/`. Mod Depth/Lo/Hi are per *slot*, not per
-instrument, so automating them never edits a stored instrument setting.
+quadrant, so automating them never edits a stored quadrant setting.
 
 **D6 — The panel jsui owns the state; the editor window is a view.** Edits come back as `edit <path> <json>` and go
 through `applyEdit` (re-validation of the whole preset), so both UIs share one rule set.
 
 **D7 — Trigger/modulation order.** At a note-on, velocity and initial-radius modulations are sent before the note, so
-the hit already carries them. Held notes remember their instrument and outgoing note: switching instruments never
+the hit already carries them. Held notes remember their quadrant and outgoing note: reassigning a quadrant never
 strands a note; two quadrants on the same Rytm note release it once, after the last.
 
 **D8 — Thin MIDI.** A destination's value is sent only when it changes; channel OFF destinations are not sent.
@@ -34,3 +34,9 @@ strands a note; two quadrants on the same Rytm note release it once, after the l
 **D9 — Latency risk accepted for now.** Max runs `[js]`/`[jsui]` in the low-priority thread, so a BopPad hit waits for
 the UI queue. Painting is throttled (33 ms, only when dirty). If hits feel late on hardware, move the note path into
 native Max objects with the panel only setting the target note/channel (`docs/HARDWARE_TESTS.md` T6).
+
+**D10 — The BopPad's quadrants are the unit of mapping (preset v2).** Each quadrant A–D owns an instrument, an input
+channel (+ optional note filter), trigger settings and four slots; instruments keep only the loaded machine, which is a
+property of the Rytm track. Input is routed by channel (the BopPad sends each quadrant on its own channel). The
+on-screen order A–D clockwise from the top left is an assumption (QUAD_ANGLES in panel.js) until checked on the pad.
+Editor edits swap the preset in place instead of reloading it, so tweaking a slot mid-performance never cuts notes.

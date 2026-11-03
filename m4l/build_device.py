@@ -10,7 +10,7 @@ AVO BOP signal paths (docs/DECISIONS.md):
               setparam <n> <v>  -> the hidden Live parameter n, whose output comes back as "param n v"
               editor / openeditor -> the floating editor window [p editor] (via ---avobop.ed / [pcontrol])
               opendialog / savedialog -> file dialogs -> "import <path>" / "export <path>"
-  params    Instrument, BD..CB Trigger + Note, Mod 1-4 On / Depth / Lo / Hi: automatable, saved with the set
+  params    Pad A-D Instrument / Trigger / Chromatic Note, Mod 1-4 On / Depth / Lo / Hi: automatable, saved with the set
   status    live.thisdevice -> avobop_route.js (read-only MIDI From / MIDI To observer) -> panel
             [metro 2000] -> [midiinfo] input port list -> "inports …" -> panel (BopPad present?)
             [r avobop.hello] <- AVO BOP Out helpers announce their channel
@@ -36,6 +36,8 @@ LOAD_GATE_MS = 1000
 PORT_POLL_MS = 2000
 HELLO_MS = 1000
 INSTRUMENTS = ["BD", "SD", "RS", "CP", "BT", "LT", "MT", "HT", "CH", "OH", "CY", "CB"]
+QUADRANTS = ["A", "B", "C", "D"]
+QUAD_DEFAULTS = [0, 1, 8, 9]  # BD, SD, CH, OH — DEFAULT_QUAD_INSTRUMENTS in js/core.js
 SCRIPTS = {  # generated script -> parts (core.js is prefixed with the parameter database)
     "avobop_panel.js": ["core.js", "panel.js"],
     "avobop_editor.js": ["core.js", "editor.js"],
@@ -146,10 +148,11 @@ def patcher_dict(p, rect, **kw):
 # ================================================================== AVO BOP
 def param_specs():
     """(route name, kind, long name, short name, args) for every hidden Live parameter, in a stable order."""
-    specs = [("inst", "menu", "AVO BOP Instrument", "Instrument", (INSTRUMENTS, 0))]
-    for i, inst in enumerate(INSTRUMENTS):
-        specs.append((f"trig{i}", "menu", f"AVO BOP {inst} Trigger", f"{inst} Trig", (["Normal", "Chromatic"], 0)))
-        specs.append((f"note{i}", "num", f"AVO BOP {inst} Chromatic Note", f"{inst} Note", (12, 59, 36, 1, 0)))
+    specs = []
+    for q, pad in enumerate(QUADRANTS):
+        specs.append((f"inst{q}", "menu", f"AVO BOP Pad {pad} Instrument", f"Pad{pad} Inst", (INSTRUMENTS, QUAD_DEFAULTS[q])))
+        specs.append((f"trig{q}", "menu", f"AVO BOP Pad {pad} Trigger", f"Pad{pad} Trig", (["Normal", "Chromatic"], 0)))
+        specs.append((f"note{q}", "num", f"AVO BOP Pad {pad} Chromatic Note", f"Pad{pad} Note", (12, 59, 36, 1, 0)))
     for s in range(4):
         specs.append((f"mon{s}", "menu", f"AVO BOP Mod {s + 1} On", f"Mod{s + 1} On", (["Off", "On"], 1)))
         specs.append((f"mdep{s}", "num", f"AVO BOP Mod {s + 1} Depth", f"Mod{s + 1} Dep", (0, 100, 100, 0, 5)))
@@ -264,11 +267,12 @@ def build_main():
     p.line(t_poll, done, 0)
     p.line(done, panel)
 
-    desc = ("AVO BOP — Keith McMillen BopPad > Elektron Analog Rytm MKII performance controller. Pick one of the 12 Rytm "
-            "instruments and play it from the BopPad at once (normal trig note or chromatic note, no Send button); four "
-            "modulation slots per instrument turn Velocity, Pressure, Radius, Initial and Relative Radius into Rytm CC / "
-            "NRPN messages from the manual's appendix C. Instrument, trigger mode, chromatic note and Mod On/Depth/Lo/Hi "
-            "are automatable. DIRECT output: MIDI To = Rytm on its AUTO channel. SPLIT: AVO BOP Out helpers per channel.")
+    desc = ("AVO BOP — Keith McMillen BopPad > Elektron Analog Rytm MKII performance controller. Each of the BopPad's four "
+            "quadrants A-D is assigned one of the 12 Rytm instruments and plays it at once (normal trig note or chromatic "
+            "note, no Send button); four modulation slots per quadrant turn Velocity, Pressure, Radius, Initial and "
+            "Relative Radius into Rytm CC / NRPN messages from the manual's appendix C. Pad instruments, trigger modes, "
+            "chromatic notes and Mod On/Depth/Lo/Hi are automatable. DIRECT output: MIDI To = Rytm on its AUTO channel; "
+            "SPLIT: AVO BOP Out helpers per channel.")
     return {"patcher": patcher_dict(p, [80.0, 80.0, 1600.0, 1000.0], openrect=[0.0, 0.0, float(W), float(H)],
                                     devicewidth=float(W), description=desc, digest="BopPad to Analog Rytm MKII",
                                     tags="BopPad Keith McMillen Elektron Analog Rytm MIDI")}

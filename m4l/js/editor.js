@@ -141,14 +141,14 @@ function heading(s, y) { txt(s, 10, y, 8, C.dim, true, 0); rect(10, y + 4, EW - 
 function paint() {
     hits = [];
     rect(0, 0, EW, EH, C.bg);
-    var p = view.preset, inst = p.instruments[p.selected];
+    var p = view.preset, qd = p.quadrants[p.selected], inst = p.instruments[qd.instrument];
     txt("AVO BOP", 10, 18, 12, C.white, true, 0);
-    txt(inst.id + (inst.machine ? " · " + inst.machine : "") + "  —  " + p.name, EW - 10, 18, 9, C.label, true, 2);
+    txt("PAD " + qd.id + " › " + inst.id + (inst.machine ? " · " + inst.machine : "") + "  —  " + p.name, EW - 10, 18, 9, C.label, true, 2);
     var tw = (EW - 20) / PAGES.length;
     for (var i = 0; i < PAGES.length; i++) button(PAGE_LABELS[i], 10 + i * tw, 26, tw - 4, "page", PAGES[i], curPage === PAGES[i]);
     if (curPage !== "slot" && curPage !== "preset") txt("search / name field (MOD and PRESET pages)", TEXT_X + TEXT_W + 10, TEXT_Y + 14, 8, C.faint, false, 0);
-    if (curPage === "slot") drawSlot(p, inst);
-    else if (curPage === "setup") drawSetup(p, inst);
+    if (curPage === "slot") drawSlot(p, qd);
+    else if (curPage === "setup") drawSetup(p, qd);
     else if (curPage === "input") drawInput(p);
     else if (curPage === "preset") drawPreset(p);
     else drawMonitor();
@@ -156,14 +156,15 @@ function paint() {
 
 // ---------------------------------------------------------------- MOD page
 
-function drawSlot(p, inst) {
-    var s = view.slot, slot = inst.mods[s], base = "instruments." + p.selected + ".mods." + s + ".";
+function drawSlot(p, qd) {
+    var s = view.slot, slot = qd.mods[s], base = "quadrants." + p.selected + ".mods." + s + ".";
     for (var k = 0; k < SLOTS; k++) button("MOD " + (k + 1), 230 + k * 51, TEXT_Y, 48, "slot", k, k === s);
     txt("SEARCH", TEXT_X, TEXT_Y - 2, 7, C.dim, true, 0);
     rect(TEXT_X, TEXT_Y, TEXT_W, TEXT_H, C.recess, 2);   // the [textedit] sits on top of this
     var y = PAGE_Y;
     toggle("ENABLED", 10, y, slot.enabled, base + "enabled");
-    txt(slotSummary(p, p.selected, s), 110, y + 11, 10, slot.enabled ? C.green : C.dim, true, 0);
+    txt(fit(slotSummary(p, p.selected, s), 10, 210), 100, y + 11, 10, slot.enabled ? C.green : C.dim, true, 0);
+    for (var q = 0; q < 4; q++) button(QUADRANTS[q], 330 + q * 26, y - 3, 24, "set", { path: "selected", value: q }, q === p.selected);
     y += 24;
     txt("SOURCE", 10, y, 7, C.dim, true, 0);
     segment(10, y + 4, EW - 20, SOURCE_SHORT, SOURCES.indexOf(slot.source), base + "source", SOURCES);
@@ -232,7 +233,8 @@ function encodingLabel(prm) {
 
 // ---------------------------------------------------------------- SETUP page
 
-function drawSetup(p, inst) {
+function drawSetup(p, qd) {
+    var inst = p.instruments[qd.instrument];
     var gl = p.global, y = PAGE_Y;
     heading("OUTPUT", y);
     segment(10, y + 10, 200, ["DIRECT", "SPLIT"], gl.outputMode === "split" ? 1 : 0, "global.outputMode", ["direct", "split"]);
@@ -259,24 +261,26 @@ function drawSetup(p, inst) {
     segment(290, y + 11, 140, ["AUTO CH", "TRACK CH"], gl.chromaticChannel === "track" ? 1 : 0, "global.chromaticChannel", ["auto", "track"]);
     txt("Manual 8.6: notes 0–11 trigger tracks 1–12; 12–59 play the active track. Track-channel routes are unverified.", 10, y + 42, 8, C.dim, false, 0);
     y += 58;
-    heading("MACHINE ON THE " + inst.id + " TRACK  (names the SYNTH slots; AVO BOP cannot read it from the Rytm)", y);
+    heading("MACHINE ON THE " + inst.id + " TRACK (PAD " + qd.id + ")  (names the SYNTH slots; AVO BOP cannot read it from the Rytm)", y);
     var machines = [""].concat(DB.trackMachines[inst.id]), mi = machines.indexOf(inst.machine);
-    button("‹", 10, y + 12, 24, "set", { path: "instruments." + p.selected + ".machine", value: machines[(mi + machines.length - 1) % machines.length] });
+    button("‹", 10, y + 12, 24, "set", { path: "instruments." + qd.instrument + ".machine", value: machines[(mi + machines.length - 1) % machines.length] });
     rect(38, y + 12, 200, 20, C.recess, 2);
     txt(inst.machine || "any (generic Synth 1–8)", 138, y + 26, 10, C.white, true, 1);
-    button("›", 242, y + 12, 24, "set", { path: "instruments." + p.selected + ".machine", value: machines[(mi + 1) % machines.length] });
+    button("›", 242, y + 12, 24, "set", { path: "instruments." + qd.instrument + ".machine", value: machines[(mi + 1) % machines.length] });
 }
 
 // ---------------------------------------------------------------- INPUT page
 
 function drawInput(p) {
     var inp = p.global.input, y = PAGE_Y;
-    heading("BOPPAD INPUT CHANNELS  (none lit = any channel)", y);
-    for (var ch = 1; ch <= 16; ch++) {
-        var on = inp.channels.indexOf(ch) >= 0, next = on ? inp.channels.filter(function (c) { return c !== ch; }) : inp.channels.concat([ch]);
-        button(String(ch), 10 + (ch - 1) * 26.2, y + 10, 24, "set", { path: "global.input.channels", value: next }, on);
+    heading("BOPPAD QUADRANTS  (the channel each one sends on; NOTE tells quadrants on one channel apart)", y);
+    for (var q = 0; q < 4; q++) {
+        var qd = p.quadrants[q], qx = 10 + q * 106;
+        button(qd.id + " · " + INSTRUMENTS[qd.instrument], qx, y + 10, 100, "set", { path: "selected", value: q }, q === p.selected);
+        number("IN CH", qx, y + 42, 48, qd.channel, "quadrants." + q + ".channel", 1, 16, 1);
+        number("NOTE", qx + 52, y + 42, 48, qd.note, "quadrants." + q + ".note", -1, 127, 1, function (v) { return v < 0 ? "any" : v; });
     }
-    y += 48;
+    y += 76;
     heading("WHAT THE BOPPAD PRESET SENDS FOR EACH SOURCE  (velocity = the note's velocity)", y);
     for (var i = 0; i < INPUT_NAMES.length; i++) {
         var name = INPUT_NAMES[i], spec = inp[name], ry = y + 14 + i * 34;

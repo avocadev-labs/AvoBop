@@ -1,9 +1,9 @@
 {
- "about": "Behaviour fixtures shared by every AVO BOP implementation. Each case starts from defaultPreset() patched with 'preset' (deep merge; arrays replace by index), then runs the steps in order. A step is {in: bytes} (incoming MIDI), {select: index} or {tick: ms}; 'out' lists every outgoing message's bytes in order. Channel numbers: status low nibble = channel - 1.",
- "version": 1,
+ "about": "Behaviour fixtures shared by every AVO BOP implementation. Each case starts from defaultPreset() (quadrants A-D on channels 1-4 = BD, SD, CH, OH) patched with 'preset' (deep merge; objects keyed by index patch arrays), then runs the steps in order. A step is {in: bytes} (incoming MIDI), {select: q}, {assign: [q, instrument]} or {tick: ms}; 'out' lists every outgoing message's bytes in order. Status low nibble = channel - 1.",
+ "version": 2,
  "cases": [
   {
-   "name": "normal trigger: BD on the AUTO channel, velocity modulation before the note",
+   "name": "quadrant A (ch 1, BD): velocity modulation, then the trig on the AUTO channel",
    "steps": [
     {"in": [144, 36, 100], "out": [[176, 80, 100], [157, 0, 100]]},
     {"in": [128, 36, 0], "out": [[141, 0, 0]]}
@@ -17,7 +17,7 @@
    ]
   },
   {
-   "name": "pressure and radius CCs reach the selected instrument's track channel; repeats are not resent",
+   "name": "pressure and radius on quadrant A's channel reach BD's track channel; repeats are not resent",
    "steps": [
     {"in": [176, 20, 64], "out": [[176, 74, 64]]},
     {"in": [176, 20, 64], "out": []},
@@ -25,21 +25,47 @@
    ]
   },
   {
-   "name": "switching instruments while a note is held: the held note keeps its instrument until released",
+   "name": "four quadrants play their own instruments at the same time",
    "steps": [
     {"in": [144, 36, 90], "out": [[176, 80, 90], [157, 0, 90]]},
-    {"select": 1},
-    {"in": [176, 20, 10], "out": [[176, 74, 10]]},
+    {"in": [145, 38, 90], "out": [[177, 80, 90], [157, 1, 90]]},
+    {"in": [146, 42, 80], "out": [[184, 80, 80], [157, 8, 80]]},
+    {"in": [179, 20, 50], "out": [[185, 74, 50]]},
+    {"in": [129, 38, 0], "out": [[141, 1, 0]]},
+    {"in": [128, 36, 0], "out": [[141, 0, 0]]},
+    {"in": [130, 42, 0], "out": [[141, 8, 0]]}
+   ]
+  },
+  {
+   "name": "selecting a quadrant for editing changes nothing that plays",
+   "steps": [
+    {"select": 3},
+    {"in": [144, 36, 100], "out": [[176, 80, 100], [157, 0, 100]]}
+   ]
+  },
+  {
+   "name": "reassigning a quadrant while a note is held: the held note ends on its old Rytm note, the rest follows the new instrument",
+   "steps": [
+    {"in": [144, 36, 90], "out": [[176, 80, 90], [157, 0, 90]]},
+    {"assign": [0, 1]},
+    {"in": [176, 20, 10], "out": [[177, 74, 10]]},
     {"in": [128, 36, 0], "out": [[141, 0, 0]]},
     {"in": [144, 36, 50], "out": [[177, 80, 50], [157, 1, 50]]}
    ]
   },
   {
-   "name": "chromatic trigger: SD note 40 on the AUTO channel",
-   "preset": {"selected": 1, "instruments": {"1": {"triggerMode": "chromatic", "chromaticNote": 40}}},
+   "name": "chromatic trigger: quadrant B (SD) note 40 on the AUTO channel",
+   "preset": {"quadrants": {"1": {"triggerMode": "chromatic", "chromaticNote": 40}}},
    "steps": [
     {"in": [145, 60, 127], "out": [[177, 80, 127], [157, 40, 127]]},
     {"in": [129, 60, 0], "out": [[141, 40, 0]]}
+   ]
+  },
+  {
+   "name": "explicit normal trigger note instead of the instrument's own",
+   "preset": {"quadrants": {"0": {"triggerNote": 5}}},
+   "steps": [
+    {"in": [144, 36, 100], "out": [[176, 80, 100], [157, 5, 100]]}
    ]
   },
   {
@@ -51,15 +77,15 @@
    ]
   },
   {
-   "name": "normal trigger on the track channel instead of AUTO",
-   "preset": {"selected": 2, "global": {"normalTriggerChannel": "track"}},
+   "name": "normal trigger on the track channel instead of AUTO (quadrant A on RS)",
+   "preset": {"quadrants": {"0": {"instrument": 2}}, "global": {"normalTriggerChannel": "track"}},
    "steps": [
     {"in": [144, 36, 64], "out": [[178, 80, 64], [146, 2, 64]]}
    ]
   },
   {
    "name": "14-bit destinations: SY RAW DET as NRPN 1:4, LFO depth as CC 109 + 118",
-   "preset": {"instruments": {"0": {"machine": "SY RAW", "mods": {
+   "preset": {"instruments": {"0": {"machine": "SY RAW"}}, "quadrants": {"0": {"mods": {
      "0": {"enabled": true, "source": "pressure", "dest": "synth.5", "min": 0, "max": 16383},
      "1": {"enabled": true, "source": "radius", "dest": "lfo.depth", "min": 0, "max": 16383}}}}},
    "steps": [
@@ -69,7 +95,7 @@
   },
   {
    "name": "release: return to a fixed base value after the note-off",
-   "preset": {"instruments": {"0": {"mods": {"0": {"release": "base", "base": 20}}}}},
+   "preset": {"quadrants": {"0": {"mods": {"0": {"release": "base", "base": 20}}}}},
    "steps": [
     {"in": [144, 36, 100], "out": [[176, 80, 100], [157, 0, 100]]},
     {"in": [176, 20, 100], "out": [[176, 74, 100]]},
@@ -78,7 +104,7 @@
   },
   {
    "name": "release 'original' with no known original value holds",
-   "preset": {"instruments": {"0": {"mods": {"0": {"release": "original"}}}}},
+   "preset": {"quadrants": {"0": {"mods": {"0": {"release": "original"}}}}},
    "steps": [
     {"in": [176, 20, 100], "out": [[176, 74, 100]]},
     {"in": [144, 36, 100], "out": [[176, 80, 100], [157, 0, 100]]},
@@ -87,6 +113,7 @@
   },
   {
    "name": "two quadrants on the same Rytm note: one note-off, after the last release",
+   "preset": {"quadrants": {"1": {"instrument": 0}}},
    "steps": [
     {"in": [144, 36, 100], "out": [[176, 80, 100], [157, 0, 100]]},
     {"in": [145, 38, 80], "out": [[176, 80, 80], [157, 0, 80]]},
@@ -103,7 +130,7 @@
   },
   {
    "name": "smoothing glides in 10 ms steps",
-   "preset": {"instruments": {"0": {"mods": {"0": {"smoothing": 0.5}}}}},
+   "preset": {"quadrants": {"0": {"mods": {"0": {"smoothing": 0.5}}}}},
    "steps": [
     {"in": [176, 20, 127], "out": [[176, 74, 127]]},
     {"in": [176, 20, 0], "out": []},
@@ -112,11 +139,18 @@
    ]
   },
   {
-   "name": "input channel filter ignores other channels",
-   "preset": {"global": {"input": {"channels": [1, 2, 3, 4]}}},
+   "name": "a channel no quadrant listens to is ignored",
    "steps": [
     {"in": [153, 36, 100], "out": []},
-    {"in": [147, 36, 100], "out": [[176, 80, 100], [157, 0, 100]]}
+    {"in": [147, 36, 100], "out": [[185, 80, 100], [157, 9, 100]]}
+   ]
+  },
+  {
+   "name": "quadrants sharing one channel are told apart by their note filter",
+   "preset": {"quadrants": {"0": {"note": 36}, "1": {"channel": 1, "note": 38}}},
+   "steps": [
+    {"in": [144, 38, 70], "out": [[177, 80, 70], [157, 1, 70]]},
+    {"in": [144, 36, 70], "out": [[176, 80, 70], [157, 0, 70]]}
    ]
   },
   {

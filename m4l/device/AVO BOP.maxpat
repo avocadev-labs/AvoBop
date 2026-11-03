@@ -346,23 +346,10 @@
       1400,
       22
      ],
-     "text": "route inst trig0 note0 trig1 note1 trig2 note2 trig3 note3 trig4 note4 trig5 note5 trig6 note6 trig7 note7 trig8 note8 trig9 note9 trig10 note10 trig11 note11 mon0 mdep0 mlo0 mhi0 mon1 mdep1 mlo1 mhi1 mon2 mdep2 mlo2 mhi2 mon3 mdep3 mlo3 mhi3",
+     "text": "route inst0 trig0 note0 inst1 trig1 note1 inst2 trig2 note2 inst3 trig3 note3 mon0 mdep0 mlo0 mhi0 mon1 mdep1 mlo1 mhi1 mon2 mdep2 mlo2 mhi2 mon3 mdep3 mlo3 mhi3",
      "numinlets": 1,
-     "numoutlets": 42,
+     "numoutlets": 29,
      "outlettype": [
-      "",
-      "",
-      "",
-      "",
-      "",
-      "",
-      "",
-      "",
-      "",
-      "",
-      "",
-      "",
-      "",
       "",
       "",
       "",
@@ -413,11 +400,11 @@
       "float"
      ],
      "parameter_enable": 1,
-     "varname": "Instrument",
+     "varname": "Pad_A_Instrument",
      "saved_attribute_attributes": {
       "valueof": {
-       "parameter_shortname": "Instrument",
-       "parameter_longname": "AVO BOP Instrument",
+       "parameter_shortname": "PadA Inst",
+       "parameter_longname": "AVO BOP Pad A Instrument",
        "parameter_type": 2,
        "parameter_invisible": 0,
        "parameter_enum": [
@@ -449,10 +436,10 @@
      "patching_rect": [
       20,
       1025,
-      126,
+      133,
       22
      ],
-     "text": "prepend param inst",
+     "text": "prepend param inst0",
      "numinlets": 1,
      "numoutlets": 1,
      "outlettype": [
@@ -478,11 +465,11 @@
       "float"
      ],
      "parameter_enable": 1,
-     "varname": "BD_Trigger",
+     "varname": "Pad_A_Trigger",
      "saved_attribute_attributes": {
       "valueof": {
-       "parameter_shortname": "BD Trig",
-       "parameter_longname": "AVO BOP BD Trigger",
+       "parameter_shortname": "PadA Trig",
+       "parameter_longname": "AVO BOP Pad A Trigger",
        "parameter_type": 2,
        "parameter_invisible": 0,
        "parameter_enum": [
@@ -532,11 +519,11 @@
       "float"
      ],
      "parameter_enable": 1,
-     "varname": "BD_Chromatic_Note",
+     "varname": "Pad_A_Chromatic_Note",
      "saved_attribute_attributes": {
       "valueof": {
-       "parameter_shortname": "BD Note",
-       "parameter_longname": "AVO BOP BD Chromatic Note",
+       "parameter_shortname": "PadA Note",
+       "parameter_longname": "AVO BOP Pad A Chromatic Note",
        "parameter_type": 1,
        "parameter_invisible": 0,
        "parameter_initial_enable": 1,
@@ -586,20 +573,30 @@
       "float"
      ],
      "parameter_enable": 1,
-     "varname": "SD_Trigger",
+     "varname": "Pad_B_Instrument",
      "saved_attribute_attributes": {
       "valueof": {
-       "parameter_shortname": "SD Trig",
-       "parameter_longname": "AVO BOP SD Trigger",
+       "parameter_shortname": "PadB Inst",
+       "parameter_longname": "AVO BOP Pad B Instrument",
        "parameter_type": 2,
        "parameter_invisible": 0,
        "parameter_enum": [
-        "Normal",
-        "Chromatic"
+        "BD",
+        "SD",
+        "RS",
+        "CP",
+        "BT",
+        "LT",
+        "MT",
+        "HT",
+        "CH",
+        "OH",
+        "CY",
+        "CB"
        ],
        "parameter_initial_enable": 1,
        "parameter_initial": [
-        0
+        1
        ]
       }
      }
@@ -615,7 +612,7 @@
       133,
       22
      ],
-     "text": "prepend param trig1",
+     "text": "prepend param inst1",
      "numinlets": 1,
      "numoutlets": 1,
      "outlettype": [
@@ -626,62 +623,9 @@
    {
     "box": {
      "id": "obj-25",
-     "maxclass": "live.numbox",
-     "patching_rect": [
-      420,
-      1000,
-      44,
-      15
-     ],
-     "numinlets": 1,
-     "numoutlets": 2,
-     "outlettype": [
-      "",
-      "float"
-     ],
-     "parameter_enable": 1,
-     "varname": "SD_Chromatic_Note",
-     "saved_attribute_attributes": {
-      "valueof": {
-       "parameter_shortname": "SD Note",
-       "parameter_longname": "AVO BOP SD Chromatic Note",
-       "parameter_type": 1,
-       "parameter_invisible": 0,
-       "parameter_initial_enable": 1,
-       "parameter_initial": [
-        36
-       ],
-       "parameter_mmin": 12,
-       "parameter_mmax": 59,
-       "parameter_unitstyle": 0
-      }
-     }
-    }
-   },
-   {
-    "box": {
-     "id": "obj-26",
-     "maxclass": "newobj",
-     "patching_rect": [
-      420,
-      1025,
-      133,
-      22
-     ],
-     "text": "prepend param note1",
-     "numinlets": 1,
-     "numoutlets": 1,
-     "outlettype": [
-      ""
-     ]
-    }
-   },
-   {
-    "box": {
-     "id": "obj-27",
      "maxclass": "live.menu",
      "patching_rect": [
-      520,
+      420,
       1000,
       70,
       15
@@ -694,11 +638,11 @@
       "float"
      ],
      "parameter_enable": 1,
-     "varname": "RS_Trigger",
+     "varname": "Pad_B_Trigger",
      "saved_attribute_attributes": {
       "valueof": {
-       "parameter_shortname": "RS Trig",
-       "parameter_longname": "AVO BOP RS Trigger",
+       "parameter_shortname": "PadB Trig",
+       "parameter_longname": "AVO BOP Pad B Trigger",
        "parameter_type": 2,
        "parameter_invisible": 0,
        "parameter_enum": [
@@ -715,15 +659,15 @@
    },
    {
     "box": {
-     "id": "obj-28",
+     "id": "obj-26",
      "maxclass": "newobj",
      "patching_rect": [
-      520,
+      420,
       1025,
       133,
       22
      ],
-     "text": "prepend param trig2",
+     "text": "prepend param trig1",
      "numinlets": 1,
      "numoutlets": 1,
      "outlettype": [
@@ -733,10 +677,10 @@
    },
    {
     "box": {
-     "id": "obj-29",
+     "id": "obj-27",
      "maxclass": "live.numbox",
      "patching_rect": [
-      620,
+      520,
       1000,
       44,
       15
@@ -748,11 +692,11 @@
       "float"
      ],
      "parameter_enable": 1,
-     "varname": "RS_Chromatic_Note",
+     "varname": "Pad_B_Chromatic_Note",
      "saved_attribute_attributes": {
       "valueof": {
-       "parameter_shortname": "RS Note",
-       "parameter_longname": "AVO BOP RS Chromatic Note",
+       "parameter_shortname": "PadB Note",
+       "parameter_longname": "AVO BOP Pad B Chromatic Note",
        "parameter_type": 1,
        "parameter_invisible": 0,
        "parameter_initial_enable": 1,
@@ -768,6 +712,71 @@
    },
    {
     "box": {
+     "id": "obj-28",
+     "maxclass": "newobj",
+     "patching_rect": [
+      520,
+      1025,
+      133,
+      22
+     ],
+     "text": "prepend param note1",
+     "numinlets": 1,
+     "numoutlets": 1,
+     "outlettype": [
+      ""
+     ]
+    }
+   },
+   {
+    "box": {
+     "id": "obj-29",
+     "maxclass": "live.menu",
+     "patching_rect": [
+      620,
+      1000,
+      70,
+      15
+     ],
+     "numinlets": 1,
+     "numoutlets": 3,
+     "outlettype": [
+      "",
+      "",
+      "float"
+     ],
+     "parameter_enable": 1,
+     "varname": "Pad_C_Instrument",
+     "saved_attribute_attributes": {
+      "valueof": {
+       "parameter_shortname": "PadC Inst",
+       "parameter_longname": "AVO BOP Pad C Instrument",
+       "parameter_type": 2,
+       "parameter_invisible": 0,
+       "parameter_enum": [
+        "BD",
+        "SD",
+        "RS",
+        "CP",
+        "BT",
+        "LT",
+        "MT",
+        "HT",
+        "CH",
+        "OH",
+        "CY",
+        "CB"
+       ],
+       "parameter_initial_enable": 1,
+       "parameter_initial": [
+        8
+       ]
+      }
+     }
+    }
+   },
+   {
+    "box": {
      "id": "obj-30",
      "maxclass": "newobj",
      "patching_rect": [
@@ -776,7 +785,7 @@
       133,
       22
      ],
-     "text": "prepend param note2",
+     "text": "prepend param inst2",
      "numinlets": 1,
      "numoutlets": 1,
      "outlettype": [
@@ -802,11 +811,11 @@
       "float"
      ],
      "parameter_enable": 1,
-     "varname": "CP_Trigger",
+     "varname": "Pad_C_Trigger",
      "saved_attribute_attributes": {
       "valueof": {
-       "parameter_shortname": "CP Trig",
-       "parameter_longname": "AVO BOP CP Trigger",
+       "parameter_shortname": "PadC Trig",
+       "parameter_longname": "AVO BOP Pad C Trigger",
        "parameter_type": 2,
        "parameter_invisible": 0,
        "parameter_enum": [
@@ -831,7 +840,7 @@
       133,
       22
      ],
-     "text": "prepend param trig3",
+     "text": "prepend param trig2",
      "numinlets": 1,
      "numoutlets": 1,
      "outlettype": [
@@ -856,11 +865,11 @@
       "float"
      ],
      "parameter_enable": 1,
-     "varname": "CP_Chromatic_Note",
+     "varname": "Pad_C_Chromatic_Note",
      "saved_attribute_attributes": {
       "valueof": {
-       "parameter_shortname": "CP Note",
-       "parameter_longname": "AVO BOP CP Chromatic Note",
+       "parameter_shortname": "PadC Note",
+       "parameter_longname": "AVO BOP Pad C Chromatic Note",
        "parameter_type": 1,
        "parameter_invisible": 0,
        "parameter_initial_enable": 1,
@@ -884,7 +893,7 @@
       133,
       22
      ],
-     "text": "prepend param note3",
+     "text": "prepend param note2",
      "numinlets": 1,
      "numoutlets": 1,
      "outlettype": [
@@ -910,20 +919,30 @@
       "float"
      ],
      "parameter_enable": 1,
-     "varname": "BT_Trigger",
+     "varname": "Pad_D_Instrument",
      "saved_attribute_attributes": {
       "valueof": {
-       "parameter_shortname": "BT Trig",
-       "parameter_longname": "AVO BOP BT Trigger",
+       "parameter_shortname": "PadD Inst",
+       "parameter_longname": "AVO BOP Pad D Instrument",
        "parameter_type": 2,
        "parameter_invisible": 0,
        "parameter_enum": [
-        "Normal",
-        "Chromatic"
+        "BD",
+        "SD",
+        "RS",
+        "CP",
+        "BT",
+        "LT",
+        "MT",
+        "HT",
+        "CH",
+        "OH",
+        "CY",
+        "CB"
        ],
        "parameter_initial_enable": 1,
        "parameter_initial": [
-        0
+        9
        ]
       }
      }
@@ -939,7 +958,7 @@
       133,
       22
      ],
-     "text": "prepend param trig4",
+     "text": "prepend param inst3",
      "numinlets": 1,
      "numoutlets": 1,
      "outlettype": [
@@ -950,34 +969,36 @@
    {
     "box": {
      "id": "obj-37",
-     "maxclass": "live.numbox",
+     "maxclass": "live.menu",
      "patching_rect": [
       1020,
       1000,
-      44,
+      70,
       15
      ],
      "numinlets": 1,
-     "numoutlets": 2,
+     "numoutlets": 3,
      "outlettype": [
+      "",
       "",
       "float"
      ],
      "parameter_enable": 1,
-     "varname": "BT_Chromatic_Note",
+     "varname": "Pad_D_Trigger",
      "saved_attribute_attributes": {
       "valueof": {
-       "parameter_shortname": "BT Note",
-       "parameter_longname": "AVO BOP BT Chromatic Note",
-       "parameter_type": 1,
+       "parameter_shortname": "PadD Trig",
+       "parameter_longname": "AVO BOP Pad D Trigger",
+       "parameter_type": 2,
        "parameter_invisible": 0,
+       "parameter_enum": [
+        "Normal",
+        "Chromatic"
+       ],
        "parameter_initial_enable": 1,
        "parameter_initial": [
-        36
-       ],
-       "parameter_mmin": 12,
-       "parameter_mmax": 59,
-       "parameter_unitstyle": 0
+        0
+       ]
       }
      }
     }
@@ -992,7 +1013,7 @@
       133,
       22
      ],
-     "text": "prepend param note4",
+     "text": "prepend param trig3",
      "numinlets": 1,
      "numoutlets": 1,
      "outlettype": [
@@ -1003,36 +1024,34 @@
    {
     "box": {
      "id": "obj-39",
-     "maxclass": "live.menu",
+     "maxclass": "live.numbox",
      "patching_rect": [
       1120,
       1000,
-      70,
+      44,
       15
      ],
      "numinlets": 1,
-     "numoutlets": 3,
+     "numoutlets": 2,
      "outlettype": [
-      "",
       "",
       "float"
      ],
      "parameter_enable": 1,
-     "varname": "LT_Trigger",
+     "varname": "Pad_D_Chromatic_Note",
      "saved_attribute_attributes": {
       "valueof": {
-       "parameter_shortname": "LT Trig",
-       "parameter_longname": "AVO BOP LT Trigger",
-       "parameter_type": 2,
+       "parameter_shortname": "PadD Note",
+       "parameter_longname": "AVO BOP Pad D Chromatic Note",
+       "parameter_type": 1,
        "parameter_invisible": 0,
-       "parameter_enum": [
-        "Normal",
-        "Chromatic"
-       ],
        "parameter_initial_enable": 1,
        "parameter_initial": [
-        0
-       ]
+        36
+       ],
+       "parameter_mmin": 12,
+       "parameter_mmax": 59,
+       "parameter_unitstyle": 0
       }
      }
     }
@@ -1047,7 +1066,7 @@
       133,
       22
      ],
-     "text": "prepend param trig5",
+     "text": "prepend param note3",
      "numinlets": 1,
      "numoutlets": 1,
      "outlettype": [
@@ -1058,711 +1077,10 @@
    {
     "box": {
      "id": "obj-41",
-     "maxclass": "live.numbox",
+     "maxclass": "live.menu",
      "patching_rect": [
       1220,
       1000,
-      44,
-      15
-     ],
-     "numinlets": 1,
-     "numoutlets": 2,
-     "outlettype": [
-      "",
-      "float"
-     ],
-     "parameter_enable": 1,
-     "varname": "LT_Chromatic_Note",
-     "saved_attribute_attributes": {
-      "valueof": {
-       "parameter_shortname": "LT Note",
-       "parameter_longname": "AVO BOP LT Chromatic Note",
-       "parameter_type": 1,
-       "parameter_invisible": 0,
-       "parameter_initial_enable": 1,
-       "parameter_initial": [
-        36
-       ],
-       "parameter_mmin": 12,
-       "parameter_mmax": 59,
-       "parameter_unitstyle": 0
-      }
-     }
-    }
-   },
-   {
-    "box": {
-     "id": "obj-42",
-     "maxclass": "newobj",
-     "patching_rect": [
-      1220,
-      1025,
-      133,
-      22
-     ],
-     "text": "prepend param note5",
-     "numinlets": 1,
-     "numoutlets": 1,
-     "outlettype": [
-      ""
-     ]
-    }
-   },
-   {
-    "box": {
-     "id": "obj-43",
-     "maxclass": "live.menu",
-     "patching_rect": [
-      1320,
-      1000,
-      70,
-      15
-     ],
-     "numinlets": 1,
-     "numoutlets": 3,
-     "outlettype": [
-      "",
-      "",
-      "float"
-     ],
-     "parameter_enable": 1,
-     "varname": "MT_Trigger",
-     "saved_attribute_attributes": {
-      "valueof": {
-       "parameter_shortname": "MT Trig",
-       "parameter_longname": "AVO BOP MT Trigger",
-       "parameter_type": 2,
-       "parameter_invisible": 0,
-       "parameter_enum": [
-        "Normal",
-        "Chromatic"
-       ],
-       "parameter_initial_enable": 1,
-       "parameter_initial": [
-        0
-       ]
-      }
-     }
-    }
-   },
-   {
-    "box": {
-     "id": "obj-44",
-     "maxclass": "newobj",
-     "patching_rect": [
-      1320,
-      1025,
-      133,
-      22
-     ],
-     "text": "prepend param trig6",
-     "numinlets": 1,
-     "numoutlets": 1,
-     "outlettype": [
-      ""
-     ]
-    }
-   },
-   {
-    "box": {
-     "id": "obj-45",
-     "maxclass": "live.numbox",
-     "patching_rect": [
-      20,
-      1060,
-      44,
-      15
-     ],
-     "numinlets": 1,
-     "numoutlets": 2,
-     "outlettype": [
-      "",
-      "float"
-     ],
-     "parameter_enable": 1,
-     "varname": "MT_Chromatic_Note",
-     "saved_attribute_attributes": {
-      "valueof": {
-       "parameter_shortname": "MT Note",
-       "parameter_longname": "AVO BOP MT Chromatic Note",
-       "parameter_type": 1,
-       "parameter_invisible": 0,
-       "parameter_initial_enable": 1,
-       "parameter_initial": [
-        36
-       ],
-       "parameter_mmin": 12,
-       "parameter_mmax": 59,
-       "parameter_unitstyle": 0
-      }
-     }
-    }
-   },
-   {
-    "box": {
-     "id": "obj-46",
-     "maxclass": "newobj",
-     "patching_rect": [
-      20,
-      1085,
-      133,
-      22
-     ],
-     "text": "prepend param note6",
-     "numinlets": 1,
-     "numoutlets": 1,
-     "outlettype": [
-      ""
-     ]
-    }
-   },
-   {
-    "box": {
-     "id": "obj-47",
-     "maxclass": "live.menu",
-     "patching_rect": [
-      120,
-      1060,
-      70,
-      15
-     ],
-     "numinlets": 1,
-     "numoutlets": 3,
-     "outlettype": [
-      "",
-      "",
-      "float"
-     ],
-     "parameter_enable": 1,
-     "varname": "HT_Trigger",
-     "saved_attribute_attributes": {
-      "valueof": {
-       "parameter_shortname": "HT Trig",
-       "parameter_longname": "AVO BOP HT Trigger",
-       "parameter_type": 2,
-       "parameter_invisible": 0,
-       "parameter_enum": [
-        "Normal",
-        "Chromatic"
-       ],
-       "parameter_initial_enable": 1,
-       "parameter_initial": [
-        0
-       ]
-      }
-     }
-    }
-   },
-   {
-    "box": {
-     "id": "obj-48",
-     "maxclass": "newobj",
-     "patching_rect": [
-      120,
-      1085,
-      133,
-      22
-     ],
-     "text": "prepend param trig7",
-     "numinlets": 1,
-     "numoutlets": 1,
-     "outlettype": [
-      ""
-     ]
-    }
-   },
-   {
-    "box": {
-     "id": "obj-49",
-     "maxclass": "live.numbox",
-     "patching_rect": [
-      220,
-      1060,
-      44,
-      15
-     ],
-     "numinlets": 1,
-     "numoutlets": 2,
-     "outlettype": [
-      "",
-      "float"
-     ],
-     "parameter_enable": 1,
-     "varname": "HT_Chromatic_Note",
-     "saved_attribute_attributes": {
-      "valueof": {
-       "parameter_shortname": "HT Note",
-       "parameter_longname": "AVO BOP HT Chromatic Note",
-       "parameter_type": 1,
-       "parameter_invisible": 0,
-       "parameter_initial_enable": 1,
-       "parameter_initial": [
-        36
-       ],
-       "parameter_mmin": 12,
-       "parameter_mmax": 59,
-       "parameter_unitstyle": 0
-      }
-     }
-    }
-   },
-   {
-    "box": {
-     "id": "obj-50",
-     "maxclass": "newobj",
-     "patching_rect": [
-      220,
-      1085,
-      133,
-      22
-     ],
-     "text": "prepend param note7",
-     "numinlets": 1,
-     "numoutlets": 1,
-     "outlettype": [
-      ""
-     ]
-    }
-   },
-   {
-    "box": {
-     "id": "obj-51",
-     "maxclass": "live.menu",
-     "patching_rect": [
-      320,
-      1060,
-      70,
-      15
-     ],
-     "numinlets": 1,
-     "numoutlets": 3,
-     "outlettype": [
-      "",
-      "",
-      "float"
-     ],
-     "parameter_enable": 1,
-     "varname": "CH_Trigger",
-     "saved_attribute_attributes": {
-      "valueof": {
-       "parameter_shortname": "CH Trig",
-       "parameter_longname": "AVO BOP CH Trigger",
-       "parameter_type": 2,
-       "parameter_invisible": 0,
-       "parameter_enum": [
-        "Normal",
-        "Chromatic"
-       ],
-       "parameter_initial_enable": 1,
-       "parameter_initial": [
-        0
-       ]
-      }
-     }
-    }
-   },
-   {
-    "box": {
-     "id": "obj-52",
-     "maxclass": "newobj",
-     "patching_rect": [
-      320,
-      1085,
-      133,
-      22
-     ],
-     "text": "prepend param trig8",
-     "numinlets": 1,
-     "numoutlets": 1,
-     "outlettype": [
-      ""
-     ]
-    }
-   },
-   {
-    "box": {
-     "id": "obj-53",
-     "maxclass": "live.numbox",
-     "patching_rect": [
-      420,
-      1060,
-      44,
-      15
-     ],
-     "numinlets": 1,
-     "numoutlets": 2,
-     "outlettype": [
-      "",
-      "float"
-     ],
-     "parameter_enable": 1,
-     "varname": "CH_Chromatic_Note",
-     "saved_attribute_attributes": {
-      "valueof": {
-       "parameter_shortname": "CH Note",
-       "parameter_longname": "AVO BOP CH Chromatic Note",
-       "parameter_type": 1,
-       "parameter_invisible": 0,
-       "parameter_initial_enable": 1,
-       "parameter_initial": [
-        36
-       ],
-       "parameter_mmin": 12,
-       "parameter_mmax": 59,
-       "parameter_unitstyle": 0
-      }
-     }
-    }
-   },
-   {
-    "box": {
-     "id": "obj-54",
-     "maxclass": "newobj",
-     "patching_rect": [
-      420,
-      1085,
-      133,
-      22
-     ],
-     "text": "prepend param note8",
-     "numinlets": 1,
-     "numoutlets": 1,
-     "outlettype": [
-      ""
-     ]
-    }
-   },
-   {
-    "box": {
-     "id": "obj-55",
-     "maxclass": "live.menu",
-     "patching_rect": [
-      520,
-      1060,
-      70,
-      15
-     ],
-     "numinlets": 1,
-     "numoutlets": 3,
-     "outlettype": [
-      "",
-      "",
-      "float"
-     ],
-     "parameter_enable": 1,
-     "varname": "OH_Trigger",
-     "saved_attribute_attributes": {
-      "valueof": {
-       "parameter_shortname": "OH Trig",
-       "parameter_longname": "AVO BOP OH Trigger",
-       "parameter_type": 2,
-       "parameter_invisible": 0,
-       "parameter_enum": [
-        "Normal",
-        "Chromatic"
-       ],
-       "parameter_initial_enable": 1,
-       "parameter_initial": [
-        0
-       ]
-      }
-     }
-    }
-   },
-   {
-    "box": {
-     "id": "obj-56",
-     "maxclass": "newobj",
-     "patching_rect": [
-      520,
-      1085,
-      133,
-      22
-     ],
-     "text": "prepend param trig9",
-     "numinlets": 1,
-     "numoutlets": 1,
-     "outlettype": [
-      ""
-     ]
-    }
-   },
-   {
-    "box": {
-     "id": "obj-57",
-     "maxclass": "live.numbox",
-     "patching_rect": [
-      620,
-      1060,
-      44,
-      15
-     ],
-     "numinlets": 1,
-     "numoutlets": 2,
-     "outlettype": [
-      "",
-      "float"
-     ],
-     "parameter_enable": 1,
-     "varname": "OH_Chromatic_Note",
-     "saved_attribute_attributes": {
-      "valueof": {
-       "parameter_shortname": "OH Note",
-       "parameter_longname": "AVO BOP OH Chromatic Note",
-       "parameter_type": 1,
-       "parameter_invisible": 0,
-       "parameter_initial_enable": 1,
-       "parameter_initial": [
-        36
-       ],
-       "parameter_mmin": 12,
-       "parameter_mmax": 59,
-       "parameter_unitstyle": 0
-      }
-     }
-    }
-   },
-   {
-    "box": {
-     "id": "obj-58",
-     "maxclass": "newobj",
-     "patching_rect": [
-      620,
-      1085,
-      133,
-      22
-     ],
-     "text": "prepend param note9",
-     "numinlets": 1,
-     "numoutlets": 1,
-     "outlettype": [
-      ""
-     ]
-    }
-   },
-   {
-    "box": {
-     "id": "obj-59",
-     "maxclass": "live.menu",
-     "patching_rect": [
-      720,
-      1060,
-      70,
-      15
-     ],
-     "numinlets": 1,
-     "numoutlets": 3,
-     "outlettype": [
-      "",
-      "",
-      "float"
-     ],
-     "parameter_enable": 1,
-     "varname": "CY_Trigger",
-     "saved_attribute_attributes": {
-      "valueof": {
-       "parameter_shortname": "CY Trig",
-       "parameter_longname": "AVO BOP CY Trigger",
-       "parameter_type": 2,
-       "parameter_invisible": 0,
-       "parameter_enum": [
-        "Normal",
-        "Chromatic"
-       ],
-       "parameter_initial_enable": 1,
-       "parameter_initial": [
-        0
-       ]
-      }
-     }
-    }
-   },
-   {
-    "box": {
-     "id": "obj-60",
-     "maxclass": "newobj",
-     "patching_rect": [
-      720,
-      1085,
-      140,
-      22
-     ],
-     "text": "prepend param trig10",
-     "numinlets": 1,
-     "numoutlets": 1,
-     "outlettype": [
-      ""
-     ]
-    }
-   },
-   {
-    "box": {
-     "id": "obj-61",
-     "maxclass": "live.numbox",
-     "patching_rect": [
-      820,
-      1060,
-      44,
-      15
-     ],
-     "numinlets": 1,
-     "numoutlets": 2,
-     "outlettype": [
-      "",
-      "float"
-     ],
-     "parameter_enable": 1,
-     "varname": "CY_Chromatic_Note",
-     "saved_attribute_attributes": {
-      "valueof": {
-       "parameter_shortname": "CY Note",
-       "parameter_longname": "AVO BOP CY Chromatic Note",
-       "parameter_type": 1,
-       "parameter_invisible": 0,
-       "parameter_initial_enable": 1,
-       "parameter_initial": [
-        36
-       ],
-       "parameter_mmin": 12,
-       "parameter_mmax": 59,
-       "parameter_unitstyle": 0
-      }
-     }
-    }
-   },
-   {
-    "box": {
-     "id": "obj-62",
-     "maxclass": "newobj",
-     "patching_rect": [
-      820,
-      1085,
-      140,
-      22
-     ],
-     "text": "prepend param note10",
-     "numinlets": 1,
-     "numoutlets": 1,
-     "outlettype": [
-      ""
-     ]
-    }
-   },
-   {
-    "box": {
-     "id": "obj-63",
-     "maxclass": "live.menu",
-     "patching_rect": [
-      920,
-      1060,
-      70,
-      15
-     ],
-     "numinlets": 1,
-     "numoutlets": 3,
-     "outlettype": [
-      "",
-      "",
-      "float"
-     ],
-     "parameter_enable": 1,
-     "varname": "CB_Trigger",
-     "saved_attribute_attributes": {
-      "valueof": {
-       "parameter_shortname": "CB Trig",
-       "parameter_longname": "AVO BOP CB Trigger",
-       "parameter_type": 2,
-       "parameter_invisible": 0,
-       "parameter_enum": [
-        "Normal",
-        "Chromatic"
-       ],
-       "parameter_initial_enable": 1,
-       "parameter_initial": [
-        0
-       ]
-      }
-     }
-    }
-   },
-   {
-    "box": {
-     "id": "obj-64",
-     "maxclass": "newobj",
-     "patching_rect": [
-      920,
-      1085,
-      140,
-      22
-     ],
-     "text": "prepend param trig11",
-     "numinlets": 1,
-     "numoutlets": 1,
-     "outlettype": [
-      ""
-     ]
-    }
-   },
-   {
-    "box": {
-     "id": "obj-65",
-     "maxclass": "live.numbox",
-     "patching_rect": [
-      1020,
-      1060,
-      44,
-      15
-     ],
-     "numinlets": 1,
-     "numoutlets": 2,
-     "outlettype": [
-      "",
-      "float"
-     ],
-     "parameter_enable": 1,
-     "varname": "CB_Chromatic_Note",
-     "saved_attribute_attributes": {
-      "valueof": {
-       "parameter_shortname": "CB Note",
-       "parameter_longname": "AVO BOP CB Chromatic Note",
-       "parameter_type": 1,
-       "parameter_invisible": 0,
-       "parameter_initial_enable": 1,
-       "parameter_initial": [
-        36
-       ],
-       "parameter_mmin": 12,
-       "parameter_mmax": 59,
-       "parameter_unitstyle": 0
-      }
-     }
-    }
-   },
-   {
-    "box": {
-     "id": "obj-66",
-     "maxclass": "newobj",
-     "patching_rect": [
-      1020,
-      1085,
-      140,
-      22
-     ],
-     "text": "prepend param note11",
-     "numinlets": 1,
-     "numoutlets": 1,
-     "outlettype": [
-      ""
-     ]
-    }
-   },
-   {
-    "box": {
-     "id": "obj-67",
-     "maxclass": "live.menu",
-     "patching_rect": [
-      1120,
-      1060,
       70,
       15
      ],
@@ -1795,11 +1113,11 @@
    },
    {
     "box": {
-     "id": "obj-68",
+     "id": "obj-42",
      "maxclass": "newobj",
      "patching_rect": [
-      1120,
-      1085,
+      1220,
+      1025,
       126,
       22
      ],
@@ -1813,11 +1131,11 @@
    },
    {
     "box": {
-     "id": "obj-69",
+     "id": "obj-43",
      "maxclass": "live.numbox",
      "patching_rect": [
-      1220,
-      1060,
+      1320,
+      1000,
       44,
       15
      ],
@@ -1848,11 +1166,11 @@
    },
    {
     "box": {
-     "id": "obj-70",
+     "id": "obj-44",
      "maxclass": "newobj",
      "patching_rect": [
-      1220,
-      1085,
+      1320,
+      1025,
       133,
       22
      ],
@@ -1866,10 +1184,10 @@
    },
    {
     "box": {
-     "id": "obj-71",
+     "id": "obj-45",
      "maxclass": "live.numbox",
      "patching_rect": [
-      1320,
+      20,
       1060,
       44,
       15
@@ -1901,10 +1219,10 @@
    },
    {
     "box": {
-     "id": "obj-72",
+     "id": "obj-46",
      "maxclass": "newobj",
      "patching_rect": [
-      1320,
+      20,
       1085,
       126,
       22
@@ -1919,11 +1237,11 @@
    },
    {
     "box": {
-     "id": "obj-73",
+     "id": "obj-47",
      "maxclass": "live.numbox",
      "patching_rect": [
-      20,
-      1120,
+      120,
+      1060,
       44,
       15
      ],
@@ -1954,11 +1272,11 @@
    },
    {
     "box": {
-     "id": "obj-74",
+     "id": "obj-48",
      "maxclass": "newobj",
      "patching_rect": [
-      20,
-      1145,
+      120,
+      1085,
       126,
       22
      ],
@@ -1972,11 +1290,11 @@
    },
    {
     "box": {
-     "id": "obj-75",
+     "id": "obj-49",
      "maxclass": "live.menu",
      "patching_rect": [
-      120,
-      1120,
+      220,
+      1060,
       70,
       15
      ],
@@ -2009,11 +1327,11 @@
    },
    {
     "box": {
-     "id": "obj-76",
+     "id": "obj-50",
      "maxclass": "newobj",
      "patching_rect": [
-      120,
-      1145,
+      220,
+      1085,
       126,
       22
      ],
@@ -2027,11 +1345,11 @@
    },
    {
     "box": {
-     "id": "obj-77",
+     "id": "obj-51",
      "maxclass": "live.numbox",
      "patching_rect": [
-      220,
-      1120,
+      320,
+      1060,
       44,
       15
      ],
@@ -2062,11 +1380,11 @@
    },
    {
     "box": {
-     "id": "obj-78",
+     "id": "obj-52",
      "maxclass": "newobj",
      "patching_rect": [
-      220,
-      1145,
+      320,
+      1085,
       133,
       22
      ],
@@ -2080,11 +1398,11 @@
    },
    {
     "box": {
-     "id": "obj-79",
+     "id": "obj-53",
      "maxclass": "live.numbox",
      "patching_rect": [
-      320,
-      1120,
+      420,
+      1060,
       44,
       15
      ],
@@ -2115,11 +1433,11 @@
    },
    {
     "box": {
-     "id": "obj-80",
+     "id": "obj-54",
      "maxclass": "newobj",
      "patching_rect": [
-      320,
-      1145,
+      420,
+      1085,
       126,
       22
      ],
@@ -2133,11 +1451,11 @@
    },
    {
     "box": {
-     "id": "obj-81",
+     "id": "obj-55",
      "maxclass": "live.numbox",
      "patching_rect": [
-      420,
-      1120,
+      520,
+      1060,
       44,
       15
      ],
@@ -2168,11 +1486,11 @@
    },
    {
     "box": {
-     "id": "obj-82",
+     "id": "obj-56",
      "maxclass": "newobj",
      "patching_rect": [
-      420,
-      1145,
+      520,
+      1085,
       126,
       22
      ],
@@ -2186,11 +1504,11 @@
    },
    {
     "box": {
-     "id": "obj-83",
+     "id": "obj-57",
      "maxclass": "live.menu",
      "patching_rect": [
-      520,
-      1120,
+      620,
+      1060,
       70,
       15
      ],
@@ -2223,11 +1541,11 @@
    },
    {
     "box": {
-     "id": "obj-84",
+     "id": "obj-58",
      "maxclass": "newobj",
      "patching_rect": [
-      520,
-      1145,
+      620,
+      1085,
       126,
       22
      ],
@@ -2241,11 +1559,11 @@
    },
    {
     "box": {
-     "id": "obj-85",
+     "id": "obj-59",
      "maxclass": "live.numbox",
      "patching_rect": [
-      620,
-      1120,
+      720,
+      1060,
       44,
       15
      ],
@@ -2276,11 +1594,11 @@
    },
    {
     "box": {
-     "id": "obj-86",
+     "id": "obj-60",
      "maxclass": "newobj",
      "patching_rect": [
-      620,
-      1145,
+      720,
+      1085,
       133,
       22
      ],
@@ -2294,11 +1612,11 @@
    },
    {
     "box": {
-     "id": "obj-87",
+     "id": "obj-61",
      "maxclass": "live.numbox",
      "patching_rect": [
-      720,
-      1120,
+      820,
+      1060,
       44,
       15
      ],
@@ -2329,11 +1647,11 @@
    },
    {
     "box": {
-     "id": "obj-88",
+     "id": "obj-62",
      "maxclass": "newobj",
      "patching_rect": [
-      720,
-      1145,
+      820,
+      1085,
       126,
       22
      ],
@@ -2347,11 +1665,11 @@
    },
    {
     "box": {
-     "id": "obj-89",
+     "id": "obj-63",
      "maxclass": "live.numbox",
      "patching_rect": [
-      820,
-      1120,
+      920,
+      1060,
       44,
       15
      ],
@@ -2382,11 +1700,11 @@
    },
    {
     "box": {
-     "id": "obj-90",
+     "id": "obj-64",
      "maxclass": "newobj",
      "patching_rect": [
-      820,
-      1145,
+      920,
+      1085,
       126,
       22
      ],
@@ -2400,11 +1718,11 @@
    },
    {
     "box": {
-     "id": "obj-91",
+     "id": "obj-65",
      "maxclass": "live.menu",
      "patching_rect": [
-      920,
-      1120,
+      1020,
+      1060,
       70,
       15
      ],
@@ -2437,11 +1755,11 @@
    },
    {
     "box": {
-     "id": "obj-92",
+     "id": "obj-66",
      "maxclass": "newobj",
      "patching_rect": [
-      920,
-      1145,
+      1020,
+      1085,
       126,
       22
      ],
@@ -2455,11 +1773,11 @@
    },
    {
     "box": {
-     "id": "obj-93",
+     "id": "obj-67",
      "maxclass": "live.numbox",
      "patching_rect": [
-      1020,
       1120,
+      1060,
       44,
       15
      ],
@@ -2490,11 +1808,11 @@
    },
    {
     "box": {
-     "id": "obj-94",
+     "id": "obj-68",
      "maxclass": "newobj",
      "patching_rect": [
-      1020,
-      1145,
+      1120,
+      1085,
       133,
       22
      ],
@@ -2508,11 +1826,11 @@
    },
    {
     "box": {
-     "id": "obj-95",
+     "id": "obj-69",
      "maxclass": "live.numbox",
      "patching_rect": [
-      1120,
-      1120,
+      1220,
+      1060,
       44,
       15
      ],
@@ -2543,11 +1861,11 @@
    },
    {
     "box": {
-     "id": "obj-96",
+     "id": "obj-70",
      "maxclass": "newobj",
      "patching_rect": [
-      1120,
-      1145,
+      1220,
+      1085,
       126,
       22
      ],
@@ -2561,11 +1879,11 @@
    },
    {
     "box": {
-     "id": "obj-97",
+     "id": "obj-71",
      "maxclass": "live.numbox",
      "patching_rect": [
-      1220,
-      1120,
+      1320,
+      1060,
       44,
       15
      ],
@@ -2596,11 +1914,11 @@
    },
    {
     "box": {
-     "id": "obj-98",
+     "id": "obj-72",
      "maxclass": "newobj",
      "patching_rect": [
-      1220,
-      1145,
+      1320,
+      1085,
       126,
       22
      ],
@@ -2614,7 +1932,7 @@
    },
    {
     "box": {
-     "id": "obj-99",
+     "id": "obj-73",
      "maxclass": "newobj",
      "patching_rect": [
       300,
@@ -2630,7 +1948,7 @@
    },
    {
     "box": {
-     "id": "obj-100",
+     "id": "obj-74",
      "maxclass": "newobj",
      "patching_rect": [
       300,
@@ -2648,7 +1966,7 @@
    },
    {
     "box": {
-     "id": "obj-101",
+     "id": "obj-75",
      "maxclass": "newobj",
      "patching_rect": [
       420,
@@ -2667,7 +1985,7 @@
    },
    {
     "box": {
-     "id": "obj-102",
+     "id": "obj-76",
      "maxclass": "newobj",
      "patching_rect": [
       470,
@@ -2685,7 +2003,7 @@
    },
    {
     "box": {
-     "id": "obj-103",
+     "id": "obj-77",
      "maxclass": "message",
      "patching_rect": [
       420,
@@ -2703,7 +2021,7 @@
    },
    {
     "box": {
-     "id": "obj-104",
+     "id": "obj-78",
      "maxclass": "newobj",
      "patching_rect": [
       420,
@@ -2721,7 +2039,7 @@
    },
    {
     "box": {
-     "id": "obj-105",
+     "id": "obj-79",
      "maxclass": "newobj",
      "patching_rect": [
       420,
@@ -3028,7 +2346,7 @@
    },
    {
     "box": {
-     "id": "obj-106",
+     "id": "obj-80",
      "maxclass": "newobj",
      "patching_rect": [
       600,
@@ -3046,7 +2364,7 @@
    },
    {
     "box": {
-     "id": "obj-107",
+     "id": "obj-81",
      "maxclass": "newobj",
      "patching_rect": [
       560,
@@ -3065,7 +2383,7 @@
    },
    {
     "box": {
-     "id": "obj-108",
+     "id": "obj-82",
      "maxclass": "newobj",
      "patching_rect": [
       560,
@@ -3083,7 +2401,7 @@
    },
    {
     "box": {
-     "id": "obj-109",
+     "id": "obj-83",
      "maxclass": "newobj",
      "patching_rect": [
       680,
@@ -3103,7 +2421,7 @@
    },
    {
     "box": {
-     "id": "obj-110",
+     "id": "obj-84",
      "maxclass": "newobj",
      "patching_rect": [
       680,
@@ -3121,7 +2439,7 @@
    },
    {
     "box": {
-     "id": "obj-111",
+     "id": "obj-85",
      "maxclass": "newobj",
      "patching_rect": [
       800,
@@ -3139,7 +2457,7 @@
    },
    {
     "box": {
-     "id": "obj-112",
+     "id": "obj-86",
      "maxclass": "newobj",
      "patching_rect": [
       800,
@@ -3157,7 +2475,7 @@
    },
    {
     "box": {
-     "id": "obj-113",
+     "id": "obj-87",
      "maxclass": "newobj",
      "patching_rect": [
       300,
@@ -3175,7 +2493,7 @@
    },
    {
     "box": {
-     "id": "obj-114",
+     "id": "obj-88",
      "maxclass": "newobj",
      "patching_rect": [
       300,
@@ -3195,7 +2513,7 @@
    },
    {
     "box": {
-     "id": "obj-115",
+     "id": "obj-89",
      "maxclass": "message",
      "patching_rect": [
       400,
@@ -3213,7 +2531,7 @@
    },
    {
     "box": {
-     "id": "obj-116",
+     "id": "obj-90",
      "maxclass": "newobj",
      "patching_rect": [
       360,
@@ -3231,7 +2549,7 @@
    },
    {
     "box": {
-     "id": "obj-117",
+     "id": "obj-91",
      "maxclass": "newobj",
      "patching_rect": [
       360,
@@ -3249,7 +2567,7 @@
    },
    {
     "box": {
-     "id": "obj-118",
+     "id": "obj-92",
      "maxclass": "message",
      "patching_rect": [
       300,
@@ -4506,479 +3824,11 @@
    {
     "patchline": {
      "source": [
-      "obj-16",
-      28
-     ],
-     "destination": [
-      "obj-73",
-      0
-     ]
-    }
-   },
-   {
-    "patchline": {
-     "source": [
-      "obj-73",
-      0
-     ],
-     "destination": [
-      "obj-74",
-      0
-     ]
-    }
-   },
-   {
-    "patchline": {
-     "source": [
-      "obj-74",
-      0
-     ],
-     "destination": [
-      "obj-1",
-      0
-     ]
-    }
-   },
-   {
-    "patchline": {
-     "source": [
-      "obj-16",
-      29
-     ],
-     "destination": [
-      "obj-75",
-      0
-     ]
-    }
-   },
-   {
-    "patchline": {
-     "source": [
-      "obj-75",
-      0
-     ],
-     "destination": [
-      "obj-76",
-      0
-     ]
-    }
-   },
-   {
-    "patchline": {
-     "source": [
-      "obj-76",
-      0
-     ],
-     "destination": [
-      "obj-1",
-      0
-     ]
-    }
-   },
-   {
-    "patchline": {
-     "source": [
-      "obj-16",
-      30
-     ],
-     "destination": [
-      "obj-77",
-      0
-     ]
-    }
-   },
-   {
-    "patchline": {
-     "source": [
-      "obj-77",
-      0
-     ],
-     "destination": [
-      "obj-78",
-      0
-     ]
-    }
-   },
-   {
-    "patchline": {
-     "source": [
-      "obj-78",
-      0
-     ],
-     "destination": [
-      "obj-1",
-      0
-     ]
-    }
-   },
-   {
-    "patchline": {
-     "source": [
-      "obj-16",
-      31
-     ],
-     "destination": [
-      "obj-79",
-      0
-     ]
-    }
-   },
-   {
-    "patchline": {
-     "source": [
-      "obj-79",
-      0
-     ],
-     "destination": [
-      "obj-80",
-      0
-     ]
-    }
-   },
-   {
-    "patchline": {
-     "source": [
-      "obj-80",
-      0
-     ],
-     "destination": [
-      "obj-1",
-      0
-     ]
-    }
-   },
-   {
-    "patchline": {
-     "source": [
-      "obj-16",
-      32
-     ],
-     "destination": [
-      "obj-81",
-      0
-     ]
-    }
-   },
-   {
-    "patchline": {
-     "source": [
-      "obj-81",
-      0
-     ],
-     "destination": [
-      "obj-82",
-      0
-     ]
-    }
-   },
-   {
-    "patchline": {
-     "source": [
-      "obj-82",
-      0
-     ],
-     "destination": [
-      "obj-1",
-      0
-     ]
-    }
-   },
-   {
-    "patchline": {
-     "source": [
-      "obj-16",
-      33
-     ],
-     "destination": [
-      "obj-83",
-      0
-     ]
-    }
-   },
-   {
-    "patchline": {
-     "source": [
-      "obj-83",
-      0
-     ],
-     "destination": [
-      "obj-84",
-      0
-     ]
-    }
-   },
-   {
-    "patchline": {
-     "source": [
-      "obj-84",
-      0
-     ],
-     "destination": [
-      "obj-1",
-      0
-     ]
-    }
-   },
-   {
-    "patchline": {
-     "source": [
-      "obj-16",
-      34
-     ],
-     "destination": [
-      "obj-85",
-      0
-     ]
-    }
-   },
-   {
-    "patchline": {
-     "source": [
-      "obj-85",
-      0
-     ],
-     "destination": [
-      "obj-86",
-      0
-     ]
-    }
-   },
-   {
-    "patchline": {
-     "source": [
-      "obj-86",
-      0
-     ],
-     "destination": [
-      "obj-1",
-      0
-     ]
-    }
-   },
-   {
-    "patchline": {
-     "source": [
-      "obj-16",
-      35
-     ],
-     "destination": [
-      "obj-87",
-      0
-     ]
-    }
-   },
-   {
-    "patchline": {
-     "source": [
-      "obj-87",
-      0
-     ],
-     "destination": [
-      "obj-88",
-      0
-     ]
-    }
-   },
-   {
-    "patchline": {
-     "source": [
-      "obj-88",
-      0
-     ],
-     "destination": [
-      "obj-1",
-      0
-     ]
-    }
-   },
-   {
-    "patchline": {
-     "source": [
-      "obj-16",
-      36
-     ],
-     "destination": [
-      "obj-89",
-      0
-     ]
-    }
-   },
-   {
-    "patchline": {
-     "source": [
-      "obj-89",
-      0
-     ],
-     "destination": [
-      "obj-90",
-      0
-     ]
-    }
-   },
-   {
-    "patchline": {
-     "source": [
-      "obj-90",
-      0
-     ],
-     "destination": [
-      "obj-1",
-      0
-     ]
-    }
-   },
-   {
-    "patchline": {
-     "source": [
-      "obj-16",
-      37
-     ],
-     "destination": [
-      "obj-91",
-      0
-     ]
-    }
-   },
-   {
-    "patchline": {
-     "source": [
-      "obj-91",
-      0
-     ],
-     "destination": [
-      "obj-92",
-      0
-     ]
-    }
-   },
-   {
-    "patchline": {
-     "source": [
-      "obj-92",
-      0
-     ],
-     "destination": [
-      "obj-1",
-      0
-     ]
-    }
-   },
-   {
-    "patchline": {
-     "source": [
-      "obj-16",
-      38
-     ],
-     "destination": [
-      "obj-93",
-      0
-     ]
-    }
-   },
-   {
-    "patchline": {
-     "source": [
-      "obj-93",
-      0
-     ],
-     "destination": [
-      "obj-94",
-      0
-     ]
-    }
-   },
-   {
-    "patchline": {
-     "source": [
-      "obj-94",
-      0
-     ],
-     "destination": [
-      "obj-1",
-      0
-     ]
-    }
-   },
-   {
-    "patchline": {
-     "source": [
-      "obj-16",
-      39
-     ],
-     "destination": [
-      "obj-95",
-      0
-     ]
-    }
-   },
-   {
-    "patchline": {
-     "source": [
-      "obj-95",
-      0
-     ],
-     "destination": [
-      "obj-96",
-      0
-     ]
-    }
-   },
-   {
-    "patchline": {
-     "source": [
-      "obj-96",
-      0
-     ],
-     "destination": [
-      "obj-1",
-      0
-     ]
-    }
-   },
-   {
-    "patchline": {
-     "source": [
-      "obj-16",
-      40
-     ],
-     "destination": [
-      "obj-97",
-      0
-     ]
-    }
-   },
-   {
-    "patchline": {
-     "source": [
-      "obj-97",
-      0
-     ],
-     "destination": [
-      "obj-98",
-      0
-     ]
-    }
-   },
-   {
-    "patchline": {
-     "source": [
-      "obj-98",
-      0
-     ],
-     "destination": [
-      "obj-1",
-      0
-     ]
-    }
-   },
-   {
-    "patchline": {
-     "source": [
       "obj-2",
       3
      ],
      "destination": [
-      "obj-100",
+      "obj-74",
       0
      ]
     }
@@ -4986,11 +3836,11 @@
    {
     "patchline": {
      "source": [
-      "obj-100",
+      "obj-74",
       0
      ],
      "destination": [
-      "obj-99",
+      "obj-73",
       0
      ]
     }
@@ -5002,7 +3852,7 @@
       4
      ],
      "destination": [
-      "obj-101",
+      "obj-75",
       0
      ]
     }
@@ -5010,11 +3860,11 @@
    {
     "patchline": {
      "source": [
-      "obj-101",
+      "obj-75",
       1
      ],
      "destination": [
-      "obj-102",
+      "obj-76",
       0
      ]
     }
@@ -5022,11 +3872,11 @@
    {
     "patchline": {
      "source": [
-      "obj-102",
+      "obj-76",
       0
      ],
      "destination": [
-      "obj-99",
+      "obj-73",
       0
      ]
     }
@@ -5034,11 +3884,11 @@
    {
     "patchline": {
      "source": [
-      "obj-101",
+      "obj-75",
       0
      ],
      "destination": [
-      "obj-103",
+      "obj-77",
       0
      ]
     }
@@ -5046,11 +3896,11 @@
    {
     "patchline": {
      "source": [
-      "obj-103",
+      "obj-77",
       0
      ],
      "destination": [
-      "obj-104",
+      "obj-78",
       0
      ]
     }
@@ -5058,11 +3908,11 @@
    {
     "patchline": {
      "source": [
-      "obj-104",
+      "obj-78",
       0
      ],
      "destination": [
-      "obj-105",
+      "obj-79",
       0
      ]
     }
@@ -5070,7 +3920,7 @@
    {
     "patchline": {
      "source": [
-      "obj-106",
+      "obj-80",
       0
      ],
      "destination": [
@@ -5086,7 +3936,7 @@
       5
      ],
      "destination": [
-      "obj-107",
+      "obj-81",
       0
      ]
     }
@@ -5094,11 +3944,11 @@
    {
     "patchline": {
      "source": [
-      "obj-107",
+      "obj-81",
       0
      ],
      "destination": [
-      "obj-108",
+      "obj-82",
       0
      ]
     }
@@ -5106,7 +3956,7 @@
    {
     "patchline": {
      "source": [
-      "obj-108",
+      "obj-82",
       0
      ],
      "destination": [
@@ -5122,7 +3972,7 @@
       6
      ],
      "destination": [
-      "obj-109",
+      "obj-83",
       0
      ]
     }
@@ -5130,11 +3980,11 @@
    {
     "patchline": {
      "source": [
-      "obj-109",
+      "obj-83",
       0
      ],
      "destination": [
-      "obj-110",
+      "obj-84",
       0
      ]
     }
@@ -5142,7 +3992,7 @@
    {
     "patchline": {
      "source": [
-      "obj-110",
+      "obj-84",
       0
      ],
      "destination": [
@@ -5154,11 +4004,11 @@
    {
     "patchline": {
      "source": [
-      "obj-111",
+      "obj-85",
       0
      ],
      "destination": [
-      "obj-112",
+      "obj-86",
       0
      ]
     }
@@ -5166,7 +4016,7 @@
    {
     "patchline": {
      "source": [
-      "obj-112",
+      "obj-86",
       0
      ],
      "destination": [
@@ -5182,7 +4032,7 @@
       0
      ],
      "destination": [
-      "obj-113",
+      "obj-87",
       0
      ]
     }
@@ -5190,11 +4040,11 @@
    {
     "patchline": {
      "source": [
-      "obj-113",
+      "obj-87",
       0
      ],
      "destination": [
-      "obj-114",
+      "obj-88",
       0
      ]
     }
@@ -5202,11 +4052,11 @@
    {
     "patchline": {
      "source": [
-      "obj-114",
+      "obj-88",
       2
      ],
      "destination": [
-      "obj-115",
+      "obj-89",
       0
      ]
     }
@@ -5214,11 +4064,11 @@
    {
     "patchline": {
      "source": [
-      "obj-115",
+      "obj-89",
       0
      ],
      "destination": [
-      "obj-116",
+      "obj-90",
       1
      ]
     }
@@ -5226,11 +4076,11 @@
    {
     "patchline": {
      "source": [
-      "obj-114",
+      "obj-88",
       1
      ],
      "destination": [
-      "obj-116",
+      "obj-90",
       0
      ]
     }
@@ -5238,11 +4088,11 @@
    {
     "patchline": {
      "source": [
-      "obj-116",
+      "obj-90",
       0
      ],
      "destination": [
-      "obj-117",
+      "obj-91",
       0
      ]
     }
@@ -5250,7 +4100,7 @@
    {
     "patchline": {
      "source": [
-      "obj-117",
+      "obj-91",
       0
      ],
      "destination": [
@@ -5262,11 +4112,11 @@
    {
     "patchline": {
      "source": [
-      "obj-114",
+      "obj-88",
       0
      ],
      "destination": [
-      "obj-118",
+      "obj-92",
       0
      ]
     }
@@ -5274,7 +4124,7 @@
    {
     "patchline": {
      "source": [
-      "obj-118",
+      "obj-92",
       0
      ],
      "destination": [
@@ -5293,7 +4143,7 @@
    169.0
   ],
   "devicewidth": 760.0,
-  "description": "AVO BOP — Keith McMillen BopPad > Elektron Analog Rytm MKII performance controller. Pick one of the 12 Rytm instruments and play it from the BopPad at once (normal trig note or chromatic note, no Send button); four modulation slots per instrument turn Velocity, Pressure, Radius, Initial and Relative Radius into Rytm CC / NRPN messages from the manual's appendix C. Instrument, trigger mode, chromatic note and Mod On/Depth/Lo/Hi are automatable. DIRECT output: MIDI To = Rytm on its AUTO channel. SPLIT: AVO BOP Out helpers per channel.",
+  "description": "AVO BOP — Keith McMillen BopPad > Elektron Analog Rytm MKII performance controller. Each of the BopPad's four quadrants A-D is assigned one of the 12 Rytm instruments and plays it at once (normal trig note or chromatic note, no Send button); four modulation slots per quadrant turn Velocity, Pressure, Radius, Initial and Relative Radius into Rytm CC / NRPN messages from the manual's appendix C. Pad instruments, trigger modes, chromatic notes and Mod On/Depth/Lo/Hi are automatable. DIRECT output: MIDI To = Rytm on its AUTO channel; SPLIT: AVO BOP Out helpers per channel.",
   "digest": "BopPad to Analog Rytm MKII",
   "tags": "BopPad Keith McMillen Elektron Analog Rytm MIDI"
  }

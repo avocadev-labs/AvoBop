@@ -26,7 +26,8 @@ fixtures.cases.forEach(function (c) {
     c.steps.forEach(function (step, i) {
         var out = [];
         if (step["in"]) out = core.handleInput(state, step["in"]);
-        else if (step.select !== undefined) { core.selectInstrument(state, step.select); return; }
+        else if (step.select !== undefined) { core.selectQuadrant(state, step.select); return; }
+        else if (step.assign !== undefined) { core.assignInstrument(state, step.assign[0], step.assign[1]); return; }
         else if (step.tick !== undefined) out = core.tick(state, step.tick);
         check.eq(out.map(function (m) { return m.bytes; }), step.out, c.name + " / step " + (i + 1));
     });
@@ -36,18 +37,29 @@ fixtures.cases.forEach(function (c) {
 (function () {
     check.eq(core.validatePreset({}).ok, false, "rejects a non-preset");
     check.eq(core.validatePreset({ format: "avobop.preset", version: 99 }).ok, false, "rejects a newer version");
-    var res = core.validatePreset({ format: "avobop.preset", version: 1, global: { autoChannel: 40 },
-        instruments: core.defaultPreset().instruments.map(function (inst, i) {
-            if (i === 4) inst.machine = "BD HARD";
-            if (i === 0) inst.mods[0].dest = "made.up";
-            if (i === 1) inst.chromaticNote = 80;
-            return inst;
-        }) });
+    var bad = core.defaultPreset();
+    bad.global.autoChannel = 40;
+    bad.instruments[4].machine = "BD HARD";
+    bad.quadrants[0].mods[0].dest = "made.up";
+    bad.quadrants[1].chromaticNote = 80;
+    bad.quadrants[2].instrument = 12;
+    var res = core.validatePreset(bad);
     check.eq(res.ok, true, "partially bad preset still loads");
-    check.eq(res.errors.length, 4, "four field errors reported: " + res.errors.join("; "));
+    check.eq(res.errors.length, 5, "five field errors reported: " + res.errors.join("; "));
     check.eq(res.preset.global.autoChannel, 14, "bad channel falls back to default");
     check.eq(res.preset.instruments[4].machine, "", "BD machine refused on the BT track");
-    check.eq(res.preset.instruments[0].mods[0].enabled, false, "unknown destination disables the slot");
+    check.eq(res.preset.quadrants[0].mods[0].enabled, false, "unknown destination disables the slot");
+    check.eq(res.preset.quadrants[2].instrument, 8, "bad instrument index falls back to the quadrant default");
+    var v1 = { format: "avobop.preset", version: 1, name: "Old", selected: 3,
+        instruments: core.INSTRUMENTS.map(function (id, i) {
+            return { id: id, machine: "", triggerMode: i === 3 ? "chromatic" : "normal", triggerNote: i, chromaticNote: 44,
+                mods: [{ enabled: true, source: "radius", dest: "lfo.speed" }] };
+        }) };
+    var mig = core.validatePreset(v1);
+    check.eq([mig.ok, mig.preset.version, mig.preset.name], [true, 2, "Old"], "version 1 preset migrates to version 2");
+    check.eq([mig.preset.quadrants[0].instrument, mig.preset.quadrants[0].triggerMode, mig.preset.quadrants[0].chromaticNote,
+        mig.preset.quadrants[0].mods[0].dest], [3, "chromatic", 44, "lfo.speed"], "quadrant A takes the v1 selected instrument's settings");
+    check.eq(mig.preset.quadrants[1].instrument, 1, "other quadrants keep their default instruments");
     var round = core.validatePreset(JSON.parse(JSON.stringify(core.defaultPreset())));
     check.eq(round.errors, [], "default preset round-trips without errors");
 })();
@@ -78,14 +90,19 @@ fixtures.cases.forEach(function (c) {
     state.macros[0].on = false;
     check.eq(core.handleInput(state, [176, 20, 90]).length, 0, "macro off silences slot 1");
     core.handleInput(state, [144, 36, 100]);
-    core.handleInput(state, [145, 37, 100]);
+    core.handleInput(state, [144, 37, 100]);   // a second note on quadrant A: the same Rytm note
     var off = core.allNotesOff(state);
     check.eq(off.map(function (m) { return m.bytes; }), [[141, 0, 0]], "panic closes the sounding Rytm note once");
     check.eq(core.handleInput(state, [128, 36, 0]).length, 0, "late note-off after panic is silent");
     core.handleInput(state, [144, 36, 100]);
     var swap = core.loadPreset(state, core.defaultPreset());
     check.eq(swap.length, 1, "loading a preset closes held notes");
-    check.eq(core.selectInstrument(state, 12), false, "selection out of range refused");
+    check.eq(core.selectQuadrant(state, 4), false, "quadrant out of range refused");
+    check.eq(core.assignInstrument(state, 0, 12), false, "instrument out of range refused");
+    check.eq(core.assignInstrument(state, 0, 5), true, "assignment accepted");
+    check.eq(core.triggerTarget(state.preset, 0), { ch: 14, note: 5 }, "AUTO trigger note follows the new instrument (LT = 5)");
+    var r = core.routeInput(state, [146, 50, 90]);
+    check.eq(r.quad, 2, "routeInput reports the quadrant that played (C, ch 3)");
 })();
 
 // ---------------------------------------------------------------- labels and destinations
@@ -96,7 +113,7 @@ fixtures.cases.forEach(function (c) {
     check.eq(core.slotSummary(p, 0, 0), "Pressure > Filter Cutoff", "slot summary");
     check.eq(core.slotSummary(p, 0, 3), "Off", "empty slot summary");
     p.instruments[8].machine = "CH METALLIC";
-    var synth = core.destinations(p, 8, "").filter(function (d) { return d.category === "Synth"; });
+    var synth = core.destinations(p, 2, "").filter(function (d) { return d.category === "Synth"; });
     check.eq(synth.map(function (d) { return d.label; }), ["LEV (Synth 1)", "TUN (Synth 2)", "DEC (Synth 3)"],
         "machine hides its unused synth slots");
     check.eq(core.destinations(p, 0, "reverb").length > 3, true, "search finds reverb parameters");

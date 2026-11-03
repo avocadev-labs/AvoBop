@@ -2,13 +2,16 @@
 var RYTM_DB = {"version":1,"device":"Elektron Analog Rytm MKII","firmware":"OS 1.73 (manual OS 1.72)","sources":["Analog Rytm MKII User Manual OS 1.72, appendix C and D","Rytm.app measured machine table (RytmSamplerParams.swift), 2026-10-31"],"scopes":{"track":"the instrument's track channel","fx":"the FX track channel","perf":"the PERF channel"},"trackMachines":{"BD":["BD HARD","BD CLASSIC","BD FM","BD PLASTIC","BD SILKY","BD SHARP","BD ACOUSTIC","SD HARD","SD CLASSIC","SD FM","SD NATURAL","SD ACOUSTIC","RS HARD","RS CLASSIC","CP CLASSIC","SY DUAL VCO","SY CHIP","SY RAW","UT NOISE","UT IMPULSE","DISABLE"],"SD":["BD HARD","BD CLASSIC","BD FM","BD PLASTIC","BD SILKY","BD SHARP","BD ACOUSTIC","SD HARD","SD CLASSIC","SD FM","SD NATURAL","SD ACOUSTIC","RS HARD","RS CLASSIC","CP CLASSIC","SY DUAL VCO","SY CHIP","SY RAW","UT NOISE","UT IMPULSE","DISABLE"],"RS":["BD HARD","BD CLASSIC","BD FM","BD PLASTIC","BD SILKY","BD SHARP","BD ACOUSTIC","SD HARD","SD CLASSIC","SD FM","SD NATURAL","SD ACOUSTIC","RS HARD","RS CLASSIC","CP CLASSIC","SY DUAL VCO","SY CHIP","SY RAW","UT NOISE","UT IMPULSE","DISABLE"],"CP":["BD HARD","BD CLASSIC","BD FM","BD PLASTIC","BD SILKY","BD SHARP","BD ACOUSTIC","SD HARD","SD CLASSIC","SD FM","SD NATURAL","SD ACOUSTIC","RS HARD","RS CLASSIC","CP CLASSIC","SY DUAL VCO","SY CHIP","SY RAW","UT NOISE","UT IMPULSE","DISABLE"],"BT":["BT CLASSIC","UT NOISE","UT IMPULSE","DISABLE"],"LT":["XT CLASSIC","UT NOISE","UT IMPULSE","DISABLE"],"MT":["XT CLASSIC","UT NOISE","UT IMPULSE","DISABLE"],"HT":["XT CLASSIC","UT NOISE","UT IMPULSE","DISABLE"],"CH":["CH CLASSIC","CH METALLIC","OH CLASSIC","OH METALLIC","HH BASIC","HH LAB","UT NOISE","UT IMPULSE","DISABLE"],"OH":["CH CLASSIC","CH METALLIC","OH CLASSIC","OH METALLIC","HH BASIC","HH LAB","UT NOISE","UT IMPULSE","DISABLE"],"CY":["CY CLASSIC","CY METALLIC","CY RIDE","CB CLASSIC","CB METALLIC","UT NOISE","UT IMPULSE","DISABLE"],"CB":["CY CLASSIC","CY METALLIC","CY RIDE","CB CLASSIC","CB METALLIC","UT NOISE","UT IMPULSE","DISABLE"]},"params":[{"id":"synth.1","name":"Synth 1","short":"SY1","category":"Synth","scope":"track","encoding":{"type":"cc","cc":16,"nrpn":[1,0]},"range":[0,127],"verified":true,"machines":{"BD HARD":{"label":"LEV","fine":false,"verified":true},"BD CLASSIC":{"label":"LEV","fine":false,"verified":true},"BD FM":{"label":"LEV","fine":false,"verified":true},"BD PLASTIC":{"label":"LEV","fine":false,"verified":true},"BD SILKY":{"label":"LEV","fine":false,"verified":true},"BD SHARP":{"label":"LEV","fine":false,"verified":true},"BD ACOUSTIC":{"label":"LEV","fine":false,"verified":true},"SD HARD":{"label":"LEV","fine":false,"verified":true},"SD CLASSIC":{"label":"LEV","fine":false,"verified":true},"SD FM":{"label":"LEV","fine":false,"verified":true},"SD NATURAL":{"label":"LEV","fine":false,"verified":true},"SD ACOUSTIC":{"label":"LEV","fine":false,"verified":true},"RS HARD":{"label":"LEV","fine":false,"verified":true},"RS CLASSIC":{"label":"LEV","fine":false,"verified":true},"CP CLASSIC":{"label":"LEV","fine":false,"verified":true},"SY DUAL VCO":{"label":"LEV","fine":false,"verified":true},"SY CHIP":{"label":"LEV","fine":false,"verified":true},"SY RAW":{"label":"LEV","fine":false,"verified":true},"BT CLASSIC":{"label":"LEV","fine":false,"verified":true},"XT CLASSIC":{"label":"LEV","fine":false,"verified":true},"CH CLASSIC":{"label":"LEV","fine":false,"verified":true},"CH METALLIC":{"label":"LEV","fine":false,"verified":true},"OH CLASSIC":{"label":"LEV","fine":false,"verified":true},"OH METALLIC":{"label":"LEV","fine":false,"verified":true},"HH BASIC":{"label":"LEV","fine":false,"verified":true},"HH LAB":{"label":"LEV","fine":false,"verified":true},"CY CLASSIC":{"label":"LEV","fine":false,"verified":true},"CY METALLIC":{"label":"LEV","fine":false,"verified":true},"CY RIDE":{"label":"LEV","fine":false,"verified":true},"CB CLASSIC":{"label":"LEV","fine":false,"verified":true},"CB METALLIC":{"label":"LEV","fine":false,"verified":true},"UT NOISE":{"label":"LEV","fine":false,"verified":true},"UT IMPULSE":{"label":"LEV","fine":false,"verified":true}}},{"id":"synth.2","name":"Synth 2","short":"SY2","category":"Synth","scope":"track","encoding":{"type":"cc","cc":17,"nrpn":[1,1]},"range":[0,127],"verified":true,"machines":{"BD HARD":{"label":"TUN","fine":false,"verified":true},"BD CLASSIC":{"label":"TUN","fine":false,"verified":true},"BD FM":{"label":"TUN","fine":false,"verified":true},"BD PLASTIC":{"label":"TUN","fine":false,"verified":true},"BD SILKY":{"label":"TUN","fine":false,"verified":true},"BD SHARP":{"label":"TUN","fine":false,"verified":true},"BD ACOUSTIC":{"label":"TUN","fine":true,"verified":true},"SD HARD":{"label":"TUN","fine":false,"verified":true},"SD CLASSIC":{"label":"TUN","fine":false,"verified":true},"SD FM":{"label":"TUN","fine":false,"verified":true},"SD NATURAL":{"label":"TUN","fine":false,"verified":true},"SD ACOUSTIC":{"label":"TUN","fine":true,"verified":true},"RS HARD":{"label":"TUN","fine":false,"verified":true},"RS CLASSIC":{"label":"T1","fine":false,"verified":true},"CP CLASSIC":{"label":"TON","fine":false,"verified":true},"SY DUAL VCO":{"label":"TUN","fine":false,"verified":true},"SY CHIP":{"label":"TUN","fine":true,"verified":true},"SY RAW":{"label":"TUN","fine":true,"verified":true},"BT CLASSIC":{"label":"TUN","fine":false,"verified":true},"XT CLASSIC":{"label":"TUN","fine":false,"verified":true},"CH CLASSIC":{"label":"TUN","fine":false,"verified":true},"CH METALLIC":{"label":"TUN","fine":false,"verified":true},"OH CLASSIC":{"label":"TUN","fine":false,"verified":true},"OH METALLIC":{"label":"TUN","fine":false,"verified":true},"HH BASIC":{"label":"TUN","fine":false,"verified":true},"HH LAB":{"label":"OSC1","fine":true,"verified":true},"CY CLASSIC":{"label":"TUN","fine":false,"verified":true},"CY METALLIC":{"label":"TUN","fine":false,"verified":true},"CY RIDE":{"label":"TUN","fine":false,"verified":true},"CB CLASSIC":{"label":"TUN","fine":false,"verified":true},"CB METALLIC":{"label":"TUN","fine":false,"verified":true},"UT NOISE":{"label":"LPF","fine":false,"verified":true},"UT IMPULSE":{"label":"ATK","fine":false,"verified":true}}},{"id":"synth.3","name":"Synth 3","short":"SY3","category":"Synth","scope":"track","encoding":{"type":"cc","cc":18,"nrpn":[1,2]},"range":[0,127],"verified":true,"machines":{"BD HARD":{"label":"DEC","fine":false,"verified":true},"BD CLASSIC":{"label":"DEC","fine":false,"verified":true},"BD FM":{"label":"DEC","fine":false,"verified":true},"BD PLASTIC":{"label":"DEC","fine":false,"verified":true},"BD SILKY":{"label":"DEC","fine":false,"verified":true},"BD SHARP":{"label":"DEC","fine":false,"verified":true},"BD ACOUSTIC":{"label":"DEC","fine":false,"verified":true},"SD HARD":{"label":"DEC","fine":false,"verified":true},"SD CLASSIC":{"label":"DEC","fine":false,"verified":true},"SD FM":{"label":"DEC","fine":false,"verified":true},"SD NATURAL":{"label":"BDY","fine":false,"verified":true},"SD ACOUSTIC":{"label":"BDY","fine":false,"verified":true},"RS HARD":{"label":"DEC","fine":false,"verified":true},"RS CLASSIC":{"label":"DEC","fine":false,"verified":true},"CP CLASSIC":{"label":"NOD","fine":false,"verified":true},"SY DUAL VCO":{"label":"DEC1","fine":false,"verified":true},"SY CHIP":{"label":"DCY","fine":false,"verified":true},"SY RAW":{"label":"DCY","fine":false,"verified":true},"BT CLASSIC":{"label":"DEC","fine":false,"verified":true},"XT CLASSIC":{"label":"DEC","fine":false,"verified":true},"CH CLASSIC":{"label":"DEC","fine":false,"verified":true},"CH METALLIC":{"label":"DEC","fine":false,"verified":true},"OH CLASSIC":{"label":"DEC","fine":false,"verified":true},"OH METALLIC":{"label":"DEC","fine":false,"verified":true},"HH BASIC":{"label":"DEC","fine":false,"verified":true},"HH LAB":{"label":"DEC","fine":false,"verified":true},"CY CLASSIC":{"label":"DEC","fine":false,"verified":true},"CY METALLIC":{"label":"DEC","fine":false,"verified":true},"CY RIDE":{"label":"DEC","fine":false,"verified":true},"CB CLASSIC":{"label":"DEC","fine":false,"verified":true},"CB METALLIC":{"label":"DEC","fine":false,"verified":true},"UT NOISE":{"label":"DEC","fine":false,"verified":true},"UT IMPULSE":{"label":"DEC","fine":false,"verified":true}}},{"id":"synth.4","name":"Synth 4","short":"SY4","category":"Synth","scope":"track","encoding":{"type":"cc","cc":19,"nrpn":[1,3]},"range":[0,127],"verified":true,"machines":{"BD HARD":{"label":"HLD","fine":false,"verified":true},"BD CLASSIC":{"label":"HLD","fine":false,"verified":true},"BD FM":{"label":"FMA","fine":false,"verified":true},"BD PLASTIC":{"label":"TYP","fine":false,"verified":false},"BD SILKY":{"label":"SWD","fine":false,"verified":true},"BD SHARP":{"label":"SWD","fine":false,"verified":true},"BD ACOUSTIC":{"label":"SWD","fine":false,"verified":true},"SD HARD":{"label":"SWD","fine":false,"verified":true},"SD CLASSIC":{"label":"DET","fine":false,"verified":true},"SD FM":{"label":"FMT","fine":false,"verified":true},"SD NATURAL":{"label":"DEC","fine":false,"verified":true},"SD ACOUSTIC":{"label":"NOD","fine":false,"verified":true},"RS HARD":{"label":"SWD","fine":false,"verified":true},"RS CLASSIC":{"label":"BAL","fine":false,"verified":true},"CP CLASSIC":{"label":"NUM","fine":false,"verified":true},"SY DUAL VCO":{"label":"BAL","fine":false,"verified":true},"SY CHIP":{"label":"WAV","fine":false,"verified":true},"SY RAW":{"label":"NOL","fine":false,"verified":true},"BT CLASSIC":{"label":"SWD","fine":false,"verified":true},"XT CLASSIC":{"label":"SWD","fine":false,"verified":true},"CH CLASSIC":{"label":"COL","fine":false,"verified":true},"OH CLASSIC":{"label":"COL","fine":false,"verified":true},"HH BASIC":{"label":"TON","fine":false,"verified":true},"HH LAB":{"label":"OSC2","fine":true,"verified":true},"CY CLASSIC":{"label":"COL","fine":false,"verified":true},"CY METALLIC":{"label":"TON","fine":false,"verified":true},"CY RIDE":{"label":"HIT","fine":false,"verified":true},"CB CLASSIC":{"label":"DET","fine":false,"verified":true},"CB METALLIC":{"label":"DET","fine":false,"verified":true},"UT NOISE":{"label":"SWD","fine":false,"verified":true},"UT IMPULSE":{"label":"POL","fine":false,"verified":true}}},{"id":"synth.5","name":"Synth 5","short":"SY5","category":"Synth","scope":"track","encoding":{"type":"cc","cc":20,"nrpn":[1,4]},"range":[0,127],"verified":true,"machines":{"BD HARD":{"label":"SWT","fine":false,"verified":true},"BD CLASSIC":{"label":"SWT","fine":false,"verified":true},"BD FM":{"label":"SWT","fine":false,"verified":true},"BD PLASTIC":{"label":"MOD","fine":false,"verified":false},"BD SILKY":{"label":"SWT","fine":false,"verified":true},"BD SHARP":{"label":"SWT","fine":false,"verified":true},"BD ACOUSTIC":{"label":"SWT","fine":false,"verified":true},"SD HARD":{"label":"TIC","fine":false,"verified":true},"SD CLASSIC":{"label":"SNP","fine":false,"verified":true},"SD FM":{"label":"FMD","fine":false,"verified":true},"SD NATURAL":{"label":"LPF","fine":false,"verified":true},"SD ACOUSTIC":{"label":"HLD","fine":false,"verified":true},"RS HARD":{"label":"TIC","fine":false,"verified":true},"RS CLASSIC":{"label":"T2","fine":false,"verified":true},"CP CLASSIC":{"label":"RAT","fine":false,"verified":true},"SY DUAL VCO":{"label":"DET","fine":false,"verified":true},"SY CHIP":{"label":"SPD","fine":false,"verified":true},"SY RAW":{"label":"DET","fine":true,"verified":true},"BT CLASSIC":{"label":"NOL","fine":false,"verified":true},"XT CLASSIC":{"label":"SWT","fine":false,"verified":true},"HH BASIC":{"label":"TRD","fine":false,"verified":true},"HH LAB":{"label":"OSC3","fine":true,"verified":true},"CY CLASSIC":{"label":"TON","fine":false,"verified":true},"CY METALLIC":{"label":"TRD","fine":false,"verified":true},"CY RIDE":{"label":"TYP","fine":false,"verified":true},"CB CLASSIC":{"label":"PW1","fine":false,"verified":true},"CB METALLIC":{"label":"PW1","fine":false,"verified":true},"UT NOISE":{"label":"SWT","fine":false,"verified":true}}},{"id":"synth.6","name":"Synth 6","short":"SY6","category":"Synth","scope":"track","encoding":{"type":"cc","cc":21,"nrpn":[1,5]},"range":[0,127],"verified":true,"machines":{"BD HARD":{"label":"SNP","fine":false,"verified":true},"BD CLASSIC":{"label":"SWD","fine":false,"verified":true},"BD FM":{"label":"FMS","fine":false,"verified":true},"BD PLASTIC":{"label":"SWT","fine":false,"verified":false},"BD SILKY":{"label":"HLD","fine":false,"verified":true},"BD SHARP":{"label":"HLD","fine":false,"verified":true},"BD ACOUSTIC":{"label":"HLD","fine":false,"verified":true},"SD HARD":{"label":"NOD","fine":false,"verified":true},"SD CLASSIC":{"label":"NOD","fine":false,"verified":true},"SD FM":{"label":"NOD","fine":false,"verified":true},"SD NATURAL":{"label":"BAL","fine":false,"verified":true},"SD ACOUSTIC":{"label":"NOL","fine":false,"verified":true},"RS HARD":{"label":"NOL","fine":false,"verified":true},"RS CLASSIC":{"label":"SYM","fine":false,"verified":true},"CP CLASSIC":{"label":"NOL","fine":false,"verified":true},"SY DUAL VCO":{"label":"CFG","fine":false,"verified":true},"SY CHIP":{"label":"OF2","fine":false,"verified":true},"SY RAW":{"label":"WAV1","fine":false,"verified":true},"BT CLASSIC":{"label":"SNP","fine":false,"verified":true},"XT CLASSIC":{"label":"NOD","fine":false,"verified":true},"HH BASIC":{"label":"RST","fine":false,"verified":true},"HH LAB":{"label":"OSC4","fine":true,"verified":true},"CY RIDE":{"label":"C1","fine":false,"verified":true},"CB CLASSIC":{"label":"PW2","fine":false,"verified":true},"CB METALLIC":{"label":"PW2","fine":false,"verified":true},"UT NOISE":{"label":"LPQ","fine":false,"verified":true}}},{"id":"synth.7","name":"Synth 7","short":"SY7","category":"Synth","scope":"track","encoding":{"type":"cc","cc":22,"nrpn":[1,6]},"range":[0,127],"verified":true,"machines":{"BD HARD":{"label":"WAV","fine":false,"verified":true},"BD CLASSIC":{"label":"WAV","fine":false,"verified":true},"BD FM":{"label":"FMD","fine":false,"verified":true},"BD PLASTIC":{"label":"SWD","fine":false,"verified":false},"BD SILKY":{"label":"CLK","fine":false,"verified":true},"BD SHARP":{"label":"TIC","fine":false,"verified":true},"BD ACOUSTIC":{"label":"IMP","fine":false,"verified":true},"SD HARD":{"label":"NOL","fine":false,"verified":true},"SD CLASSIC":{"label":"NOL","fine":false,"verified":true},"SD FM":{"label":"NOL","fine":false,"verified":true},"SD NATURAL":{"label":"RES","fine":false,"verified":true},"SD ACOUSTIC":{"label":"IMP","fine":false,"verified":true},"RS HARD":{"label":"SYN","fine":false,"verified":true},"RS CLASSIC":{"label":"NOL","fine":false,"verified":true},"CP CLASSIC":{"label":"RND","fine":false,"verified":true},"SY DUAL VCO":{"label":"DEC2","fine":false,"verified":true},"SY CHIP":{"label":"OF3","fine":false,"verified":true},"SY RAW":{"label":"WAV2","fine":false,"verified":true},"XT CLASSIC":{"label":"NOL","fine":false,"verified":true},"HH LAB":{"label":"OSC5","fine":true,"verified":true},"CY RIDE":{"label":"C2","fine":false,"verified":true},"UT NOISE":{"label":"HPF","fine":false,"verified":true}}},{"id":"synth.8","name":"Synth 8","short":"SY8","category":"Synth","scope":"track","encoding":{"type":"cc","cc":23,"nrpn":[1,7]},"range":[0,127],"verified":true,"machines":{"BD HARD":{"label":"TIC","fine":false,"verified":true},"BD CLASSIC":{"label":"TRA","fine":false,"verified":true},"BD FM":{"label":"FMT","fine":false,"verified":true},"BD PLASTIC":{"label":"TIC","fine":false,"verified":false},"BD SILKY":{"label":"DUS","fine":false,"verified":true},"BD SHARP":{"label":"WAV","fine":false,"verified":true},"BD ACOUSTIC":{"label":"WAV","fine":false,"verified":true},"SD HARD":{"label":"SWT","fine":false,"verified":true},"SD CLASSIC":{"label":"BAL","fine":false,"verified":true},"SD FM":{"label":"FMA","fine":false,"verified":true},"SD NATURAL":{"label":"HPF","fine":false,"verified":true},"SD ACOUSTIC":{"label":"SWD","fine":false,"verified":true},"RS HARD":{"label":"SWT","fine":false,"verified":true},"RS CLASSIC":{"label":"TIC","fine":false,"verified":true},"CP CLASSIC":{"label":"CPD","fine":false,"verified":true},"SY DUAL VCO":{"label":"BND","fine":false,"verified":true},"SY CHIP":{"label":"OF4","fine":false,"verified":true},"SY RAW":{"label":"BAL","fine":false,"verified":true},"XT CLASSIC":{"label":"TON","fine":false,"verified":true},"HH LAB":{"label":"OSC6","fine":true,"verified":true},"CY RIDE":{"label":"C3","fine":false,"verified":true},"UT NOISE":{"label":"ATK","fine":false,"verified":true}}},{"id":"sample.tune","name":"Sample Tune","short":"TUN","category":"Sample","scope":"track","encoding":{"type":"cc","cc":24,"nrpn":[1,8]},"range":[40,88],"verified":true},{"id":"sample.fine","name":"Sample Fine Tune","short":"FIN","category":"Sample","scope":"track","encoding":{"type":"cc","cc":25,"nrpn":[1,9]},"range":[0,127],"verified":true},{"id":"sample.bitreduction","name":"Sample Bit Reduction","short":"BR","category":"Sample","scope":"track","encoding":{"type":"cc","cc":26,"nrpn":[1,10]},"range":[0,127],"verified":true},{"id":"sample.slot","name":"Sample Slot","short":"SMP","category":"Sample","scope":"track","encoding":{"type":"cc","cc":27,"nrpn":[1,11]},"range":[0,127],"verified":true},{"id":"sample.start","name":"Sample Start","short":"STA","category":"Sample","scope":"track","encoding":{"type":"cc","cc":28,"nrpn":[1,12]},"range":[0,120],"verified":true},{"id":"sample.end","name":"Sample End","short":"END","category":"Sample","scope":"track","encoding":{"type":"cc","cc":29,"nrpn":[1,13]},"range":[0,120],"verified":true},{"id":"sample.loop","name":"Sample Loop","short":"LOP","category":"Sample","scope":"track","encoding":{"type":"cc","cc":30,"nrpn":[1,14]},"range":[0,1],"verified":true,"options":["OFF","ON"]},{"id":"sample.level","name":"Sample Level","short":"LEV","category":"Sample","scope":"track","encoding":{"type":"cc","cc":31,"nrpn":[1,15]},"range":[0,127],"verified":true},{"id":"filter.attack","name":"Filter Attack","short":"ATK","category":"Filter","scope":"track","encoding":{"type":"cc","cc":70,"nrpn":[1,16]},"range":[0,127],"verified":true},{"id":"filter.decay","name":"Filter Decay","short":"DEC","category":"Filter","scope":"track","encoding":{"type":"cc","cc":71,"nrpn":[1,17]},"range":[0,127],"verified":true},{"id":"filter.sustain","name":"Filter Sustain","short":"SUS","category":"Filter","scope":"track","encoding":{"type":"cc","cc":72,"nrpn":[1,18]},"range":[0,127],"verified":true},{"id":"filter.release","name":"Filter Release","short":"REL","category":"Filter","scope":"track","encoding":{"type":"cc","cc":73,"nrpn":[1,19]},"range":[0,127],"verified":true},{"id":"filter.cutoff","name":"Filter Cutoff","short":"FRQ","category":"Filter","scope":"track","encoding":{"type":"cc","cc":74,"nrpn":[1,20]},"range":[0,127],"verified":true},{"id":"filter.resonance","name":"Filter Resonance","short":"RES","category":"Filter","scope":"track","encoding":{"type":"cc","cc":75,"nrpn":[1,21]},"range":[0,127],"verified":true},{"id":"filter.mode","name":"Filter Mode","short":"TYP","category":"Filter","scope":"track","encoding":{"type":"cc","cc":76,"nrpn":[1,22]},"range":[0,6],"verified":true,"options":["LP2","LP1","BP","HP1","HP2","BS","PK"]},{"id":"filter.envdepth","name":"Filter Env Depth","short":"ENV","category":"Filter","scope":"track","encoding":{"type":"cc","cc":77,"nrpn":[1,23]},"range":[0,127],"verified":true},{"id":"amp.attack","name":"Amp Attack","short":"ATK","category":"Amp","scope":"track","encoding":{"type":"cc","cc":78,"nrpn":[1,24]},"range":[0,127],"verified":true},{"id":"amp.hold","name":"Amp Hold","short":"HLD","category":"Amp","scope":"track","encoding":{"type":"cc","cc":79,"nrpn":[1,25]},"range":[0,127],"verified":true},{"id":"amp.decay","name":"Amp Decay","short":"DEC","category":"Amp","scope":"track","encoding":{"type":"cc","cc":80,"nrpn":[1,26]},"range":[0,127],"verified":true},{"id":"amp.overdrive","name":"Overdrive","short":"OVR","category":"Amp","scope":"track","encoding":{"type":"cc","cc":81,"nrpn":[1,27]},"range":[0,127],"verified":true},{"id":"amp.delaysend","name":"Delay Send","short":"DEL","category":"FX Send","scope":"track","encoding":{"type":"cc","cc":82,"nrpn":[1,28]},"range":[0,127],"verified":true},{"id":"amp.reverbsend","name":"Reverb Send","short":"REV","category":"FX Send","scope":"track","encoding":{"type":"cc","cc":83,"nrpn":[1,29]},"range":[0,127],"verified":true},{"id":"amp.pan","name":"Pan","short":"PAN","category":"Amp","scope":"track","encoding":{"type":"cc","cc":10,"nrpn":[1,30]},"range":[0,127],"verified":true},{"id":"amp.volume","name":"Amp Volume","short":"VOL","category":"Amp","scope":"track","encoding":{"type":"cc","cc":7,"nrpn":[1,31]},"range":[0,127],"verified":true},{"id":"lfo.speed","name":"LFO Speed","short":"SPD","category":"LFO","scope":"track","encoding":{"type":"cc","cc":102,"nrpn":[1,32]},"range":[0,127],"verified":true},{"id":"lfo.multiplier","name":"LFO Multiplier","short":"MUL","category":"LFO","scope":"track","encoding":{"type":"cc","cc":103,"nrpn":[1,33]},"range":[0,23],"verified":true},{"id":"lfo.fade","name":"LFO Fade In/Out","short":"FAD","category":"LFO","scope":"track","encoding":{"type":"cc","cc":104,"nrpn":[1,34]},"range":[0,127],"verified":true},{"id":"lfo.waveform","name":"LFO Waveform","short":"WAV","category":"LFO","scope":"track","encoding":{"type":"cc","cc":106,"nrpn":[1,36]},"range":[0,6],"verified":true,"options":["TRI","SIN","SQR","SAW","EXP","RMP","RND"]},{"id":"lfo.startphase","name":"LFO Start Phase","short":"SPH","category":"LFO","scope":"track","encoding":{"type":"cc","cc":107,"nrpn":[1,37]},"range":[0,127],"verified":true},{"id":"lfo.trigmode","name":"LFO Trig Mode","short":"MOD","category":"LFO","scope":"track","encoding":{"type":"cc","cc":108,"nrpn":[1,38]},"range":[0,4],"verified":true,"options":["FRE","TRG","HLD","ONE","HLF"]},{"id":"track.level","name":"Track Level","short":"LVL","category":"Track","scope":"track","encoding":{"type":"cc","cc":95,"nrpn":[1,100]},"range":[0,127],"verified":true},{"id":"lfo.depth","name":"LFO Depth","short":"DEP","category":"LFO","scope":"track","encoding":{"type":"cc14","cc":109,"ccLsb":118,"nrpn":[1,39]},"range":[0,16383],"verified":true},{"id":"fx.delay.time","name":"Delay Time","short":"TIM","category":"FX Delay","scope":"fx","encoding":{"type":"cc","cc":16,"nrpn":[2,0]},"range":[0,127],"verified":true},{"id":"fx.delay.pingpong","name":"Delay Ping-Pong","short":"PNG","category":"FX Delay","scope":"fx","encoding":{"type":"cc","cc":17,"nrpn":[2,1]},"range":[0,127],"verified":true},{"id":"fx.delay.width","name":"Delay Stereo Width","short":"WID","category":"FX Delay","scope":"fx","encoding":{"type":"cc","cc":18,"nrpn":[2,2]},"range":[0,127],"verified":true},{"id":"fx.delay.feedback","name":"Delay Feedback","short":"FDB","category":"FX Delay","scope":"fx","encoding":{"type":"cc","cc":19,"nrpn":[2,3]},"range":[0,127],"verified":true},{"id":"fx.delay.hpf","name":"Delay Highpass","short":"HPF","category":"FX Delay","scope":"fx","encoding":{"type":"cc","cc":20,"nrpn":[2,4]},"range":[0,127],"verified":true},{"id":"fx.delay.lpf","name":"Delay Lowpass","short":"LPF","category":"FX Delay","scope":"fx","encoding":{"type":"cc","cc":21,"nrpn":[2,5]},"range":[0,127],"verified":true},{"id":"fx.delay.revsend","name":"Delay > Reverb","short":"REV","category":"FX Delay","scope":"fx","encoding":{"type":"cc","cc":22,"nrpn":[2,6]},"range":[0,127],"verified":true},{"id":"fx.delay.mix","name":"Delay Mix Volume","short":"VOL","category":"FX Delay","scope":"fx","encoding":{"type":"cc","cc":23,"nrpn":[2,7]},"range":[0,127],"verified":true},{"id":"fx.reverb.predelay","name":"Reverb Predelay","short":"PRE","category":"FX Reverb","scope":"fx","encoding":{"type":"cc","cc":24,"nrpn":[2,8]},"range":[0,127],"verified":true},{"id":"fx.reverb.decay","name":"Reverb Decay","short":"DEC","category":"FX Reverb","scope":"fx","encoding":{"type":"cc","cc":25,"nrpn":[2,9]},"range":[0,127],"verified":true},{"id":"fx.reverb.shelffreq","name":"Reverb Shelving Freq","short":"FRQ","category":"FX Reverb","scope":"fx","encoding":{"type":"cc","cc":26,"nrpn":[2,10]},"range":[0,127],"verified":true},{"id":"fx.reverb.shelfgain","name":"Reverb Shelving Gain","short":"GAI","category":"FX Reverb","scope":"fx","encoding":{"type":"cc","cc":27,"nrpn":[2,11]},"range":[0,127],"verified":true},{"id":"fx.reverb.hpf","name":"Reverb Highpass","short":"HPF","category":"FX Reverb","scope":"fx","encoding":{"type":"cc","cc":28,"nrpn":[2,12]},"range":[0,127],"verified":true},{"id":"fx.reverb.lpf","name":"Reverb Lowpass","short":"LPF","category":"FX Reverb","scope":"fx","encoding":{"type":"cc","cc":29,"nrpn":[2,13]},"range":[0,127],"verified":true},{"id":"fx.reverb.mix","name":"Reverb Mix Volume","short":"VOL","category":"FX Reverb","scope":"fx","encoding":{"type":"cc","cc":31,"nrpn":[2,15]},"range":[0,127],"verified":true},{"id":"fx.dist.amount","name":"Distortion Amount","short":"DIS","category":"FX Dist","scope":"fx","encoding":{"type":"cc","cc":70,"nrpn":[2,16]},"range":[0,127],"verified":true},{"id":"fx.dist.symmetry","name":"Distortion Symmetry","short":"SYM","category":"FX Dist","scope":"fx","encoding":{"type":"cc","cc":71,"nrpn":[2,17]},"range":[0,127],"verified":true},{"id":"fx.delay.overdrive","name":"Delay Overdrive","short":"DOV","category":"FX Dist","scope":"fx","encoding":{"type":"cc","cc":72,"nrpn":[2,18]},"range":[0,127],"verified":true},{"id":"fx.comp.threshold","name":"Comp Threshold","short":"THR","category":"FX Comp","scope":"fx","encoding":{"type":"cc","cc":78,"nrpn":[2,24]},"range":[0,127],"verified":true},{"id":"fx.comp.attack","name":"Comp Attack","short":"ATK","category":"FX Comp","scope":"fx","encoding":{"type":"cc","cc":79,"nrpn":[2,25]},"range":[0,127],"verified":true},{"id":"fx.comp.release","name":"Comp Release","short":"REL","category":"FX Comp","scope":"fx","encoding":{"type":"cc","cc":80,"nrpn":[2,26]},"range":[0,127],"verified":true},{"id":"fx.comp.makeup","name":"Comp Makeup Gain","short":"MUP","category":"FX Comp","scope":"fx","encoding":{"type":"cc","cc":81,"nrpn":[2,27]},"range":[0,127],"verified":true},{"id":"fx.comp.ratio","name":"Comp Ratio","short":"RAT","category":"FX Comp","scope":"fx","encoding":{"type":"cc","cc":82,"nrpn":[2,28]},"range":[0,127],"verified":true},{"id":"fx.comp.sceq","name":"Comp Sidechain EQ","short":"SEQ","category":"FX Comp","scope":"fx","encoding":{"type":"cc","cc":83,"nrpn":[2,29]},"range":[0,127],"verified":true},{"id":"fx.comp.mix","name":"Comp Dry/Wet","short":"MIX","category":"FX Comp","scope":"fx","encoding":{"type":"cc","cc":84,"nrpn":[2,30]},"range":[0,127],"verified":true},{"id":"fx.comp.volume","name":"Comp Output Volume","short":"VOL","category":"FX Comp","scope":"fx","encoding":{"type":"cc","cc":85,"nrpn":[2,31]},"range":[0,127],"verified":true},{"id":"perf.1","name":"Performance 1","short":"PF1","category":"Performance","scope":"perf","encoding":{"type":"cc","cc":35,"nrpn":[0,0]},"range":[0,127],"verified":true},{"id":"perf.2","name":"Performance 2","short":"PF2","category":"Performance","scope":"perf","encoding":{"type":"cc","cc":36,"nrpn":[0,1]},"range":[0,127],"verified":true},{"id":"perf.3","name":"Performance 3","short":"PF3","category":"Performance","scope":"perf","encoding":{"type":"cc","cc":37,"nrpn":[0,2]},"range":[0,127],"verified":true},{"id":"perf.4","name":"Performance 4","short":"PF4","category":"Performance","scope":"perf","encoding":{"type":"cc","cc":39,"nrpn":[0,3]},"range":[0,127],"verified":true},{"id":"perf.5","name":"Performance 5","short":"PF5","category":"Performance","scope":"perf","encoding":{"type":"cc","cc":40,"nrpn":[0,4]},"range":[0,127],"verified":true},{"id":"perf.6","name":"Performance 6","short":"PF6","category":"Performance","scope":"perf","encoding":{"type":"cc","cc":41,"nrpn":[0,5]},"range":[0,127],"verified":true},{"id":"perf.7","name":"Performance 7","short":"PF7","category":"Performance","scope":"perf","encoding":{"type":"cc","cc":42,"nrpn":[0,6]},"range":[0,127],"verified":true},{"id":"perf.8","name":"Performance 8","short":"PF8","category":"Performance","scope":"perf","encoding":{"type":"cc","cc":43,"nrpn":[0,7]},"range":[0,127],"verified":true},{"id":"perf.9","name":"Performance 9","short":"PF9","category":"Performance","scope":"perf","encoding":{"type":"cc","cc":44,"nrpn":[0,8]},"range":[0,127],"verified":true},{"id":"perf.10","name":"Performance 10","short":"PF10","category":"Performance","scope":"perf","encoding":{"type":"cc","cc":45,"nrpn":[0,9]},"range":[0,127],"verified":true},{"id":"perf.11","name":"Performance 11","short":"PF11","category":"Performance","scope":"perf","encoding":{"type":"cc","cc":46,"nrpn":[0,10]},"range":[0,127],"verified":true},{"id":"perf.12","name":"Performance 12","short":"PF12","category":"Performance","scope":"perf","encoding":{"type":"cc","cc":47,"nrpn":[0,11]},"range":[0,127],"verified":true}]};
 // AVO BOP mapping engine: every BopPad -> Analog Rytm rule as plain functions over a state object. No Max calls,
 // so node runs it against shared/fixtures and the macOS app can reproduce it from docs/MAPPING.md.
-// ES5 only (Max's classic js engine).
+// The BopPad's four physical quadrants (A-D) are the unit of mapping: each one is assigned a Rytm instrument and
+// carries its own trigger note, input channel and four modulation slots. ES5 only (Max's classic js engine).
 
 var DB = (typeof RYTM_DB !== "undefined") ? RYTM_DB : require("../../shared/params/rytm_params.json");
 
 var PRESET_FORMAT = "avobop.preset";
-var PRESET_VERSION = 1;
+var PRESET_VERSION = 2;
 var INSTRUMENTS = ["BD", "SD", "RS", "CP", "BT", "LT", "MT", "HT", "CH", "OH", "CY", "CB"];
+var QUADRANTS = ["A", "B", "C", "D"];
+var DEFAULT_QUAD_INSTRUMENTS = [0, 1, 8, 9];   // A BD, B SD, C CH, D OH
 var SOURCES = ["off", "velocity", "pressure", "radius", "initialRadius", "relativeRadius"];
 var SOURCE_LABELS = { off: "Off", velocity: "Velocity", pressure: "Pressure", radius: "Radius",
     initialRadius: "Init Radius", relativeRadius: "Rel Radius" };
@@ -18,6 +21,7 @@ var INPUT_TYPES = ["cc", "chanpressure", "polypressure", "pitchbend", "none"];
 var SLOTS = 4;
 var CHROMATIC_LO = 12, CHROMATIC_HI = 59;   // manual 8.6: notes 12-59 play the active track chromatically
 var SMOOTH_STEP_MS = 10;                    // smoothing is defined per 10 ms step, whatever the tick rate
+var AUTO_NOTE = -1;                         // triggerNote -1 = the assigned instrument's own track note (0-11)
 
 var PARAMS = {};
 (function () { for (var i = 0; i < DB.params.length; i++) PARAMS[DB.params[i].id] = DB.params[i]; })();
@@ -29,14 +33,21 @@ function defaultSlot(source, dest) {
         offset: 0, curve: "linear", invert: false, smoothing: 0, channel: 0, release: "hold", base: 64, original: null };
 }
 
-function defaultInstrument(index) {
-    var mods = [defaultSlot("pressure", "filter.cutoff"), defaultSlot("radius", "filter.resonance"),
+function defaultMods() {
+    return [defaultSlot("pressure", "filter.cutoff"), defaultSlot("radius", "filter.resonance"),
         defaultSlot("velocity", "amp.decay"), defaultSlot()];
-    return { id: INSTRUMENTS[index], machine: "", triggerMode: "normal", triggerNote: index, chromaticNote: 36, mods: mods };
+}
+
+function defaultInstrument(index) { return { id: INSTRUMENTS[index], machine: "" }; }
+
+/** Quadrant q listens on channel q+1 (the BopPad Editor's template) to any note. */
+function defaultQuadrant(q) {
+    return { id: QUADRANTS[q], channel: q + 1, note: -1, instrument: DEFAULT_QUAD_INSTRUMENTS[q], triggerMode: "normal",
+        triggerNote: AUTO_NOTE, chromaticNote: 36, mods: defaultMods() };
 }
 
 function defaultInput() {
-    return { channels: [], pressure: { type: "cc", cc: 20 }, radius: { type: "cc", cc: 21 },
+    return { pressure: { type: "cc", cc: 20 }, radius: { type: "cc", cc: 21 },
         initialRadius: { type: "cc", cc: 22 }, relativeRadius: { type: "cc", cc: 23 },
         acceptChannelPressure: true, acceptPolyPressure: true };
 }
@@ -44,13 +55,14 @@ function defaultInput() {
 /** A complete preset with the documented defaults (docs/RESEARCH.md: AUTO 14, FX 13, tracks 1-12).
  *  @return {object} preset */
 function defaultPreset() {
-    var instruments = [];
+    var instruments = [], quadrants = [];
     for (var i = 0; i < INSTRUMENTS.length; i++) instruments.push(defaultInstrument(i));
+    for (var q = 0; q < QUADRANTS.length; q++) quadrants.push(defaultQuadrant(q));
     return { format: PRESET_FORMAT, version: PRESET_VERSION, name: "Default", selected: 0,
         global: { outputMode: "direct", autoChannel: 14, fxChannel: 13, perfChannel: 15,
             trackChannels: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
             normalTriggerChannel: "auto", chromaticChannel: "auto", input: defaultInput() },
-        instruments: instruments };
+        instruments: instruments, quadrants: quadrants };
 }
 
 function isNum(v) { return typeof v === "number" && isFinite(v); }
@@ -109,6 +121,15 @@ function validateSlot(raw, errors, where) {
     return s;
 }
 
+function validateMods(raw, dflt, errors, where) {
+    var mods = [];
+    for (var s = 0; s < SLOTS; s++) {
+        var rs = raw instanceof Array ? raw[s] : undefined;
+        mods.push(rs === undefined ? dflt[s] : validateSlot(rs, errors, where + "mods." + (s + 1) + "."));
+    }
+    return mods;
+}
+
 function validateInputSource(raw, dflt, errors, where) {
     if (raw === undefined) return dflt;
     if (typeof raw !== "object" || raw === null) { errors.push(where + "is not an object"); return dflt; }
@@ -118,7 +139,55 @@ function validateInputSource(raw, dflt, errors, where) {
     return out;
 }
 
-/** Checks an imported or recalled preset and fills every missing field with its default. Unknown fields are dropped.
+function validateInstrument(raw, index, errors) {
+    var where = "instruments." + INSTRUMENTS[index] + ".", inst = defaultInstrument(index);
+    if (typeof raw !== "object" || raw === null) { errors.push(where + "is not an object"); return inst; }
+    if (raw.id !== undefined && raw.id !== INSTRUMENTS[index]) errors.push(where + "id '" + raw.id + "' is out of order");
+    if (raw.machine) {
+        if (DB.trackMachines[inst.id].indexOf(raw.machine) >= 0) inst.machine = raw.machine;
+        else errors.push(where + "machine '" + raw.machine + "' cannot load on the " + inst.id + " track");
+    }
+    return inst;
+}
+
+function validateQuadrant(raw, q, errors) {
+    var d = defaultQuadrant(q), where = "quadrants." + QUADRANTS[q] + ".";
+    if (typeof raw !== "object" || raw === null) { errors.push(where + "is not an object"); return d; }
+    return { id: QUADRANTS[q],
+        channel: readInt(raw, "channel", 1, 16, d.channel, errors, where),
+        note: readInt(raw, "note", -1, 127, d.note, errors, where),
+        instrument: readInt(raw, "instrument", 0, 11, d.instrument, errors, where),
+        triggerMode: readEnum(raw, "triggerMode", ["normal", "chromatic"], d.triggerMode, errors, where),
+        triggerNote: readInt(raw, "triggerNote", AUTO_NOTE, 127, d.triggerNote, errors, where),
+        chromaticNote: readInt(raw, "chromaticNote", CHROMATIC_LO, CHROMATIC_HI, d.chromaticNote, errors, where),
+        mods: validateMods(raw.mods, d.mods, errors, where) };
+}
+
+/** Version 1 kept trigger notes and modulations per instrument: quadrant A takes the selected instrument's, the others
+ *  keep their defaults but adopt the v1 settings of the instrument they are assigned to. */
+function migrateV1(raw) {
+    var v2 = clone(raw), insts = raw.instruments instanceof Array ? raw.instruments : [];
+    var quads = [];
+    for (var q = 0; q < QUADRANTS.length; q++) {
+        var d = defaultQuadrant(q);
+        if (q === 0 && isNum(raw.selected) && raw.selected >= 0 && raw.selected < 12) d.instrument = raw.selected;
+        var old = insts[d.instrument];
+        if (old && typeof old === "object") {
+            if (old.triggerMode !== undefined) d.triggerMode = old.triggerMode;
+            if (old.chromaticNote !== undefined) d.chromaticNote = old.chromaticNote;
+            if (isNum(old.triggerNote) && old.triggerNote !== d.instrument) d.triggerNote = old.triggerNote;
+            if (old.mods !== undefined) d.mods = old.mods;
+        }
+        quads.push(d);
+    }
+    v2.version = PRESET_VERSION;
+    v2.selected = 0;
+    v2.quadrants = quads;
+    return v2;
+}
+
+/** Checks an imported or recalled preset and fills every missing field with its default. Unknown fields are dropped;
+ *  version 1 presets are migrated.
  *  @param {object} raw  parsed JSON
  *  @return {{ok: boolean, preset: object, errors: string[]}} ok is false only when raw is not an AVO BOP preset */
 function validatePreset(raw) {
@@ -129,8 +198,9 @@ function validatePreset(raw) {
     if (!isNum(raw.version) || raw.version > PRESET_VERSION) {
         return { ok: false, preset: p, errors: ["preset version " + raw.version + " is newer than this AVO BOP (" + PRESET_VERSION + ")"] };
     }
+    if (raw.version < 2) raw = migrateV1(raw);
     if (typeof raw.name === "string" && raw.name.length) p.name = raw.name.substring(0, 32);
-    p.selected = readInt(raw, "selected", 0, 11, 0, errors, "");
+    p.selected = readInt(raw, "selected", 0, 3, 0, errors, "");
     var g = raw.global || {}, pg = p.global;
     pg.outputMode = readEnum(g, "outputMode", ["direct", "split"], pg.outputMode, errors, "global.");
     pg.autoChannel = readInt(g, "autoChannel", 1, 16, pg.autoChannel, errors, "global.");
@@ -143,13 +213,6 @@ function validatePreset(raw) {
         else for (var t = 0; t < 12; t++) pg.trackChannels[t] = readInt(g.trackChannels, t, 0, 16, pg.trackChannels[t], errors, "global.trackChannels.");
     }
     var gi = g.input || {}, pi = pg.input;
-    if (gi.channels instanceof Array) {
-        pi.channels = [];
-        for (var c = 0; c < gi.channels.length; c++) {
-            var ch = readInt(gi.channels, c, 1, 16, null, errors, "global.input.channels.");
-            if (ch !== null && pi.channels.indexOf(ch) < 0) pi.channels.push(ch);
-        }
-    }
     var names = ["pressure", "radius", "initialRadius", "relativeRadius"];
     for (var n = 0; n < names.length; n++) pi[names[n]] = validateInputSource(gi[names[n]], pi[names[n]], errors, "global.input." + names[n] + ".");
     if (gi.acceptChannelPressure !== undefined) pi.acceptChannelPressure = !!gi.acceptChannelPressure;
@@ -158,49 +221,30 @@ function validatePreset(raw) {
         if (!(raw.instruments instanceof Array) || raw.instruments.length !== 12) errors.push("instruments must list 12 entries");
         else for (var i = 0; i < 12; i++) p.instruments[i] = validateInstrument(raw.instruments[i], i, errors);
     }
+    if (raw.quadrants !== undefined) {
+        if (!(raw.quadrants instanceof Array) || raw.quadrants.length !== 4) errors.push("quadrants must list 4 entries (A-D)");
+        else for (var q = 0; q < 4; q++) p.quadrants[q] = validateQuadrant(raw.quadrants[q], q, errors);
+    }
     return { ok: true, preset: p, errors: errors };
-}
-
-function validateInstrument(raw, index, errors) {
-    var d = defaultInstrument(index), where = "instruments." + INSTRUMENTS[index] + ".";
-    if (typeof raw !== "object" || raw === null) { errors.push(where + "is not an object"); return d; }
-    if (raw.id !== undefined && raw.id !== INSTRUMENTS[index]) errors.push(where + "id '" + raw.id + "' is out of order");
-    var inst = { id: INSTRUMENTS[index] };
-    inst.machine = "";
-    if (raw.machine) {
-        if (DB.trackMachines[inst.id].indexOf(raw.machine) >= 0) inst.machine = raw.machine;
-        else errors.push(where + "machine '" + raw.machine + "' cannot load on the " + inst.id + " track");
-    }
-    inst.triggerMode = readEnum(raw, "triggerMode", ["normal", "chromatic"], d.triggerMode, errors, where);
-    inst.triggerNote = readInt(raw, "triggerNote", 0, 127, d.triggerNote, errors, where);
-    inst.chromaticNote = readInt(raw, "chromaticNote", CHROMATIC_LO, CHROMATIC_HI, d.chromaticNote, errors, where);
-    inst.mods = [];
-    for (var s = 0; s < SLOTS; s++) {
-        var rs = raw.mods instanceof Array ? raw.mods[s] : undefined;
-        inst.mods.push(rs === undefined ? d.mods[s] : validateSlot(rs, errors, where + "mods." + (s + 1) + "."));
-    }
-    return inst;
 }
 
 // ------------------------------------------------------------------ runtime state
 
 function defaultMacro() { return { on: true, depth: 1, lo: 0, hi: 1 }; }
 
-/** Runtime state around a preset: held notes, source values, smoothing and the last value sent per destination.
+/** Runtime state around a preset: held notes, source values per quadrant, smoothing, last value sent per destination.
  *  @param {object} preset  a validated preset
  *  @return {object} state */
 function createState(preset) {
     var macros = [];
     for (var s = 0; s < SLOTS; s++) macros.push(defaultMacro());
-    return { preset: preset, macros: macros, active: {}, outRefs: {}, heldPerInst: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-        sources: {}, lastInst: {}, smooth: {}, lastSent: {} };
+    return { preset: preset, macros: macros, active: {}, outRefs: {}, heldPerQuad: [0, 0, 0, 0],
+        sources: [freshSources(), freshSources(), freshSources(), freshSources()], smooth: {}, lastSent: {} };
 }
 
-function inputSources(state, ch) {
-    var key = String(ch);
-    if (!state.sources[key]) state.sources[key] = { velocity: 0, pressure: 0, radius: 0, initialRadius: 0, relativeRadius: 0.5,
+function freshSources() {
+    return { velocity: 0, pressure: 0, radius: 0, initialRadius: 0, relativeRadius: 0.5,
         haveInitialRadius: false, haveRelativeRadius: false };
-    return state.sources[key];
 }
 
 /** The channel an instrument's messages for a parameter scope go to; 0 = channel OFF (nothing is sent). */
@@ -211,14 +255,17 @@ function scopeChannel(preset, instIndex, scope) {
     return g.trackChannels[instIndex];
 }
 
-/** Outgoing note and channel for an instrument's trigger (manual 8.6 / C.8).
+/** The normal trigger note a quadrant sends: its own, or (AUTO_NOTE) its instrument's track note. */
+function normalNote(quad) { return quad.triggerNote === AUTO_NOTE ? quad.instrument : quad.triggerNote; }
+
+/** Outgoing note and channel for a quadrant's trigger (manual 8.6 / C.8).
  *  @return {{ch: number, note: number}} ch 0 = the chosen channel is OFF */
-function triggerTarget(preset, instIndex) {
-    var inst = preset.instruments[instIndex], g = preset.global;
-    if (inst.triggerMode === "chromatic") {
-        return { ch: g.chromaticChannel === "auto" ? g.autoChannel : g.trackChannels[instIndex], note: inst.chromaticNote };
+function triggerTarget(preset, q) {
+    var quad = preset.quadrants[q], g = preset.global, trackCh = g.trackChannels[quad.instrument];
+    if (quad.triggerMode === "chromatic") {
+        return { ch: g.chromaticChannel === "auto" ? g.autoChannel : trackCh, note: quad.chromaticNote };
     }
-    return { ch: g.normalTriggerChannel === "auto" ? g.autoChannel : g.trackChannels[instIndex], note: inst.triggerNote };
+    return { ch: g.normalTriggerChannel === "auto" ? g.autoChannel : trackCh, note: normalNote(quad) };
 }
 
 // ------------------------------------------------------------------ modulation chain
@@ -245,12 +292,13 @@ function shapeValue(slot, macro, x) {
     return Math.round(slot.min + v * (slot.max - slot.min));
 }
 
-/** Destination of a slot for an instrument: parameter, channel, encoding (machine-aware for synth slots).
+/** Destination of a slot for a quadrant: parameter, channel, encoding (machine-aware for synth slots), all taken
+ *  from the instrument the quadrant is assigned to.
  *  @return {object|null} null when the parameter is unknown */
-function resolveDest(preset, instIndex, slot) {
+function resolveDest(preset, q, slot) {
     var p = PARAMS[slot.dest];
     if (!p) return null;
-    var inst = preset.instruments[instIndex];
+    var instIndex = preset.quadrants[q].instrument, inst = preset.instruments[instIndex];
     var ch = slot.channel > 0 ? slot.channel : scopeChannel(preset, instIndex, p.scope);
     var enc = p.encoding, label = p.name, range = p.range;
     if (p.machines && inst.machine) {
@@ -277,32 +325,32 @@ function encodeValue(encoding, ch, value) {
 
 function sendKey(dest) { return dest.ch + ":" + dest.param.id; }
 
-function emitValue(state, out, dest, value) {
+function emitValue(state, out, dest, value, q, s) {
     if (dest.ch < 1) return;            // channel OFF on the Rytm: the message would be ignored, so it is not sent
     var v = clamp(value, dest.range[0], dest.range[1]);
     var key = sendKey(dest);
     if (state.lastSent[key] === v) return;   // no repeated values: keeps the MIDI stream thin
     state.lastSent[key] = v;
-    out.push({ ch: dest.ch, bytes: encodeValue(dest.encoding, dest.ch, v), dest: dest.param.id, value: v });
+    out.push({ ch: dest.ch, bytes: encodeValue(dest.encoding, dest.ch, v), dest: dest.param.id, value: v, quad: q, slot: s });
 }
 
-function slotKey(instIndex, s) { return instIndex + ":" + s; }
+function slotKey(q, s) { return q + ":" + s; }
 
-/** Evaluates every enabled slot of an instrument whose source is in `which` (an object of source names). */
-function evaluateSlots(state, out, instIndex, srcs, which) {
-    var inst = state.preset.instruments[instIndex];
+/** Evaluates every enabled slot of a quadrant whose source is in `which` (an object of source names). */
+function evaluateSlots(state, out, q, which) {
+    var quad = state.preset.quadrants[q], srcs = state.sources[q];
     for (var s = 0; s < SLOTS; s++) {
-        var slot = inst.mods[s], macro = state.macros[s];
+        var slot = quad.mods[s], macro = state.macros[s];
         if (!slot.enabled || !macro.on || !which[slot.source]) continue;
-        var dest = resolveDest(state.preset, instIndex, slot);
+        var dest = resolveDest(state.preset, q, slot);
         if (!dest) continue;
         var target = shapeValue(slot, macro, srcs[slot.source]);
         if (slot.smoothing > 0) {
-            var sm = state.smooth[slotKey(instIndex, s)];
-            if (!sm) { state.smooth[slotKey(instIndex, s)] = { y: target, target: target, inst: instIndex, slot: s }; }
+            var sm = state.smooth[slotKey(q, s)];
+            if (!sm) { state.smooth[slotKey(q, s)] = { y: target, target: target, quad: q, slot: s }; }
             else { sm.target = target; continue; }   // tick() glides towards it
         }
-        emitValue(state, out, dest, target);
+        emitValue(state, out, dest, target, q, s);
     }
 }
 
@@ -312,34 +360,44 @@ function tick(state, dtMs) {
     var out = [];
     for (var key in state.smooth) {
         if (!state.smooth.hasOwnProperty(key)) continue;
-        var sm = state.smooth[key], slot = state.preset.instruments[sm.inst].mods[sm.slot];
+        var sm = state.smooth[key], slot = state.preset.quadrants[sm.quad].mods[sm.slot];
         var k = 1 - Math.pow(slot.smoothing, dtMs / SMOOTH_STEP_MS);
         sm.y += (sm.target - sm.y) * k;
         if (Math.abs(sm.target - sm.y) < 0.5) sm.y = sm.target;
-        var dest = resolveDest(state.preset, sm.inst, slot);
-        if (dest) emitValue(state, out, dest, Math.round(sm.y));
+        var dest = resolveDest(state.preset, sm.quad, slot);
+        if (dest) emitValue(state, out, dest, Math.round(sm.y), sm.quad, sm.slot);
     }
     return out;
 }
 
-function releaseInstrument(state, out, instIndex) {
-    var inst = state.preset.instruments[instIndex];
+function releaseQuadrant(state, out, q) {
+    var quad = state.preset.quadrants[q];
     for (var s = 0; s < SLOTS; s++) {
-        var slot = inst.mods[s];
-        delete state.smooth[slotKey(instIndex, s)];
+        var slot = quad.mods[s];
+        delete state.smooth[slotKey(q, s)];
         if (!slot.enabled || slot.release === "hold") continue;
         var value = slot.release === "base" ? slot.base : slot.original;
         if (value === null) continue;   // "original" unknown: nothing trustworthy to return to, so hold
-        var dest = resolveDest(state.preset, instIndex, slot);
-        if (dest) emitValue(state, out, dest, value);
+        var dest = resolveDest(state.preset, q, slot);
+        if (dest) emitValue(state, out, dest, value, q, s);
     }
 }
 
 // ------------------------------------------------------------------ input
 
-function acceptsChannel(preset, ch) {
-    var list = preset.global.input.channels;
-    return list.length === 0 || list.indexOf(ch) >= 0;
+/** The quadrant a note belongs to: same channel, and same note when the quadrant has a note filter. -1 = none. */
+function quadrantForNote(preset, ch, note) {
+    for (var q = 0; q < 4; q++) {
+        var quad = preset.quadrants[q];
+        if (quad.channel === ch && (quad.note < 0 || quad.note === note)) return q;
+    }
+    return -1;
+}
+
+/** The quadrant an expression message belongs to: the first one on its channel. -1 = none. */
+function quadrantForChannel(preset, ch) {
+    for (var q = 0; q < 4; q++) if (preset.quadrants[q].channel === ch) return q;
+    return -1;
 }
 
 /** Which source an incoming non-note message carries under the input profile, with its value 0-1. */
@@ -357,22 +415,20 @@ function classifyExpression(input, status, d1, d2) {
     return found;
 }
 
-function noteOn(state, out, ch, note, vel) {
-    var p = state.preset, key = ch + ":" + note;
+function noteOn(state, out, q, ch, note, vel) {
+    var key = ch + ":" + note;
     if (state.active[key]) noteOff(state, out, ch, note);   // a re-strike before the release: close the old one first
-    var instIndex = p.selected, target = triggerTarget(p, instIndex);
-    var srcs = inputSources(state, ch);
+    var target = triggerTarget(state.preset, q), srcs = state.sources[q];
     srcs.velocity = vel / 127;
     if (!srcs.haveInitialRadius) srcs.initialRadius = srcs.radius;
-    state.lastInst[String(ch)] = instIndex;
-    state.heldPerInst[instIndex]++;
+    state.heldPerQuad[q]++;
     // velocity and initial-radius modulations land before the trig, so the hit already carries them
-    evaluateSlots(state, out, instIndex, srcs, { velocity: true, initialRadius: true });
-    state.active[key] = { inst: instIndex, ch: target.ch, note: target.note };
+    evaluateSlots(state, out, q, { velocity: true, initialRadius: true });
+    state.active[key] = { quad: q, ch: target.ch, note: target.note };
     if (target.ch < 1) return;
     var outKey = target.ch + ":" + target.note;
     state.outRefs[outKey] = (state.outRefs[outKey] || 0) + 1;
-    out.push({ ch: target.ch, bytes: [0x90 + target.ch - 1, target.note, vel], note: target.note });
+    out.push({ ch: target.ch, bytes: [0x90 + target.ch - 1, target.note, vel], note: target.note, quad: q });
 }
 
 function noteOff(state, out, ch, note) {
@@ -384,21 +440,21 @@ function noteOff(state, out, ch, note) {
         state.outRefs[outKey]--;
         if (state.outRefs[outKey] <= 0) {   // two quadrants on the same Rytm note: release only when both let go
             delete state.outRefs[outKey];
-            out.push({ ch: held.ch, bytes: [0x80 + held.ch - 1, held.note, 0], note: held.note });
+            out.push({ ch: held.ch, bytes: [0x80 + held.ch - 1, held.note, 0], note: held.note, quad: held.quad });
         }
     }
-    state.heldPerInst[held.inst]--;
-    if (state.heldPerInst[held.inst] <= 0) {
-        state.heldPerInst[held.inst] = 0;
-        var srcs = inputSources(state, ch);
+    state.heldPerQuad[held.quad]--;
+    if (state.heldPerQuad[held.quad] <= 0) {
+        state.heldPerQuad[held.quad] = 0;
+        var srcs = state.sources[held.quad];
         srcs.haveInitialRadius = false;
         srcs.haveRelativeRadius = false;
-        releaseInstrument(state, out, held.inst);
+        releaseQuadrant(state, out, held.quad);
     }
 }
 
-function expression(state, out, ch, found) {
-    var srcs = inputSources(state, ch), which = {};
+function expression(state, out, q, found) {
+    var srcs = state.sources[q], which = {};
     for (var i = 0; i < found.length; i++) {
         srcs[found[i].source] = found[i].value;
         which[found[i].source] = true;
@@ -409,25 +465,36 @@ function expression(state, out, ch, found) {
         srcs.relativeRadius = clamp(0.5 + (srcs.radius - srcs.initialRadius) / 2, 0, 1);
         which.relativeRadius = true;
     }
-    var last = state.lastInst[String(ch)];
-    var instIndex = (last !== undefined && state.heldPerInst[last] > 0) ? last : state.preset.selected;
-    evaluateSlots(state, out, instIndex, srcs, which);
+    evaluateSlots(state, out, q, which);
 }
 
-/** Translates one incoming MIDI message (BopPad or a clip replaying one).
+/** Translates one incoming MIDI message (BopPad or a clip replaying one). The message's channel (and note, for
+ *  quadrants with a note filter) picks the quadrant; messages no quadrant claims are ignored.
  *  @param {number[]} bytes  a complete channel message
- *  @return {object[]} outgoing messages {ch, bytes, ...}; empty when the message is not part of the input profile */
-function handleInput(state, bytes) {
+ *  @return {{quad: number, out: object[]}} quad -1 = not claimed; out = outgoing messages {ch, bytes, \u2026} */
+function routeInput(state, bytes) {
     var out = [];
-    if (!bytes || bytes.length < 2) return out;
+    if (!bytes || bytes.length < 2) return { quad: -1, out: out };
     var status = bytes[0], kind = status & 0xF0, ch = (status & 0x0F) + 1;
-    if (kind < 0x80 || kind === 0xF0 || !acceptsChannel(state.preset, ch)) return out;
-    var d1 = bytes[1], d2 = bytes.length > 2 ? bytes[2] : 0;
-    if (kind === 0x90 && d2 > 0) noteOn(state, out, ch, d1, d2);
-    else if (kind === 0x80 || kind === 0x90) noteOff(state, out, ch, d1);
-    else expression(state, out, ch, classifyExpression(state.preset.global.input, status, d1, d2));
-    return out;   // program/bank changes the BopPad sends on preset load never reach the Rytm (they would switch patterns)
+    if (kind < 0x80 || kind === 0xF0) return { quad: -1, out: out };
+    var d1 = bytes[1], d2 = bytes.length > 2 ? bytes[2] : 0, q;
+    if (kind === 0x90 && d2 > 0) {
+        q = quadrantForNote(state.preset, ch, d1);
+        if (q >= 0) noteOn(state, out, q, ch, d1, d2);
+    } else if (kind === 0x80 || kind === 0x90) {
+        q = state.active[ch + ":" + d1] ? state.active[ch + ":" + d1].quad : quadrantForNote(state.preset, ch, d1);
+        noteOff(state, out, ch, d1);
+    } else if (kind === 0xC0) {
+        q = -1;   // program/bank changes the BopPad sends on preset load would switch Rytm patterns
+    } else {
+        q = quadrantForChannel(state.preset, ch);
+        if (q >= 0) expression(state, out, q, classifyExpression(state.preset.global.input, status, d1, d2));
+    }
+    return { quad: q, out: out };
 }
+
+/** routeInput without the quadrant: the outgoing messages only. */
+function handleInput(state, bytes) { return routeInput(state, bytes).out; }
 
 /** Note-offs for everything still sounding (device off, preset change, panic).
  *  @return {object[]} outgoing messages */
@@ -439,15 +506,27 @@ function allNotesOff(state) {
         out.push({ ch: ch, bytes: [0x80 + ch - 1, note, 0], note: note });
     }
     state.active = {}; state.outRefs = {}; state.smooth = {};
-    state.heldPerInst = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+    state.heldPerQuad = [0, 0, 0, 0];
     return out;
 }
 
-/** Selects the instrument the BopPad plays next. Held notes keep their own instrument until released.
+/** Chooses the quadrant the UI edits. Playing is not affected: every quadrant always plays its own mapping.
  *  @return {boolean} true when the selection changed */
-function selectInstrument(state, index) {
-    if (!isNum(index) || index < 0 || index > 11 || state.preset.selected === index) return false;
-    state.preset.selected = index;
+function selectQuadrant(state, q) {
+    if (!isNum(q) || q < 0 || q > 3 || state.preset.selected === q) return false;
+    state.preset.selected = q;
+    return true;
+}
+
+/** Assigns a Rytm instrument to a quadrant. Notes already held end on the instrument they started on.
+ *  @return {boolean} true when the assignment changed */
+function assignInstrument(state, q, instIndex) {
+    if (!isNum(q) || q < 0 || q > 3 || !isNum(instIndex) || instIndex < 0 || instIndex > 11) return false;
+    var quad = state.preset.quadrants[q];
+    if (quad.instrument === instIndex) return false;
+    quad.instrument = instIndex;
+    delete state.smooth[slotKey(q, 0)]; delete state.smooth[slotKey(q, 1)];
+    delete state.smooth[slotKey(q, 2)]; delete state.smooth[slotKey(q, 3)];
     return true;
 }
 
@@ -489,7 +568,7 @@ function createParser() {
 
 function clone(obj) { return JSON.parse(JSON.stringify(obj)); }
 
-/** Sets one preset field by dotted path ("instruments.0.mods.1.dest") and re-validates the whole preset, so both UIs
+/** Sets one preset field by dotted path ("quadrants.0.mods.1.dest") and re-validates the whole preset, so both UIs
  *  share one set of rules. Nothing changes when the result would not validate.
  *  @return {{ok: boolean, preset: object, errors: string[]}} */
 function applyEdit(preset, path, value) {
@@ -513,17 +592,18 @@ var NOTE_NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B
 /** Elektron naming: note 0 = C0 (manual 8.6). */
 function noteName(n) { return NOTE_NAMES[n % 12] + Math.floor(n / 12); }
 
-/** One-line description of a slot for the panel ("Pressure > Filter Cutoff"). */
-function slotSummary(preset, instIndex, s) {
-    var slot = preset.instruments[instIndex].mods[s];
+/** One-line description of a quadrant's slot for the panel ("Pressure > Filter Cutoff"). */
+function slotSummary(preset, q, s) {
+    var slot = preset.quadrants[q].mods[s];
     if (!slot.dest || slot.source === "off") return "Off";
-    var dest = resolveDest(preset, instIndex, slot);
+    var dest = resolveDest(preset, q, slot);
     return SOURCE_LABELS[slot.source] + " > " + (dest ? dest.label : slot.dest);
 }
 
-/** Destinations usable for an instrument, in database order, optionally filtered by a search string. */
-function destinations(preset, instIndex, query) {
-    var q = (query || "").toLowerCase(), list = [], machine = preset.instruments[instIndex].machine;
+/** Destinations usable for a quadrant's instrument, in database order, optionally filtered by a search string. */
+function destinations(preset, q, query) {
+    var lc = (query || "").toLowerCase(), list = [];
+    var machine = preset.instruments[preset.quadrants[q].instrument].machine;
     for (var i = 0; i < DB.params.length; i++) {
         var p = DB.params[i], label = p.name;
         if (p.machines && machine) {
@@ -531,22 +611,26 @@ function destinations(preset, instIndex, query) {
             label = p.machines[machine].label + " (" + p.name + ")";
         }
         var hay = (label + " " + p.category + " " + p.short).toLowerCase();
-        if (!q || hay.indexOf(q) >= 0) list.push({ id: p.id, label: label, category: p.category });
+        if (!lc || hay.indexOf(lc) >= 0) list.push({ id: p.id, label: label, category: p.category });
     }
     return list;
 }
 
 if (typeof module !== "undefined") {
-    module.exports = { DB: DB, PARAMS: PARAMS, INSTRUMENTS: INSTRUMENTS, SOURCES: SOURCES, SOURCE_LABELS: SOURCE_LABELS,
-        CURVES: CURVES, RELEASES: RELEASES, SLOTS: SLOTS, CHROMATIC_LO: CHROMATIC_LO, CHROMATIC_HI: CHROMATIC_HI,
+    module.exports = { DB: DB, PARAMS: PARAMS, INSTRUMENTS: INSTRUMENTS, QUADRANTS: QUADRANTS, SOURCES: SOURCES,
+        SOURCE_LABELS: SOURCE_LABELS, CURVES: CURVES, RELEASES: RELEASES, SLOTS: SLOTS, AUTO_NOTE: AUTO_NOTE,
+        CHROMATIC_LO: CHROMATIC_LO, CHROMATIC_HI: CHROMATIC_HI,
         defaultPreset: defaultPreset, validatePreset: validatePreset, createState: createState, handleInput: handleInput,
-        tick: tick, allNotesOff: allNotesOff, selectInstrument: selectInstrument, loadPreset: loadPreset,
-        triggerTarget: triggerTarget, shapeValue: shapeValue, resolveDest: resolveDest, encodeValue: encodeValue,
-        noteName: noteName, slotSummary: slotSummary, destinations: destinations, defaultSlot: defaultSlot,
-        createParser: createParser, applyEdit: applyEdit, clone: clone, scopeChannel: scopeChannel };
+        routeInput: routeInput, tick: tick, allNotesOff: allNotesOff, selectQuadrant: selectQuadrant,
+        assignInstrument: assignInstrument, loadPreset: loadPreset, triggerTarget: triggerTarget, normalNote: normalNote,
+        shapeValue: shapeValue, resolveDest: resolveDest, encodeValue: encodeValue, noteName: noteName,
+        slotSummary: slotSummary, destinations: destinations, defaultSlot: defaultSlot, createParser: createParser,
+        applyEdit: applyEdit, clone: clone, scopeChannel: scopeChannel };
 }
 
 // panel.js \u2014 the AVO BOP device face (jsui, mgraphics) and the owner of its state. build_device.py prepends core.js.
+// Left: the BopPad's four physical quadrants A-D (click = edit that quadrant; lit while it receives MIDI). Centre: the
+// 12 Rytm instruments (click = assign to the quadrant being edited). Right: that quadrant's four modulation slots.
 // Everything the BopPad sends arrives here byte by byte ("byte n" from [midiin]); core.js translates it and the result
 // leaves through outlet 0 at once \u2014 there is no Send/Apply step. Outlet 0 messages (routed in build_device.py):
 //   midi <bytes\u2026>              -> load gate -> [midiout] (the track's MIDI To)
@@ -573,9 +657,13 @@ var AUTOSAVE_MS = 1200;        // after the last change
 var AUTOSAVE_NAME = "last-session.avobop.json";
 var APP_DIR = "Documents/AVO BOP";      // shared with AVO BOP.app; install.sh creates it (Max js cannot)
 var FILE_CHUNK = 16000;        // Max's File string calls are limited to 32767 characters
-var GRID_X = 10, GRID_Y = 26, CELL_W = 56, CELL_H = 30, CELL_GAP = 4;
-var MID_X = 258, MID_W = 140;
-var MOD_X = 410, MOD_Y = 24, MOD_H = 22, MOD_STEP = 25, MOD_W = 340;
+var EDGE_X = 10;
+var PAD_CX = 88, PAD_CY = 77, PAD_R = 52, HUB_R = 13;   // the circular BopPad
+var QUAD_ANGLES = [Math.PI, 1.5 * Math.PI, 0, 0.5 * Math.PI];  // wedge start angles, clockwise: A top-left, B top-right, C bottom-right, D bottom-left
+var QUAD_GLOW_MS = 180;        // a quadrant glows this long after each message it receives
+var GRID_X = 180, GRID_Y = 26, CELL_W = 50, CELL_H = 22, CELL_GAP = 4, CELL_VGAP = 3;
+var STRIP_Y = 101, STRIP_W = 212;
+var MOD_X = 404, MOD_Y = 24, MOD_H = 22, MOD_STEP = 25, MOD_W = 346;
 var FOOT_Y = 131;
 var KEY_W = 26;                // note overlay: white key width
 
@@ -594,7 +682,8 @@ var parser = createParser();
 var ui = {
     ready: false, active: true, overlay: null, editSlot: 0, octave: 3, inAt: -1e9, outAt: -1e9, rytmAt: -1e9,
     message: "", messageAt: -1e9, warn: false, meters: [0, 0, 0, 0], midiTo: null, midiToCh: null, midiFrom: null,
-    inPorts: null, helpers: {}, unrouted: {}, dirty: true, changedAt: -1e9, saved: true, monitor: []
+    inPorts: null, helpers: {}, unrouted: {}, dirty: true, changedAt: -1e9, saved: true, monitor: [],
+    quadInAt: [-1e9, -1e9, -1e9, -1e9]
 };
 var hits = [];
 var smoothTask = null;
@@ -619,7 +708,7 @@ function bang() {
 }
 
 function frame() {
-    if (ui.dirty || now() - ui.inAt < 2 * LED_MS || now() - ui.outAt < 2 * LED_MS || now() - ui.messageAt < MESSAGE_MS + 100) {
+    if (ui.dirty || now() - ui.inAt < QUAD_GLOW_MS + FRAME_MS || now() - ui.outAt < 2 * LED_MS || now() - ui.messageAt < MESSAGE_MS + 100) {
         ui.dirty = false;
         mgraphics.redraw();
     }
@@ -650,8 +739,9 @@ function byte(b) {
     ui.inAt = now();
     logMonitor("IN ", msg);
     if (!ui.active) return;
-    var out = handleInput(engine, msg);
-    if (out.length) dispatch(out);
+    var routed = routeInput(engine, msg);
+    if (routed.quad >= 0) ui.quadInAt[routed.quad] = ui.inAt;
+    if (routed.out.length) dispatch(routed.out);
     if (!isEmpty(engine.smooth) && smoothTask) smoothTask.repeat();
 }
 
@@ -673,12 +763,9 @@ function dispatch(out) {
 }
 
 function meterFor(m) {
-    var inst = preset.instruments[preset.selected], p = PARAMS[m.dest];
-    for (var s = 0; s < SLOTS; s++) {
-        if (inst.mods[s].dest !== m.dest) continue;
-        var top = p.encoding.type === "cc" ? p.range[1] : 16383;
-        ui.meters[s] = top > 0 ? m.value / top : 0;
-    }
+    if (m.quad !== preset.selected || m.slot === undefined) return;
+    var p = PARAMS[m.dest], top = p.encoding.type === "cc" ? p.range[1] : 16383;
+    ui.meters[m.slot] = top > 0 ? m.value / top : 0;
 }
 
 function logMonitor(dir, bytes) {
@@ -697,26 +784,26 @@ function hello(ch) {
 
 // ================================================================== Live parameters (automation, recall)
 
-var INST_SHORT = INSTRUMENTS;
-
 /** Pushes the preset's parameter-backed fields to the Live parameters (preset import / autosave restore). */
 function pushAllParams() {
-    outlet(0, "setparam", "inst", preset.selected);
-    for (var i = 0; i < 12; i++) {
-        outlet(0, "setparam", "trig" + i, preset.instruments[i].triggerMode === "chromatic" ? 1 : 0);
-        outlet(0, "setparam", "note" + i, preset.instruments[i].chromaticNote);
+    for (var q = 0; q < 4; q++) {
+        var quad = preset.quadrants[q];
+        outlet(0, "setparam", "inst" + q, quad.instrument);
+        outlet(0, "setparam", "trig" + q, quad.triggerMode === "chromatic" ? 1 : 0);
+        outlet(0, "setparam", "note" + q, quad.chromaticNote);
     }
 }
 
-/** Echo of a Live parameter: "param <name> <value>". The parameters are the truth for these fields. */
+/** Echo of a Live parameter: "param <name> <value>". The parameters are the truth for these fields:
+ *  inst0-3 / trig0-3 / note0-3 = quadrant A-D's instrument, trigger mode and chromatic note; mon/mdep/mlo/mhi0-3 = slot macros. */
 function param(name, value) {
-    var m, before = JSON.stringify([preset.selected, preset.instruments, engine.macros]);
-    if (name === "inst") {
-        selectInstrument(engine, clamp(Math.round(value), 0, 11));
-    } else if ((m = /^trig(\d+)$/.exec(name))) {
-        preset.instruments[+m[1]].triggerMode = value >= 0.5 ? "chromatic" : "normal";
-    } else if ((m = /^note(\d+)$/.exec(name))) {
-        preset.instruments[+m[1]].chromaticNote = clamp(Math.round(value), CHROMATIC_LO, CHROMATIC_HI);
+    var m, before = JSON.stringify([preset.quadrants, engine.macros]);
+    if ((m = /^inst(\d)$/.exec(name))) {
+        assignInstrument(engine, +m[1], clamp(Math.round(value), 0, 11));
+    } else if ((m = /^trig(\d)$/.exec(name))) {
+        preset.quadrants[+m[1]].triggerMode = value >= 0.5 ? "chromatic" : "normal";
+    } else if ((m = /^note(\d)$/.exec(name))) {
+        preset.quadrants[+m[1]].chromaticNote = clamp(Math.round(value), CHROMATIC_LO, CHROMATIC_HI);
     } else if ((m = /^mon(\d)$/.exec(name))) {
         engine.macros[+m[1]].on = value >= 0.5;
     } else if ((m = /^mdep(\d)$/.exec(name))) {
@@ -727,7 +814,7 @@ function param(name, value) {
         engine.macros[+m[1]].hi = clamp(value / 100, 0, 1);
     } else return;
     // recall and our own setparam echo repeat known values: only a real change marks the set as edited
-    if (JSON.stringify([preset.selected, preset.instruments, engine.macros]) !== before) changed(false);
+    if (JSON.stringify([preset.quadrants, engine.macros]) !== before) changed(false);
 }
 
 // ================================================================== persistence
@@ -855,9 +942,10 @@ function edit(path, jsonValue) {
     if (path === "@import") { outlet(0, "opendialog"); return; }
     var res = applyEdit(preset, path, value);
     if (!res.ok) { say(res.errors[0] || "Edit refused", true); sendEditor(); return; }
+    // swapped in place: held notes keep sounding and still end on the Rytm note they started (core.js active map)
     preset = res.preset;
-    dispatch(loadPreset(engine, preset));
-    if (/^instruments\.\d+\.(triggerMode|chromaticNote)$/.test(path) || path === "selected") pushAllParams();
+    engine.preset = preset;
+    if (/^quadrants\.\d\.(instrument|triggerMode|chromaticNote)$/.test(path)) pushAllParams();
     changed(true);
 }
 
@@ -977,6 +1065,7 @@ function keycap(x, y, w, h, label, lit, size) {
     text(label, x + w / 2, y + h / 2 + (size || 11) * 0.36, size || 11, lit ? C.green : C.white, true, 1);
 }
 
+
 // ================================================================== paint
 
 function paint() {
@@ -987,59 +1076,114 @@ function paint() {
     vgrad(0, 0, VW, VH, C.shellTop, C.shellBottom, 0);
     strokeRect(0, 0, VW, VH, C.edge, 0, 1);
     drawHeader();
-    drawGrid();
+    drawPad();
     if (ui.overlay === "note") drawNoteOverlay();
-    else { drawSelected(); drawMods(); }
+    else { drawGrid(); drawStrip(); drawMods(); }
     drawFooter();
     g.restore();
 }
 
+function quad() { return preset.quadrants[preset.selected]; }
+
 function drawHeader() {
-    text("AVO BOP", GRID_X, 17, 12, C.white, true, 0);
-    text("BOPPAD \u203a RYTM", GRID_X + 62, 17, 8, C.dim, false, 0);
+    text("AVO BOP", EDGE_X, 17, 12, C.white, true, 0);
     var t = now(), bop = bopStatus();
-    led(176, 13, t - ui.inAt < LED_MS, C.green); text("IN", 184, 16, 8, C.dim, true, 0);
-    led(206, 13, t - ui.outAt < LED_MS, C.green); text("OUT", 214, 16, 8, C.dim, true, 0);
-    led(MID_X + 6, 13, bop.ok === true, bop.ok === false ? C.amber : C.green);
-    if (bop.ok === false) rect(MID_X + 2, 9, 8, 8, C.amber, 8);
-    text(fit(bop.text, 8, true, 128), MID_X + 14, 16, 8, bop.ok === false ? C.amber : C.dim, true, 0);
-    text("MOD", MOD_X, 16, 8, C.dim, true, 0);
-    text("SOURCE \u203a DESTINATION", MOD_X + 50, 16, 8, C.faint, true, 0);
+    led(110, 13, t - ui.inAt < LED_MS, C.green); text("IN", 117, 16, 8, C.dim, true, 0);
+    led(140, 13, t - ui.outAt < LED_MS, C.green); text("OUT", 147, 16, 8, C.dim, true, 0);
+    led(GRID_X + 4, 13, bop.ok === true, bop.ok === false ? C.amber : C.green);
+    text(fit(bop.text, 8, true, 140), GRID_X + 12, 16, 8, bop.ok === false ? C.amber : C.dim, true, 0);
+    if (ui.overlay === "note") return;
+    text("RYTM", GRID_X + STRIP_W, 16, 8, C.faint, true, 2);
+    text("PAD " + quad().id + " MODS", MOD_X, 16, 8, C.dim, true, 0);
+    text("SOURCE \u203a DESTINATION", MOD_X + 76, 16, 8, C.faint, true, 0);
     text("DEPTH", MOD_X + MOD_W, 16, 8, C.faint, true, 2);
 }
 
+/** The BopPad seen from above: four 90\xb0 quadrants around a hub, A-D clockwise from the top left. */
+function wedge(q, r) {
+    var a = QUAD_ANGLES[q];
+    g.move_to(PAD_CX, PAD_CY);
+    g.arc(PAD_CX, PAD_CY, r, a, a + Math.PI / 2);
+    g.close_path();
+}
+
+function drawPad() {
+    var t = now();
+    rect(PAD_CX - PAD_R - 4, PAD_CY - PAD_R - 4, 2 * PAD_R + 8, 2 * PAD_R + 8, [0.03, 0.03, 0.035, 1], 2 * PAD_R + 8);
+    for (var q = 0; q < 4; q++) {
+        var quadQ = preset.quadrants[q], sel = q === preset.selected;
+        var glow = Math.max(0, 1 - (t - ui.quadInAt[q]) / QUAD_GLOW_MS), held = engine.heldPerQuad[q] > 0;
+        var p = g.pattern_create_radial(PAD_CX, PAD_CY, HUB_R, PAD_CX, PAD_CY, PAD_R);
+        p.add_color_stop_rgba(0, 0.20, 0.205, 0.215, 1);
+        p.add_color_stop_rgba(1, 0.125, 0.128, 0.135, 1);
+        g.set_source(p);
+        wedge(q, PAD_R);
+        g.fill();
+        if (glow > 0 || held) {
+            color([C.green[0], C.green[1], C.green[2], held ? Math.max(0.35, glow * 0.75) : glow * 0.75]);
+            wedge(q, PAD_R);
+            g.fill();
+        }
+        var mid = QUAD_ANGLES[q] + Math.PI / 4, lx = PAD_CX + Math.cos(mid) * PAD_R * 0.58, ly = PAD_CY + Math.sin(mid) * PAD_R * 0.58;
+        text(quadQ.id, lx, ly - 5, 8, sel ? C.green : C.dim, true, 1);
+        text(INSTRUMENTS[quadQ.instrument], lx, ly + 8, 12, glow > 0.3 ? C.ebony : (sel ? C.white : C.label), true, 1);
+        if (quadQ.triggerMode === "chromatic") text(noteName(quadQ.chromaticNote), lx, ly + 17, 7, C.green, true, 1);
+        var hx = Math.cos(mid) >= 0 ? PAD_CX : PAD_CX - PAD_R, hy = Math.sin(mid) >= 0 ? PAD_CY : PAD_CY - PAD_R;
+        hit("quad", hx, hy, PAD_R, PAD_R, q);
+    }
+    color(C.shellBottom);     // the dividing cross and the hub, as on the hardware
+    g.set_line_width(3);
+    g.move_to(PAD_CX - PAD_R, PAD_CY); g.line_to(PAD_CX + PAD_R, PAD_CY);
+    g.move_to(PAD_CX, PAD_CY - PAD_R); g.line_to(PAD_CX, PAD_CY + PAD_R);
+    g.stroke();
+    color(C.green);           // the edited quadrant's outline goes over the cross, under the hub
+    g.set_line_width(2);
+    wedge(preset.selected, PAD_R - 1);
+    g.stroke();
+    rect(PAD_CX - HUB_R, PAD_CY - HUB_R, 2 * HUB_R, 2 * HUB_R, C.recess, 2 * HUB_R);
+    strokeRect(PAD_CX - HUB_R, PAD_CY - HUB_R, 2 * HUB_R, 2 * HUB_R, C.edge, 2 * HUB_R, 1);
+    text("BOP", PAD_CX, PAD_CY + 3, 7, C.faint, true, 1);
+}
+
+/** Quadrant letters using each instrument, e.g. "AC". */
+function quadsOn(instIndex) {
+    var s = "";
+    for (var q = 0; q < 4; q++) if (preset.quadrants[q].instrument === instIndex) s += QUADRANTS[q];
+    return s;
+}
+
 function drawGrid() {
+    var assigned = quad().instrument;
     for (var i = 0; i < 12; i++) {
         var col = i % 4, row = Math.floor(i / 4);
-        var x = GRID_X + col * (CELL_W + CELL_GAP), y = GRID_Y + row * (CELL_H + CELL_GAP);
-        var inst = preset.instruments[i], held = engine.heldPerInst[i] > 0;
-        keycap(x, y, CELL_W, CELL_H, INST_SHORT[i], preset.selected === i, 12);
-        if (inst.triggerMode === "chromatic") text(noteName(inst.chromaticNote), x + CELL_W - 4, y + 10, 7, preset.selected === i ? C.green : C.dim, true, 2);
-        if (preset.global.trackChannels[i] === 0) text("OFF", x + 4, y + 10, 7, C.amber, true, 0);
-        if (held) rect(x + CELL_W / 2 - 8, y + CELL_H - 5, 16, 2, C.green, 1);
+        var x = GRID_X + col * (CELL_W + CELL_GAP), y = GRID_Y + row * (CELL_H + CELL_VGAP);
+        keycap(x, y, CELL_W, CELL_H, INSTRUMENTS[i], assigned === i, 11);
+        var tags = quadsOn(i);
+        if (tags) text(tags, x + CELL_W - 3, y + 8, 7, assigned === i ? C.green : C.dim, true, 2);
+        if (preset.global.trackChannels[i] === 0) text("OFF", x + 3, y + 8, 7, C.amber, true, 0);
         hit("inst", x, y, CELL_W, CELL_H, i);
     }
 }
 
-function drawSelected() {
-    var inst = preset.instruments[preset.selected], x = MID_X, mode = inst.triggerMode;
-    rect(x, 24, MID_W, 100, C.recess, 3);
-    text("SELECTED", x + 8, 36, 8, C.dim, true, 0);
-    text(inst.id, x + 8, 62, 24, C.white, true, 0);
-    var machine = inst.machine || "machine: any";
-    text(fit(machine, 8, false, 70), x + MID_W - 8, 36, 8, C.dim, false, 2);
-    var tgt = triggerTarget(preset, preset.selected);
-    text(tgt.ch > 0 ? "trig ch " + tgt.ch : "trig ch OFF", x + MID_W - 8, 60, 9, tgt.ch > 0 ? C.label : C.amber, true, 2);
-    text("TRIGGER", x + 8, 80, 8, C.dim, true, 0);
-    segment(x + 8, 84, MID_W - 16, 15, ["NORMAL", "CHROMATIC"], mode === "chromatic" ? 1 : 0, "trigmode");
-    var note = mode === "chromatic" ? inst.chromaticNote : inst.triggerNote;
-    rect(x + 8, 104, MID_W - 16, 15, [0.03, 0.03, 0.035, 1], 2);
-    text("\u2039", x + 16, 115, 11, C.label, true, 1);
-    text("\u203a", x + MID_W - 16, 115, 11, C.label, true, 1);
-    text(noteName(note) + "  \xb7  " + note, x + MID_W / 2, 115, 9, mode === "chromatic" ? C.green : C.white, true, 1);
-    hit("notestep", x + 8, 104, 20, 15, -1);
-    hit("notestep", x + MID_W - 28, 104, 20, 15, 1);
-    hit("noteopen", x + 28, 104, MID_W - 56, 15, 0);
+/** Under the instruments: the edited quadrant's trigger mode and note, its input channel and its trigger channel. */
+function drawStrip() {
+    var qd = quad(), x = GRID_X, y = STRIP_Y, chromatic = qd.triggerMode === "chromatic", tgt = triggerTarget(preset, preset.selected);
+    rect(x, y, STRIP_W, 27, C.recess, 3);
+    text("PAD " + qd.id + " \u203a " + INSTRUMENTS[qd.instrument], x + 6, y + 10, 8, C.white, true, 0);
+    var info = "in ch " + qd.channel + (qd.note >= 0 ? " \xb7 note " + qd.note : "") + "  \xb7  " + (tgt.ch > 0 ? "trig ch " + tgt.ch : "trig ch OFF");
+    text(info, x + STRIP_W - 6, y + 10, 7, tgt.ch > 0 ? C.dim : C.amber, true, 2);
+    hit("inch", x + 110, y, STRIP_W - 110, 12, 0);
+    segment(x + 4, y + 13, 96, 12, ["NORMAL", "CHROM"], chromatic ? 1 : 0, "trigmode");
+    var note = chromatic ? qd.chromaticNote : normalNote(qd);
+    var nx = x + 106, nw = STRIP_W - 110;
+    rect(nx, y + 13, nw, 12, [0.03, 0.03, 0.035, 1], 2);
+    text("\u2039", nx + 7, y + 22, 10, C.label, true, 1);
+    text("\u203a", nx + nw - 7, y + 22, 10, C.label, true, 1);
+    text(noteName(note) + " \xb7 " + note + (!chromatic && qd.triggerNote === AUTO_NOTE ? " auto" : ""), nx + nw / 2, y + 22, 8,
+        chromatic ? C.green : C.white, true, 1);
+    hit("notestep", nx, y + 13, 16, 12, -1);
+    hit("notestep", nx + nw - 16, y + 13, 16, 12, 1);
+    hit("noteopen", nx + 16, y + 13, nw - 32, 12, 0);
 }
 
 function segment(x, y, w, h, labels, sel, id) {
@@ -1047,40 +1191,46 @@ function segment(x, y, w, h, labels, sel, id) {
     rect(x, y, w, h, [0.03, 0.03, 0.035, 1], 2);
     for (var i = 0; i < labels.length; i++) {
         if (i === sel) { rect(x + i * cw + 1, y + 1, cw - 2, h - 2, C.greenDim, 2); strokeRect(x + i * cw + 1, y + 1, cw - 2, h - 2, C.green, 2, 1); }
-        text(labels[i], x + i * cw + cw / 2, y + h / 2 + 3, 8, i === sel ? C.green : C.dim, true, 1);
+        text(labels[i], x + i * cw + cw / 2, y + h / 2 + 3, 7, i === sel ? C.green : C.dim, true, 1);
         hit(id, x + i * cw, y, cw, h, i);
     }
 }
 
 function drawMods() {
-    var instIndex = preset.selected, inst = preset.instruments[instIndex];
+    var q = preset.selected, qd = quad();
     for (var s = 0; s < SLOTS; s++) {
-        var y = MOD_Y + s * MOD_STEP, slot = inst.mods[s], macro = engine.macros[s];
+        var y = MOD_Y + s * MOD_STEP, slot = qd.mods[s], macro = engine.macros[s];
         var on = slot.enabled && macro.on;
         rect(MOD_X, y, MOD_W, MOD_H, C.recess, 3);
         led(MOD_X + 10, y + MOD_H / 2, on, C.green);
         hit("modtoggle", MOD_X, y, 22, MOD_H, s);
         text("MOD " + (s + 1), MOD_X + 22, y + 15, 9, on ? C.white : C.dim, true, 0);
-        var summary = slotSummary(preset, instIndex, s);
-        var dest = slot.dest ? resolveDest(preset, instIndex, slot) : null;
+        var summary = slotSummary(preset, q, s);
+        var dest = slot.dest ? resolveDest(preset, q, slot) : null;
         var warn = dest && dest.ch < 1;
         if (warn) summary += "  (ch OFF)";
-        text(fit(summary, 10, false, 196), MOD_X + 66, y + 15, 10, warn ? C.amber : (on ? C.label : C.dim), false, 0);
-        hit("modedit", MOD_X + 22, y, 240, MOD_H, s);
-        rect(MOD_X + 266, y + 8, 36, 6, [0.02, 0.02, 0.025, 1], 2);
-        if (on) rect(MOD_X + 266, y + 8, Math.max(1, 36 * ui.meters[s]), 6, C.green, 2);
+        text(fit(summary, 10, false, 200), MOD_X + 66, y + 15, 10, warn ? C.amber : (on ? C.label : C.dim), false, 0);
+        hit("modedit", MOD_X + 22, y, 246, MOD_H, s);
+        rect(MOD_X + 272, y + 8, 34, 6, [0.02, 0.02, 0.025, 1], 2);
+        if (on) rect(MOD_X + 272, y + 8, Math.max(1, 34 * ui.meters[s]), 6, C.green, 2);
         text(Math.round(macro.depth * 100) + "%", MOD_X + MOD_W - 6, y + 15, 9, macro.on ? C.label : C.faint, true, 2);
-        hit("moddepth", MOD_X + 304, y, 36, MOD_H, s);
+        hit("moddepth", MOD_X + 308, y, 38, MOD_H, s);
     }
 }
 
 function drawNoteOverlay() {
-    var instIndex = preset.selected, inst = preset.instruments[instIndex], x = MID_X, w = VW - MID_X - 10;
-    var chromatic = inst.triggerMode === "chromatic", note = chromatic ? inst.chromaticNote : inst.triggerNote;
-    rect(x, 24, w, 100, C.recess, 3);
-    strokeRect(x, 24, w, 100, C.edge, 3, 1);
-    text(inst.id + " \xb7 TRIGGER NOTE", x + 10, 38, 9, C.white, true, 0);
-    segment(x + 150, 28, 150, 14, ["NORMAL", "CHROMATIC"], chromatic ? 1 : 0, "trigmode");
+    var q = preset.selected, qd = quad(), x = GRID_X, w = VW - GRID_X - EDGE_X;
+    var chromatic = qd.triggerMode === "chromatic", note = chromatic ? qd.chromaticNote : normalNote(qd);
+    rect(x, 24, w, 104, C.recess, 3);
+    strokeRect(x, 24, w, 104, C.edge, 3, 1);
+    text("PAD " + qd.id + " \u203a " + INSTRUMENTS[qd.instrument] + " \xb7 TRIGGER NOTE", x + 10, 38, 9, C.white, true, 0);
+    segment(x + 190, 28, 150, 14, ["NORMAL", "CHROMATIC"], chromatic ? 1 : 0, "trigmode");
+    if (!chromatic) {
+        var auto = qd.triggerNote === AUTO_NOTE;
+        rect(x + 350, 28, 70, 14, auto ? C.greenDim : [0.03, 0.03, 0.035, 1], 2);
+        text("TRACK NOTE", x + 385, 38, 7, auto ? C.green : C.dim, true, 1);
+        hit("noteauto", x + 350, 28, 70, 14, 0);
+    }
     text("DONE", x + w - 10, 38, 9, C.green, true, 2);
     hit("noteclose", x + w - 50, 26, 46, 16, 0);
     var lo = chromatic ? CHROMATIC_LO : 0, hi = chromatic ? CHROMATIC_HI : 127;
@@ -1101,36 +1251,34 @@ function drawNoteOverlay() {
         rect(bx, ky, 14, kh * 0.6, nb === note ? C.green : (inR ? C.ebony : C.faint), 2);
         if (inR) hit("notekey", bx, ky, 14, kh * 0.6, nb);
     }
-    for (var j = 0; j < 7; j++) {   // white-key tops behind the black keys stay clickable
+    for (var j = 0; j < 7; j++) {   // white-key tops between the black keys stay clickable
         var nw = ui.octave * 12 + whites[j];
         if (nw >= lo && nw <= hi) hit("notekey", kx + j * KEY_W, ky, KEY_W - 2, kh * 0.6, nw);
     }
     var ex = kx + 7 * KEY_W + 4;
     text("\u203a", ex + 12, ky + 34, 16, ui.octave < octHi ? C.label : C.faint, true, 1);
     hit("octave", ex, ky, 28, kh, 1);
-    var rx = ex + 44;
+    var rx = ex + 44, tgt = triggerTarget(preset, q);
     text(noteName(note), rx, ky + 24, 22, chromatic ? C.green : C.white, true, 0);
     text("MIDI " + note, rx, ky + 40, 10, C.label, true, 0);
-    var tgt = triggerTarget(preset, instIndex);
     text((tgt.ch > 0 ? "ch " + tgt.ch : "ch OFF") + (chromatic ? " \xb7 plays the Rytm's ACTIVE track" : " \xb7 track trigger"),
         rx, ky + 54, 8, chromatic ? C.amber : C.dim, false, 0);
     text(chromatic ? "Notes 12\u201359 (C1\u2013B4), manual 8.6. Chromatic play must be on in the Sound." :
-        "Default 0\u201311 = tracks 1\u201312 (manual C.8).", x + 10, 120, 8, C.dim, false, 0);
+        "TRACK NOTE = the instrument's own note (BD 0 \u2026 CB 11, manual C.8).", x + 10, 122, 8, C.dim, false, 0);
 }
 
 function drawFooter() {
     var y = FOOT_Y;
-    rect(GRID_X, y, VW - 2 * GRID_X, 32, C.recess, 3);
-    text("PRESET", GRID_X + 8, y + 12, 7, C.dim, true, 0);
-    text(fit(preset.name, 10, true, 110) + (ui.saved ? "" : " \u2022"), GRID_X + 8, y + 25, 10, C.white, true, 0);
-    hit("export", GRID_X, y, 130, 32, 0);
+    rect(EDGE_X, y, VW - 2 * EDGE_X, 32, C.recess, 3);
+    text("PRESET", EDGE_X + 8, y + 12, 7, C.dim, true, 0);
+    text(fit(preset.name, 10, true, 110) + (ui.saved ? "" : " \u2022"), EDGE_X + 8, y + 25, 10, C.white, true, 0);
+    hit("export", EDGE_X, y, 150, 32, 0);
     var st = outStatus();
-    text("OUTPUT", 148, y + 12, 7, C.dim, true, 0);
-    text(fit(st.text, 9, true, 300), 148, y + 25, 9, st.warn ? C.amber : C.label, true, 0);
-    hit("outmode", 148, y, 300, 32, 0);
-    var msgOn = now() - ui.messageAt < MESSAGE_MS;
-    if (msgOn) text(fit(ui.message, 8, false, 150), 456, y + 19, 8, ui.warn ? C.amber : C.green, false, 0);
-    var labels = ["SETUP", "EDIT", "EXPORT"], bx = VW - GRID_X - 3 * 50;
+    text("OUTPUT", GRID_X, y + 12, 7, C.dim, true, 0);
+    text(fit(st.text, 9, true, 290), GRID_X, y + 25, 9, st.warn ? C.amber : C.label, true, 0);
+    hit("outmode", GRID_X, y, 290, 32, 0);
+    if (now() - ui.messageAt < MESSAGE_MS) text(fit(ui.message, 8, false, 140), 476, y + 19, 8, ui.warn ? C.amber : C.green, false, 0);
+    var labels = ["SETUP", "EDIT", "EXPORT"], bx = VW - EDGE_X - 3 * 50;
     for (var i = 0; i < labels.length; i++) {
         keycap(bx + i * 50 + 2, y + 6, 46, 20, labels[i], false, 8);
         hit("btn", bx + i * 50 + 2, y + 6, 46, 20, labels[i]);
@@ -1148,37 +1296,47 @@ function findHit(x, y) {
     return null;
 }
 
+function selectForEdit(q) {
+    if (selectQuadrant(engine, q)) { ui.meters = [0, 0, 0, 0]; changed(true); }
+}
+
 /** Right-click arrives as ctrl (macOS) or as button 2; cmd-click is the fallback when Live keeps the right click. */
 function onclick(x, y, button, cmd, shift, capslock, option, ctrl) {
     var h = findHit(x, y);
     if (!h) return;
-    var secondary = ctrl || cmd || button === 2;
-    var inst = preset.instruments[preset.selected];
-    if (h.id === "inst") {
-        outlet(0, "setparam", "inst", h.arg);   // the parameter echo selects (automation sees the change)
-        if (secondary) { ui.overlay = "note"; ui.octave = noteOctave(h.arg); }
+    var secondary = ctrl || cmd || button === 2, q = preset.selected, qd = quad();
+    if (h.id === "quad") {
+        selectForEdit(h.arg);
+        if (secondary) openNotes();
+    } else if (h.id === "inst") {
+        outlet(0, "setparam", "inst" + q, h.arg);   // the parameter echo assigns (automation sees the change)
+        if (secondary) openNotes();
     } else if (h.id === "trigmode") {
-        outlet(0, "setparam", "trig" + preset.selected, h.arg);
-        ui.octave = noteOctaveFor(preset.selected, h.arg ? "chromatic" : "normal");
+        outlet(0, "setparam", "trig" + q, h.arg);
+        ui.octave = Math.floor((h.arg ? qd.chromaticNote : normalNote(qd)) / 12);
     } else if (h.id === "notestep") {
         stepNote(h.arg);
     } else if (h.id === "noteopen") {
-        ui.overlay = "note"; ui.octave = noteOctave(preset.selected);
+        openNotes();
     } else if (h.id === "noteclose") {
         ui.overlay = null;
+    } else if (h.id === "noteauto") {
+        edit("quadrants." + q + ".triggerNote", JSON.stringify(AUTO_NOTE));
     } else if (h.id === "octave") {
         ui.octave += h.arg;
     } else if (h.id === "notekey") {
-        setNote(preset.selected, h.arg);
+        setNote(h.arg);
     } else if (h.id === "modtoggle") {
-        var wanted = !inst.mods[h.arg].enabled;
-        edit("instruments." + preset.selected + ".mods." + h.arg + ".enabled", JSON.stringify(wanted));
+        var wanted = !qd.mods[h.arg].enabled;
+        edit("quadrants." + q + ".mods." + h.arg + ".enabled", JSON.stringify(wanted));
         // a slot without source or destination cannot switch on: open it so one can be chosen
-        if (wanted && !preset.instruments[preset.selected].mods[h.arg].enabled) openEditor(h.arg);
+        if (wanted && !quad().mods[h.arg].enabled) openEditor(h.arg);
     } else if (h.id === "modedit") {
         openEditor(h.arg);
     } else if (h.id === "moddepth") {
         outlet(0, "setparam", "mon" + h.arg, engine.macros[h.arg].on ? 0 : 1);
+    } else if (h.id === "inch") {
+        openEditor(-2);
     } else if (h.id === "btn") {
         if (h.arg === "EXPORT") outlet(0, "savedialog");
         else openEditor(h.arg === "SETUP" ? -1 : ui.editSlot);
@@ -1188,43 +1346,45 @@ function onclick(x, y, button, cmd, shift, capslock, option, ctrl) {
     ui.dirty = true;
 }
 
-function ondblclick(x, y, button, cmd, shift, capslock, option, ctrl) {
+function ondblclick(x, y) {
     var h = findHit(x, y);
-    if (h && h.id === "inst") { ui.overlay = "note"; ui.octave = noteOctave(h.arg); ui.dirty = true; }
+    if (h && (h.id === "quad" || h.id === "inst")) openNotes();
 }
 
 function onwheel(x, y, wheelX, wheelY) {
-    var h = findHit(x, y);
+    var h = findHit(x, y), q = preset.selected;
     if (!h || wheelY === 0) return;
     var step = wheelY > 0 ? 1 : -1;
     if (h.id === "notestep" || h.id === "noteopen" || h.id === "notekey") stepNote(step);
     else if (h.id === "moddepth") outlet(0, "setparam", "mdep" + h.arg, clamp(Math.round(engine.macros[h.arg].depth * 100) + 5 * step, 0, 100));
-    else if (h.id === "inst") outlet(0, "setparam", "inst", clamp(preset.selected - step, 0, 11));
+    else if (h.id === "inst") outlet(0, "setparam", "inst" + q, clamp(quad().instrument - step, 0, 11));
+    else if (h.id === "quad") selectForEdit(clamp(q - step, 0, 3));
+    else if (h.id === "inch") edit("quadrants." + q + ".channel", JSON.stringify(clamp(quad().channel + step, 1, 16)));
 }
 
-function noteOctave(i) { return noteOctaveFor(i, preset.instruments[i].triggerMode); }
-
-function noteOctaveFor(i, mode) {
-    var inst = preset.instruments[i];
-    return Math.floor((mode === "chromatic" ? inst.chromaticNote : inst.triggerNote) / 12);
+function openNotes() {
+    var qd = quad();
+    ui.overlay = "note";
+    ui.octave = Math.floor((qd.triggerMode === "chromatic" ? qd.chromaticNote : normalNote(qd)) / 12);
+    ui.dirty = true;
 }
 
 function stepNote(step) {
-    var inst = preset.instruments[preset.selected];
-    setNote(preset.selected, (inst.triggerMode === "chromatic" ? inst.chromaticNote : inst.triggerNote) + step);
+    var qd = quad();
+    setNote((qd.triggerMode === "chromatic" ? qd.chromaticNote : normalNote(qd)) + step);
 }
 
-function setNote(i, n) {
-    var inst = preset.instruments[i];
-    if (inst.triggerMode === "chromatic") outlet(0, "setparam", "note" + i, clamp(n, CHROMATIC_LO, CHROMATIC_HI));
-    else edit("instruments." + i + ".triggerNote", JSON.stringify(clamp(n, 0, 127)));
+function setNote(n) {
+    var q = preset.selected, qd = quad();
+    if (qd.triggerMode === "chromatic") outlet(0, "setparam", "note" + q, clamp(n, CHROMATIC_LO, CHROMATIC_HI));
+    else edit("quadrants." + q + ".triggerNote", JSON.stringify(clamp(n, 0, 127)));
     ui.octave = Math.floor(clamp(n, 0, 127) / 12);
 }
 
-/** slot -1 = the SETUP page. */
+/** slot -1 = the SETUP page, -2 = the INPUT page (quadrant channels). */
 function openEditor(slot) {
     if (slot >= 0) ui.editSlot = slot;
-    ui.editorPage = slot < 0 ? "setup" : "slot";
+    ui.editorPage = slot === -1 ? "setup" : (slot === -2 ? "input" : "slot");
     sendEditor();
     outlet(0, "openeditor", ui.editorPage);
 }
