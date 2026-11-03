@@ -12,6 +12,8 @@ NRPN messages — four modulation slots per quadrant, no Send button.
 ## Set up in Live
 
 1. `scripts/install.sh` (installs into *User Library › Presets › MIDI Effects › Max MIDI Effect › AVO BOP*).
+   Optional: `scripts/install_link.sh` installs AVO BOP Link, which lets the editor's BOPPAD page read and write the
+   BopPad's presets (`docs/LINK.md`).
 2. Make the BopPad send the default input profile (`docs/BOPPAD_SETUP.md`): notes + Pressure/Radius/Initial/Relative on CC 20–23.
 3. A MIDI track: **MIDI From = BopPad**, Monitor **In**, drop **AVO BOP** on it.
 4. Choose an output mode (editor › SETUP):

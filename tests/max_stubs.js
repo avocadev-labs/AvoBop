@@ -78,8 +78,8 @@ class SvgGraphics {
     show_text(s) {
         this.calls++;
         const esc = String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;");
-        const bold = /Bold/.test(this.font) ? "bold" : "normal";
-        const fam = /Menlo/.test(this.font) ? "Menlo, monospace" : "Arial, Helvetica, sans-serif";
+        const bold = /Bold/.test(this.font) ? "bold" : (/Light/.test(this.font) ? "300" : "normal");
+        const fam = /Menlo/.test(this.font) ? "Menlo, monospace" : (/Lato/.test(this.font) ? "Lato, Arial, sans-serif" : "Arial, Helvetica, sans-serif");
         this.texts.push(String(s));
         this.out.push(`<text x="${this.cursor[0]}" y="${this.cursor[1]}" transform="${this.transform}" font-family="${fam}" font-weight="${bold}" font-size="${this.fontSize}" fill="${this.source}">${esc}</text>`);
     }

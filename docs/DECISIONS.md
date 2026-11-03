@@ -13,9 +13,9 @@ In SPLIT the main track's own output is muted while its MIDI To is a Rytm, so no
 channel; AUTO is the reading consistent with "12–59 play the active track". The track-channel route is a SETUP option.
 Both are listed in `docs/HARDWARE_TESTS.md`.
 
-**D4 — The BopPad is configured by the user, not by AVO BOP.** Its output depends on its own preset; AVO BOP reads an
-input profile (CC 20–23 by default; channel/poly pressure also accepted as Pressure). No preset writes, no live
-parameter edits to the pad. Program/bank changes from the BopPad are dropped: on the Rytm they switch patterns.
+**D4 — The BopPad's output is its own preset.** AVO BOP reads an input profile (CC 20–23 by default; channel/poly
+pressure also accepted as Pressure). Program/bank changes from the BopPad are dropped: on the Rytm they switch
+patterns. *Superseded in part by D11 (2026-11-03): AVO BOP now reads and writes the pad's presets.*
 
 **D5 — Live parameters are the truth for performance fields.** Pad A–D Instrument, Trigger and Chromatic Note,
 and Mod 1–4 On/Depth/Lo/Hi are hidden `live.*` parameters (automation, Push, recall). The rest of the preset is one
@@ -40,3 +40,17 @@ channel (+ optional note filter), trigger settings and four slots; instruments k
 property of the Rytm track. Input is routed by channel (the BopPad sends each quadrant on its own channel). The
 on-screen order A–D clockwise from the top left is an assumption (QUAD_ANGLES in panel.js) until checked on the pad.
 Editor edits swap the preset in place instead of reloading it, so tweaking a slot mid-performance never cuts notes.
+
+**D11 — AVO BOP talks to the BopPad through a helper (2026-11-03, user request: "make it speak with each other").**
+Live filters SysEx, so `link/main.swift` (AVO BOP Link, a LaunchAgent) owns the pad's SysEx and relays it as OSC on
+localhost; Max talks to it with native `[udpsend]`/`[udpreceive]` (no Node for Max: unreliable in the other devices).
+The device speaks the BopPad Editor's own protocol (`docs/BOPPAD_PROTOCOL.md`), byte-checked against the editor's
+template and examples. FOLLOW PAD (default on) makes the input profile follow the pad's edit buffer; MATCH PAD TO AVO
+is the explicit opposite direction, so the two never fight over the same field. The pad preset stays as its 448 raw
+fields so reserved and firmware bytes round-trip untouched. The link is optional: without it everything else works.
+
+**D12 — The BopPad Editor's look (2026-11-03, user request: "fit BopPad's software interface").** Both UIs use the
+editor's palette (flat #2d2d2d, #646464 panels, white text, Lato) and its quadrant colours (A #00adef, B #9a6aad,
+C #ec008c, D #f1592a): the accent is the quadrant being edited, the panel's pad wedges carry their own colour. The
+editor's BOPPAD page follows the BopPad Editor's layout: presets/destination, A–D note columns, voice settings,
+modline table, device settings. Solo, the 128-key keyboard, user curve tables and the preferences modal are left out.

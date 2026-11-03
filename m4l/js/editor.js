@@ -15,18 +15,21 @@ var LIST_ROWS = 9;
 var DRAG_PX = 4;           // vertical pixels per step when dragging a number
 var TEXT_X = 10, TEXT_Y = 54, TEXT_W = 210, TEXT_H = 20;   // where the patcher puts the [textedit] (on every page)
 var PAGE_Y = 84;           // page content starts below the text strip
-var PAGES = ["slot", "setup", "input", "preset", "monitor"];
-var PAGE_LABELS = ["MOD", "SETUP", "INPUT", "PRESET", "MONITOR"];
+var PAGES = ["slot", "setup", "input", "boppad", "preset", "monitor"];
+var PAGE_LABELS = ["MOD", "SETUP", "INPUT", "BOPPAD", "PRESET", "MONITOR"];
 var SOURCE_SHORT = ["OFF", "VEL", "PRES", "RAD", "INIT", "REL"];
 var INPUT_TYPE_SHORT = { cc: "CC", chanpressure: "CH PR", polypressure: "POLY", pitchbend: "PB", none: "NONE" };
 var INPUT_TYPE_LIST = ["cc", "chanpressure", "polypressure", "pitchbend", "none"];
 var INPUT_NAMES = ["pressure", "radius", "initialRadius", "relativeRadius"];
 
-var C = {
-    bg: [0.095, 0.097, 0.103, 1], recess: [0.052, 0.054, 0.058, 1], edge: [0.24, 0.245, 0.26, 1],
-    white: [0.94, 0.94, 0.95, 1], label: [0.80, 0.81, 0.83, 1], dim: [0.48, 0.50, 0.53, 1], faint: [0.30, 0.31, 0.33, 1],
-    green: [0.36, 0.92, 0.52, 1], greenDim: [0.11, 0.27, 0.16, 1], amber: [1.0, 0.70, 0.22, 1], key: [0.19, 0.195, 0.205, 1]
+var C = {    // the BopPad Editor's palette (boppad.js); accent = the quadrant being edited, set by setAccent()
+    bg: PAD_GREYS.window, recess: [0.215, 0.215, 0.215, 1], edge: PAD_GREYS.border, panel: PAD_GREYS.panel,
+    cell: PAD_GREYS.cell, white: [1, 1, 1, 1], label: [0.86, 0.86, 0.86, 1], dim: [0.60, 0.60, 0.60, 1],
+    faint: [0.40, 0.40, 0.40, 1], accent: PAD_QUAD_COLORS[1], accentDim: padAccent(1).dim,
+    amber: [0.996, 0.824, 0.196, 1], key: PAD_GREYS.window
 };
+
+function setAccent(q) { var a = padAccent(q); C.accent = a.accent; C.accentDim = a.dim; }
 
 var view = { preset: defaultPreset(), slot: 0, monitor: [], helpers: [], midiTo: null, midiToCh: null };
 var curPage = "slot";
@@ -78,7 +81,7 @@ function frameRect(x, y, w, h, c, r) {
 }
 
 function txt(s, x, y, size, c, bold, align) {
-    g.select_font_face(bold ? "Arial Bold" : "Arial");
+    g.select_font_face(bold ? PAD_FONT.bold : PAD_FONT.regular);
     g.set_font_size(size);
     var w = g.text_measure(String(s))[0];
     color(c);
@@ -88,7 +91,7 @@ function txt(s, x, y, size, c, bold, align) {
 }
 
 function fit(s, size, maxW) {
-    g.select_font_face("Arial");
+    g.select_font_face(PAD_FONT.regular);
     g.set_font_size(size);
     var t = String(s);
     if (g.text_measure(t)[0] <= maxW) return t;
@@ -103,8 +106,8 @@ function segment(x, y, w, labels, sel, path, values) {
     var cw = w / labels.length, h = 16;
     rect(x, y, w, h, C.recess, 2);
     for (var i = 0; i < labels.length; i++) {
-        if (i === sel) { rect(x + i * cw + 1, y + 1, cw - 2, h - 2, C.greenDim, 2); frameRect(x + i * cw + 1, y + 1, cw - 2, h - 2, C.green, 2); }
-        txt(labels[i], x + i * cw + cw / 2, y + 11, 8, i === sel ? C.green : C.dim, true, 1);
+        if (i === sel) { rect(x + i * cw + 1, y + 1, cw - 2, h - 2, C.accent, 1); frameRect(x + i * cw + 1, y + 1, cw - 2, h - 2, C.white, 1); }
+        txt(labels[i], x + i * cw + cw / 2, y + 11, 8, i === sel ? C.white : C.dim, true, 1);
         hit("set", x + i * cw, y, cw, h, { path: path, value: values[i] });
     }
 }
@@ -112,25 +115,57 @@ function segment(x, y, w, labels, sel, path, values) {
 /** A number box: drag vertically or use the wheel; shift = fine. fmt turns the value into its label. */
 function number(label, x, y, w, value, path, lo, hi, step, fmt) {
     txt(label, x, y, 7, C.dim, true, 0);
-    rect(x, y + 3, w, 17, C.recess, 2);
-    frameRect(x, y + 3, w, 17, C.edge, 2);
+    rect(x, y + 3, w, 17, C.cell, 1);
+    frameRect(x, y + 3, w, 17, C.accent, 1);
     txt(fmt ? fmt(value) : value, x + w / 2, y + 15, 10, C.white, true, 1);
     hit("num", x, y + 3, w, 17, { path: path, value: value, lo: lo, hi: hi, step: step });
 }
 
 function toggle(label, x, y, on, path) {
-    rect(x, y, 14, 14, on ? C.greenDim : C.recess, 2);
-    frameRect(x, y, 14, 14, on ? C.green : C.edge, 2);
-    if (on) rect(x + 4, y + 4, 6, 6, C.green, 1);
+    rect(x, y, 14, 14, on ? C.accent : C.recess, 1);
+    frameRect(x, y, 14, 14, on ? C.white : C.label, 1);
+    if (on) rect(x + 4, y + 4, 6, 6, C.white, 1);
     txt(label, x + 20, y + 11, 9, on ? C.white : C.label, true, 0);
     hit("set", x, y, 20 + 8 * label.length, 14, { path: path, value: !on });
 }
 
-function button(label, x, y, w, id, arg, lit) {
-    rect(x, y, w, 20, lit ? C.greenDim : C.key, 3);
-    frameRect(x, y, w, 20, lit ? C.green : C.edge, 3);
-    txt(label, x + w / 2, y + 14, 9, lit ? C.green : C.white, true, 1);
-    hit(id, x, y, w, 20, arg);
+function button(label, x, y, w, id, arg, lit, h) {
+    h = h || 20;
+    rect(x, y, w, h, lit ? C.accent : C.key, 1);
+    frameRect(x, y, w, h, lit ? C.white : C.label, 1);
+    txt(label, x + w / 2, y + h / 2 + 3.5, h < 18 ? 8 : 9, C.white, lit, 1);
+    hit(id, x, y, w, h, arg);
+}
+
+function lightTitle(s, x, y, size) {
+    g.select_font_face(PAD_FONT.light);
+    g.set_font_size(size);
+    color(C.white);
+    g.move_to(x, y);
+    g.show_text(String(s));
+}
+
+/** Click (or wheel; shift-click = back) steps through values; labels[i] shows values[i]. send = {path} or {pad, what, q, n}. */
+function cycle(x, y, w, h, labels, values, current, send) {
+    var i = Math.max(0, values.indexOf(current));
+    rect(x, y, w, h, C.cell, 1);
+    frameRect(x, y, w, h, C.accent, 1);
+    txt(fit(labels[i], 8, w - 4), x + w / 2, y + h / 2 + 3, 8, C.white, false, 1);
+    hit("cycle", x, y, w, h, { values: values, index: i, send: send });
+}
+
+/** A pad number box without a label (drag / wheel), sending "@pad.set". */
+function padNum(x, y, w, h, value, what, q, n, lo, hi, fmt) {
+    rect(x, y, w, h, C.cell, 1);
+    frameRect(x, y, w, h, C.accent, 1);
+    txt(fmt ? fmt(value) : value, x + w / 2, y + h / 2 + 3, 8, value < 0 ? C.dim : C.white, false, 1);
+    hit("num", x, y, w, h, { path: "@pad.set", pad: { what: what, q: q, n: n }, value: value, lo: lo, hi: hi, step: 1 });
+}
+
+/** Sends a number box's new value: preset paths take it as is, pad controls wrap it. */
+function emit(arg, v) {
+    if (arg.pad) send(arg.path, { what: arg.pad.what, q: arg.pad.q, n: arg.pad.n, value: v });
+    else send(arg.path, v);
 }
 
 function chName(ch) { return ch === 0 ? "OFF" : String(ch); }
@@ -142,14 +177,16 @@ function paint() {
     hits = [];
     rect(0, 0, EW, EH, C.bg);
     var p = view.preset, qd = p.quadrants[p.selected], inst = p.instruments[qd.instrument];
-    txt(p.target === "dthing" ? "AVO BOP · D-THING" : "AVO BOP", 10, 18, 12, C.white, true, 0);
+    setAccent(curPage === "boppad" && view.pad ? view.pad.quad : p.selected);
+    lightTitle(p.target === "dthing" ? "AVO BOP · D-THING" : "AVO BOP", 10, 19, 16);
     txt("PAD " + qd.id + " › " + inst.id + (inst.machine ? " · " + inst.machine : "") + "  —  " + p.name, EW - 10, 18, 9, C.label, true, 2);
     var tw = (EW - 20) / PAGES.length;
     for (var i = 0; i < PAGES.length; i++) button(PAGE_LABELS[i], 10 + i * tw, 26, tw - 4, "page", PAGES[i], curPage === PAGES[i]);
-    if (curPage !== "slot" && curPage !== "preset") txt("search / name field (MOD and PRESET pages)", TEXT_X + TEXT_W + 10, TEXT_Y + 14, 8, C.faint, false, 0);
+    if (curPage !== "slot" && curPage !== "preset" && curPage !== "boppad") txt("search / name field (MOD, BOPPAD and PRESET pages)", TEXT_X + TEXT_W + 10, TEXT_Y + 14, 8, C.faint, false, 0);
     if (curPage === "slot") drawSlot(p, qd);
     else if (curPage === "setup") drawSetup(p, qd);
     else if (curPage === "input") drawInput(p);
+    else if (curPage === "boppad") drawBoppad();
     else if (curPage === "preset") drawPreset(p);
     else drawMonitor();
 }
@@ -163,7 +200,7 @@ function drawSlot(p, qd) {
     rect(TEXT_X, TEXT_Y, TEXT_W, TEXT_H, C.recess, 2);   // the [textedit] sits on top of this
     var y = PAGE_Y;
     toggle("ENABLED", 10, y, slot.enabled, base + "enabled");
-    txt(fit(slotSummary(p, p.selected, s), 10, 210), 100, y + 11, 10, slot.enabled ? C.green : C.dim, true, 0);
+    txt(fit(slotSummary(p, p.selected, s), 10, 210), 100, y + 11, 10, slot.enabled ? C.accent : C.dim, true, 0);
     for (var q = 0; q < 4; q++) button(QUADRANTS[q], 330 + q * 26, y - 3, 24, "set", { path: "selected", value: q }, q === p.selected);
     y += 24;
     txt("SOURCE", 10, y, 7, C.dim, true, 0);
@@ -212,7 +249,7 @@ function drawDestinations(p, slot, base, y) {
     for (var c = 0; c < cats.length; c++) {
         var w = 8 + cats[c].length * 5.2;
         if (cx + w > EW - 10) { cx = 80; cy += 12; }   // wrap onto a second row
-        txt(cats[c], cx + w / 2, cy, 7, cats[c] === category ? C.green : C.dim, true, 1);
+        txt(cats[c], cx + w / 2, cy, 7, cats[c] === category ? C.accent : C.dim, true, 1);
         hit("cat", cx, cy - 9, w, 12, cats[c]);
         cx += w + 2;
     }
@@ -224,8 +261,8 @@ function drawDestinations(p, slot, base, y) {
     hit("list", 10, ly, EW - 20, LIST_ROWS * 17 + 4, list.length);   // under the rows: the wheel scrolls, clicks pick rows
     for (var r = 0; r < LIST_ROWS && scroll + r < list.length; r++) {
         var d = list[scroll + r], ry = ly + 2 + r * 17, sel = d.id === slot.dest, prm = PARAMS[d.id];
-        if (sel) rect(12, ry, EW - 24, 16, C.greenDim, 2);
-        txt(fit(d.label, 10, 220), 18, ry + 12, 10, sel ? C.green : C.white, false, 0);
+        if (sel) rect(12, ry, EW - 24, 16, C.accentDim, 2);
+        txt(fit(d.label, 10, 220), 18, ry + 12, 10, sel ? C.accent : C.white, false, 0);
         txt(d.category, 270, ry + 12, 8, C.dim, false, 0);
         txt(encodingLabel(prm), EW - 16, ry + 12, 8, C.dim, false, 2);
         hit("dest", 12, ry, EW - 24, 16, { path: base + "dest", value: d.id });
@@ -252,7 +289,7 @@ function drawSetupDthing(p) {
         "On the unit:  MIDI Mode menu item selected = the step notes play steps (any Clock switch).",
         "Clock switch on MIDI = Length / Pattern / Clock Mult (CC16-18) act; otherwise ignored.", "",
         "This edits the live remapping inside Max only. The BopPad's own preset (what each",
-        "quadrant sends) is set in the BopPad Editor; AVO BOP never writes the pad."];
+        "quadrant sends) is on the BOPPAD page (needs AVO BOP Link) or in the BopPad Editor."];
     for (var l = 0; l < lines.length; l++) txt(lines[l], 10, y + 22 + l * 13, 8, C.label, false, 0);
     y += 22 + lines.length * 13 + 10;
     heading("STEP NOTES  (fixed by the unit: any octave)", y);
@@ -326,10 +363,139 @@ function drawInput(p) {
     toggle("Unassigned poly aftertouch = Pressure", 10, y + 20, inp.acceptPolyPressure, "global.input.acceptPolyPressure");
     y += 50;
     heading("NOTES", y);
-    var notes = ["The BopPad sends what its own preset says (BopPad Editor). docs/BOPPAD_SETUP.md lists",
-        "the modlines that match this profile. AVO BOP never writes the BopPad.",
+    var notes = ["The BopPad sends what its own preset says. With AVO BOP Link running, BOPPAD > FOLLOW PAD",
+        "fills this page from the pad, and MATCH PAD TO AVO writes this profile into the pad.",
         "Program / bank changes, clock and transport from the BopPad are dropped."];
     for (var n = 0; n < notes.length; n++) txt(notes[n], 10, y + 18 + n * 12, 8, C.label, false, 0);
+}
+
+// ---------------------------------------------------------------- BOPPAD page
+// The BopPad Editor's window in the same order: presets / destination, the four note columns, the quadrant voice
+// settings, the modline table, device settings. Every control edits the pad's edit buffer (live over AVO BOP Link).
+
+var PAD_TYPE_IDS = ["off", "cc", "chanpressure", "polypressure", "pitchbend"];
+var PAD_TYPE_LABELS = ["Off", "CC", "Ch Pressure", "Poly AT", "Pitch Bend"];
+var PAD_GROUP_IDLE = [0.92, 0.92, 0.925, 1];   // the editor's idle note group
+var MOD_COLS = [["", 14], ["MESSAGE", 58], ["CC", 28], ["SOURCE", 64], ["INV", 24], ["GAIN", 36], ["OFFSET", 32],
+    ["CURVE", 54], ["MIN", 30], ["MAX", 30]];
+
+function offFmt(v) { return v < 0 ? "off" : String(v); }
+function gainFmt(v) { return (v / 100).toFixed(2); }
+function padNoteFmt(v) { return v < 0 ? "off" : noteName(v) + " · " + v; }
+function padAct(cmd, value) { return { cmd: cmd, value: value }; }
+function padSet(what, q, n, value) { return padAct("set", { what: what, q: q, n: n, value: value }); }
+
+function drawBoppad() {
+    var pv = view.pad;
+    if (!pv) { txt("Waiting for the device…", 10, PAGE_Y + 14, 9, C.dim, false, 0); return; }
+    button("NAME", TEXT_X + TEXT_W + 6, TEXT_Y, 46, "padname", 0, false);
+    txt(fit(padName(pv.fields) || "(no name)", 9, 150), TEXT_X + TEXT_W + 58, TEXT_Y + 14, 9, C.label, false, 0);
+    txt(pv.link ? "LINK · " + (pv.port || "BopPad") : "NO LINK", EW - 10, TEXT_Y + 14, 8, pv.link ? C.label : C.amber, true, 2);
+    drawPadPresets(pv);
+    drawPadQuadrants(pv);
+    drawPadVoice(pv);
+    drawPadModlines(pv);
+    drawPadDevice(pv);
+}
+
+function drawPadPresets(pv) {
+    var y = PAGE_Y, x0 = 78, w = (EW - 26 - x0) / 4;
+    rect(10, y, EW - 20, 44, C.panel, 1);
+    txt("LOAD", 16, y + 15, 8, C.white, true, 0);
+    txt("DESTINATION", 16, y + 35, 7, C.white, true, 0);
+    for (var i = 0; i < 4; i++) {
+        var name = pv.slots[i];
+        button(fit((i + 1) + "  " + (name === null ? "—" : name), 8, w - 8), x0 + i * w, y + 4, w - 3, "pad", padAct("load", i + 1), false, 16);
+        button(String(i + 1), x0 + i * 25, y + 24, 22, "pad", padAct("dest", i + 1), pv.dest === i + 1, 16);
+    }
+    button("SEND TO BOPPAD", x0 + 104, y + 24, 112, "pad", padAct("store", 0), false, 16);
+    button(pv.reading ? "READING…" : "READ", x0 + 222, y + 24, 60, "pad", padAct("read", 0), pv.reading, 16);
+    if (pv.edited) txt("edited", EW - 16, y + 36, 8, C.amber, true, 2);
+}
+
+function drawPadQuadrants(pv) {
+    var f = pv.fields, y = PAGE_Y + 54, unison = f[PAD_UNISON];
+    lightTitle("Quadrants", 10, y + 10, 13);
+    txt(pv.fromPad ? "the pad's edit buffer" : "not read from the pad yet", 278, y + 9, 8, C.dim, false, 0);
+    for (var q = 0; q < 4; q++) {
+        var x = 10 + q * 66, sel = q === pv.quad, top = y + 26;
+        txt(QUADRANTS[q], x + 30, y + 23, 11, sel ? C.white : C.label, false, 1);
+        rect(x, top, 60, 92, sel ? PAD_QUAD_COLORS[q] : PAD_GROUP_IDLE, 2);
+        hit("pad", x, y + 12, 60, 106, padAct("quad", q));
+        for (var n = 0; n < PAD_NOTES; n++) padNum(x + 4, top + 4 + n * 14.5, 52, 12, f[padNoteField(q, n)], "note", q, n, -1, 127, padNoteFmt);
+        if (unison >= 0 && unison !== q) {
+            rect(x, top, 60, 92, [C.bg[0], C.bg[1], C.bg[2], 0.85], 2);
+            txt("UNISON", x + 30, top + 48, 8, C.label, true, 1);
+            hit("pad", x, top, 60, 92, padAct("quad", q));
+        }
+    }
+}
+
+function setting(label, x, y) { txt(label, x, y + 7, 7, C.label, false, 0); }
+
+function drawPadVoice(pv) {
+    var f = pv.fields, q = pv.quad, x = 278, y = PAGE_Y + 70, w = 70, c2 = x + w + 8;
+    setting("MIDI Channel", x, y);
+    padNum(x, y + 9, w, 13, f[padQuadField(q, "channel")] + 1, "channel", q, 0, 1, 16);
+    setting("Bank Select", c2, y);
+    padNum(c2, y + 9, w, 13, f[padQuadField(q, "bank")], "bank", q, 0, -1, 127, offFmt);
+    setting("Program Change", x, y + 25);
+    padNum(x, y + 34, w, 13, f[padQuadField(q, "program")], "program", q, 0, -1, 127, offFmt);
+    setting("Strike Density", c2, y + 25);
+    var ids = [], labels = [];
+    for (var i = 0; i < PAD_DENSITY.length; i++) { ids.push(PAD_DENSITY[i].id); labels.push(PAD_DENSITY[i].label); }
+    cycle(c2, y + 34, w, 13, labels, ids, f[padQuadField(q, "density")], { pad: true, what: "density", q: q, n: 0 });
+    setting("Sensitivity", x, y + 50);
+    padNum(x, y + 59, w, 13, padSensitivity(f, q), "sensitivity", q, 0, 1, 10);
+    setting("Gain", c2, y + 50);
+    padNum(c2, y + 59, w, 13, f[padQuadField(q, "gain")], "gain", q, 0, 25, 175, gainFmt);
+    setting("Full Volume Change", x, y + 75);
+    var fv = f[padQuadField(q, "fullVolume")] !== -1, vo = f[padQuadField(q, "velocityOverride")] !== -1;
+    button(fv ? "ENABLED" : "DISABLED", x, y + 84, w, "pad", padSet("fullVolume", q, 0, !fv), fv, 13);
+    setting("Velocity Override", c2, y + 75);
+    button(vo ? "ENABLED" : "DISABLED", c2, y + 84, w, "pad", padSet("velocityOverride", q, 0, !vo), vo, 13);
+    rect(EW - 12, y, 2, 98, C.accent);
+}
+
+function drawPadModlines(pv) {
+    var f = pv.fields, q = pv.quad, y = PAGE_Y + 182, x = 10, cols = [];
+    for (var c = 0; c < MOD_COLS.length; c++) {
+        cols.push(x);
+        txt(MOD_COLS[c][0], x + MOD_COLS[c][1] / 2, y + 6, 7, C.label, false, 1);
+        x += MOD_COLS[c][1] + 3;
+    }
+    for (var m = 0; m < PAD_MODLINES; m++) {
+        var ry = y + 10 + m * 15, mt = padModType(f, q, m), src = padModSource(f, q, m);
+        txt(m + 1, cols[0] + 7, ry + 10, 8, C.dim, true, 1);
+        if (m === 0) { rect(cols[1], ry, MOD_COLS[1][1], 13, C.recess, 1); txt("Note", cols[1] + MOD_COLS[1][1] / 2, ry + 9.5, 8, C.white, false, 1); }
+        else cycle(cols[1], ry, MOD_COLS[1][1], 13, PAD_TYPE_LABELS, PAD_TYPE_IDS, mt.type, { pad: true, what: "modType", q: q, n: m });
+        if (mt.type === "cc") padNum(cols[2], ry, MOD_COLS[2][1], 13, mt.cc, "modCc", q, m, 0, 127);
+        var srcLabels = [];
+        for (var s = 0; s < SOURCES.length; s++) srcLabels.push(SOURCE_LABELS[SOURCES[s]]);
+        cycle(cols[3], ry, MOD_COLS[3][1], 13, srcLabels, SOURCES, src.source, { pad: true, what: "modSource", q: q, n: m });
+        if (src.source !== "off") button("INV", cols[4], ry, MOD_COLS[4][1], "pad", padSet("modInvert", q, m, !src.invert), src.invert, 13);
+        padNum(cols[5], ry, MOD_COLS[5][1], 13, padModGain(f, q, m), "modGain", q, m, 10, 175, gainFmt);
+        padNum(cols[6], ry, MOD_COLS[6][1], 13, f[padModField(q, m, "offset")], "modOffset", q, m, 0, 127);
+        var curves = [];
+        for (var k = 0; k < PAD_CURVES.length; k++) curves.push(k);
+        cycle(cols[7], ry, MOD_COLS[7][1], 13, PAD_CURVES, curves, f[padModField(q, m, "curve")], { pad: true, what: "modCurve", q: q, n: m });
+        padNum(cols[8], ry, MOD_COLS[8][1], 13, f[padModField(q, m, "min")], "modMin", q, m, 0, 127);
+        padNum(cols[9], ry, MOD_COLS[9][1], 13, f[padModField(q, m, "max")], "modMax", q, m, 0, 127);
+    }
+    rect(EW - 12, y + 10, 2, 88, C.accent);
+}
+
+function drawPadDevice(pv) {
+    var y = PAGE_Y + 288, unison = pv.fields[PAD_UNISON];
+    for (var x = 10; x < EW - 10; x += 8) rect(x, y, 4, 1, C.label);
+    lightTitle("Device Settings", 10, y + 16, 13);
+    button(unison >= 0 ? "UNISON · " + QUADRANTS[unison] : "UNISON OFF", 10, y + 22, 96, "pad",
+        padSet("unison", pv.quad, 0, unison >= 0 ? -1 : pv.quad), unison >= 0, 18);
+    button("ALL QUADRANTS", 112, y + 22, 96, "pad", padAct("all", !pv.all), pv.all, 18);
+    button("FOLLOW PAD", 214, y + 22, 100, "pad", padAct("follow", !pv.follow), pv.follow, 18);
+    button("MATCH PAD TO AVO", 320, y + 22, 110, "pad", padAct("match", 0), false, 18);
+    txt("FOLLOW PAD: AVO BOP's input page reads what the pad sends. MATCH: the pad sends what AVO BOP expects.",
+        10, y + 52, 7, C.dim, false, 0);
 }
 
 // ---------------------------------------------------------------- PRESET page
@@ -365,7 +531,7 @@ function drawMonitor() {
     rect(10, y + 8, EW - 20, 12 * 14 + 8, C.recess, 2);
     for (var i = 0; i < view.monitor.length; i++) {
         var line = view.monitor[i];
-        txt(line, 18, y + 24 + i * 14, 9, line.indexOf("OUT") === 0 ? C.green : C.label, false, 0);
+        txt(line, 18, y + 24 + i * 14, 9, line.indexOf("OUT") === 0 ? C.accent : C.label, false, 0);
     }
     y += 12 * 14 + 30;
     txt("MIDI To: " + (view.midiTo || "?") + (view.midiToCh ? " · " + view.midiToCh : ""), 10, y, 9, C.label, true, 0);
@@ -392,10 +558,19 @@ function onclick(x, y, button, cmd, shift) {
     else if (h.id === "set" || h.id === "dest") send(h.arg.path, h.arg.value);
     else if (h.id === "cat") { category = h.arg; scroll = 0; }
     else if (h.id === "num") drag = { y: y, start: h.arg.value, arg: h.arg, fine: shift };
+    else if (h.id === "cycle") cycleTo(h.arg, shift ? -1 : 1);
+    else if (h.id === "pad") send("@pad." + h.arg.cmd, h.arg.value);
+    else if (h.id === "padname") send("@pad.set", { what: "name", q: 0, n: 0, value: query });
     else if (h.id === "do") send(h.arg, 0);
     else if (h.id === "rename") { if (query) send("name", query); }
     else if (h.id === "refresh") outlet(0, "editorready");
     mgraphics.redraw();
+}
+
+function cycleTo(arg, dir) {
+    var n = arg.values.length, v = arg.values[(arg.index + dir + n) % n], s = arg.send;
+    if (s.pad) send("@pad.set", { what: s.what, q: s.q, n: s.n, value: v });
+    else send(s.path, v);
 }
 
 function numberValue(arg, value) {
@@ -407,7 +582,7 @@ function ondrag(x, y, button, cmd, shift) {
     if (!drag || !button) { drag = null; return; }
     var steps = Math.round((drag.y - y) / DRAG_PX), a = drag.arg;
     var v = numberValue(a, drag.start + steps * a.step * (drag.fine ? 0.2 : 1));
-    if (v !== a.value) { a.value = v; send(a.path, Number(v.toFixed(4))); }
+    if (v !== a.value) { a.value = v; emit(a, Number(v.toFixed(4))); }
 }
 
 function onwheel(x, y, wheelX, wheelY, cmd, shift) {
@@ -415,5 +590,6 @@ function onwheel(x, y, wheelX, wheelY, cmd, shift) {
     if (!h || wheelY === 0) return;
     var dir = wheelY > 0 ? 1 : -1;
     if (h.id === "list" || h.id === "dest") { scroll = Math.max(0, scroll - dir); mgraphics.redraw(); }
-    else if (h.id === "num") send(h.arg.path, Number(numberValue(h.arg, h.arg.value + dir * h.arg.step * (shift ? 0.2 : 1)).toFixed(4)));
+    else if (h.id === "num") emit(h.arg, Number(numberValue(h.arg, h.arg.value + dir * h.arg.step * (shift ? 0.2 : 1)).toFixed(4)));
+    else if (h.id === "cycle") cycleTo(h.arg, dir);
 }

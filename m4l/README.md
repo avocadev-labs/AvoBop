@@ -5,6 +5,7 @@
 | Source | Generated | Role |
 |---|---|---|
 | `js/core.js` | prefix of the two scripts below, with `rytm_params.json` as `RYTM_DB` | the mapping engine (pure, ES5) |
+| `js/boppad.js` | appended to core.js in the panel and editor scripts | BopPad preset format + SysEx, the BopPad Editor's palette |
 | `js/panel.js` | `device/avobop_panel.js` | device face (jsui) + state owner: MIDI in → core → out, Live params, files |
 | `js/editor.js` | `device/avobop_editor.js` | floating editor window (jsui), a view that sends `edit <path> <json>` |
 | `js/route.js` | `device/avobop_route.js` | read-only MIDI From / MIDI To observer (LiveAPI) |

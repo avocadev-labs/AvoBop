@@ -1,6 +1,8 @@
 # BopPad preset for AVO BOP's default input profile
 
-Make this in the **BopPad Editor** (it writes the pad; AVO BOP never does). Store it on a slot you don't need.
+Quickest: with AVO BOP Link running, editor › BOPPAD › **MATCH PAD TO AVO** writes exactly this into the pad's edit
+buffer; **SEND TO BOPPAD** stores it (`docs/LINK.md`). By hand: make it in the BopPad Editor or on the BOPPAD page and
+store it on a slot you don't need.
 
 Give **each quadrant its own MIDI channel** — A–D = 1–4, the editor's template and AVO BOP's default. AVO BOP tells the
 quadrants apart by channel (editor › INPUT if you use others; a note filter there separates quadrants sharing one).

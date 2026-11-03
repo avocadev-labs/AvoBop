@@ -6,6 +6,7 @@ const path = require("path");
 const { execFileSync } = require("child_process");
 const { load } = require("./max_stubs");
 const core = require("../m4l/js/core.js");
+const pad = require("../m4l/js/boppad.js");
 
 const ROOT = path.dirname(__dirname);
 const DEV = path.join(ROOT, "m4l", "device");
@@ -65,8 +66,20 @@ write("panel-split-warning", panel(dev => {
     bytes(dev, [0x90, 36, 100]);
 }), 760, 169);
 
-function editor(pageName) {
-    const p = panel(() => {});
+/** AVO BOP Link up and the pad's edit buffer = AVO BOP's defaults, named like the BopPad Editor screenshot. */
+function linked(dev) {
+    dev.send("link", "/status", 1, "BopPad");
+    let f = pad.padFromInput(pad.padTemplate(0), core.defaultPreset());
+    f = pad.padApply(f, pad.padChanges(f, "name", 0, 0, "Hello Rytm"));
+    const raw = [1, 0xC0].concat(f.map(v => v & 0xFF), [0]);
+    dev.send.apply(null, ["link", "/sysex", 0xF0].concat(pad.padPack(raw), [0xF7]));
+    dev.send("edit", "@pad.quad", "1");
+}
+
+write("panel-linked", panel(linked), 760, 169);
+
+function editor(pageName, setup) {
+    const p = panel(setup || (() => {}));
     const ed = load(path.join(DEV, "avobop_editor.js"), { width: 440, height: 430 });
     p.ctx.sendEditor();
     ed.send("editor", p.out.filter(o => o[1] === "editor").pop()[2]);
@@ -75,6 +88,8 @@ function editor(pageName) {
 }
 
 ["slot", "setup", "input", "preset", "monitor"].forEach(name => write("editor-" + name, editor(name), 440, 430));
+write("editor-boppad", editor("boppad", linked), 440, 430);
+write("editor-boppad-offline", editor("boppad"), 440, 430);
 
 // the same editor in the D-Thing device's BOP mode: quadrant A's Pressure on Clock Mult
 ["slot", "setup", "input"].forEach(name => {

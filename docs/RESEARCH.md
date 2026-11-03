@@ -19,12 +19,14 @@ Status labels: **DOC** = written in the official document, **CODE** = read in th
 | Factory presets are downloaded at runtime (not in the bundle), so factory notes/CCs are unknown here. | CODE |
 | SysEx header `F0 00 01 5F 7A 75 00`; 7-in-8 packing (7 bytes + MSB byte). | CODE |
 | Read presets `… 01 33 05 F7`; write preset `… 01 22 20 …` (531 bytes); live single-parameter edit `… 01 22 21 …`. | CODE |
+| Replies have no maker header: a preset dump is F0 + 65 packed groups + F7 = 522 bytes, told apart by length. Five dumps answer a read: edit buffer, then slots 1–4. No separate store command: preset_num 1–4 in `22 20` stores. | CODE |
 | Preset 0 = temporary edit buffer, presets 1–4 = stored slots (probably flash). | CODE / INFERRED |
 | Identity: universal `F0 7E 7F 06 01 F7`; firmware version in reply bytes 15–17. Port name contains "BopPad". | CODE |
 
 **Consequence:** what the BopPad sends depends entirely on its loaded preset. AVO BOP therefore has an
 *input profile* (which CC / pressure message carries which source) instead of hard-coding one. The default
-profile and the matching BopPad preset are in `docs/BOPPAD_SETUP.md`. AVO BOP never writes the BopPad.
+profile and the matching BopPad preset are in `docs/BOPPAD_SETUP.md`. Since D11 AVO BOP can also read and write the
+pad's presets (full format: `docs/BOPPAD_PROTOCOL.md`; transport: `docs/LINK.md`).
 
 ## 2. Elektron Analog Rytm MKII (source: User Manual OS 1.72, appendix C/D; user's unit OS 1.73)
 
@@ -55,6 +57,9 @@ tables. The machine slot orders come from the Rytm.app's measured table (`RytmSa
 | A Live MIDI track sends on **one** port and **one** channel (MIDI To); M4L `midiout` cannot choose another channel or port. | Forum consensus + live.routing docs (one port per device) |
 | Track input is recorded *before* the device chain; another track can record a track's output with MIDI From = that track / Post FX. | Live manual |
 | Hidden `live.*` objects with `parameter_enable` appear in automation lanes and are saved with the set. | Used by D-Thing / Rytm Switcher |
+
+| Live filters SysEx on its MIDI ports; forum reports of SysEx through M4L `midiout` are mixed and unstable. | Forum consensus (not official) |
+| CoreMIDI delivers `MIDIEventPacket`s longer than the struct's 64-word tuple (86 words for a 531-byte SysEx to a destination). | MEASURED 2026-11-03 |
 
 **Consequence:** two output modes (see `docs/DECISIONS.md` D2): DIRECT (one track on the AUTO channel; CCs reach
 the Rytm's active track) and SPLIT (AVO BOP Out helpers, one track per Rytm channel; every CC lands on its track).

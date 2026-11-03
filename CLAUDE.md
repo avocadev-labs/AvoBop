@@ -1,6 +1,7 @@
 # AVO BOP — project notes
 
 BopPad → Analog Rytm MKII controller. Phase 1–4 = Max for Live (`m4l/`); phase 5 = SwiftUI menu bar app (not started).
+AVO BOP Link (`link/`, Swift CLI) relays the BopPad's SysEx so the device can read/write its presets (`docs/LINK.md`).
 
 ## Commands
 
@@ -12,11 +13,16 @@ BopPad → Analog Rytm MKII controller. Phase 1–4 = Max for Live (`m4l/`); pha
 | Refresh the shared default preset | `node tools/export_default.js` |
 | Install into Live's User Library | `sh scripts/install.sh` |
 | Render panel previews | `node tests/render_preview.js` → `build/preview-*.png` |
+| Build AVO BOP Link + simulated BopPad | `sh link/build.sh` |
+| Link end-to-end test (no hardware) | `node link/tests/e2e.js` (after `link/build.sh`) |
+| Install AVO BOP Link (LaunchAgent) | `sh scripts/install_link.sh` (`--remove` uninstalls) |
 
 ## Rules
 
 - Generated files (`m4l/device/*`, `shared/params/rytm_params.json`, `shared/presets/Default.avobop.json`) are committed;
   edit the sources (`m4l/js/*`, `m4l/build_device.py`, `tools/*`) and rerun `scripts/test.sh`.
+- `m4l/js/boppad.js` = the BopPad Editor's preset format and SysEx (ES5, no Max calls); never change a byte without
+  `docs/BOPPAD_PROTOCOL.md` and `tests/test_boppad.js` agreeing.
 - `m4l/js/*.js` is ES5 (Max's classic js engine). `core.js` has no Max calls; it is the behaviour reference for the
   Swift port together with `docs/MAPPING.md` and `shared/fixtures/mapping.json`.
 - Never add a Rytm parameter without a source (manual appendix C or a measurement): `docs/RESEARCH.md`.

@@ -261,4 +261,77 @@ function panel(files) {
         "Elektron Analog Rytm MKII", "route.js reads display_name");
 })();
 
+// ---------------------------------------------------------------- BopPad link (AVO BOP Link over udpsend/udpreceive)
+(function () {
+    const pad = require("../m4l/js/boppad.js");
+    const dev = panel();
+    const sysex = () => {                       // fragments back into whole messages
+        const whole = [];
+        let cur = [];
+        dev.take("link").forEach(o => { cur = cur.concat(o.slice(1)); if (cur[cur.length - 1] === 0xF7) { whole.push(cur); cur = []; } });
+        return whole;
+    };
+    const dump = fields => [0xF0].concat(pad.padPack([1, 0xC0].concat(fields.map(v => v & 0xFF), [0])), [0xF7]);
+    check.eq(sysex(), [], "nothing is sent to the pad without the link");
+    dev.send("link", "/status", 1, "BopPad");
+    check.eq(sysex(), [pad.padRequestPresets()], "the link appearing reads the pad's presets");
+    check.eq(dev.out.filter(o => o[1] === "link").every(o => o.length <= 123), true, "fragments stay at 120 bytes");
+    check.eq(dev.ctx.linkUp(), true, "link is up after a status");
+
+    // the pad's edit buffer: quadrant B on channel 7, pressure as channel pressure, radius on CC 74
+    let f = pad.padTemplate(0);
+    f = pad.padApply(f, pad.padChanges(f, "channel", 1, 0, 7));
+    f = pad.padApply(f, [[pad.padModField(0, 1, "type"), pad.PAD_TYPE.chanpressure], [pad.padModField(0, 1, "source"), 2],
+        [pad.padModField(0, 2, "type"), 74], [pad.padModField(0, 2, "source"), 6]]);
+    dev.send.apply(null, ["link", "/sysex"].concat(dump(f)));
+    const input = dev.ctx.preset.global.input;
+    check.eq([input.pressure, input.radius, input.initialRadius], [{ type: "chanpressure" }, { type: "cc", cc: 74 },
+        { type: "none" }], "FOLLOW PAD: the input profile reads the pad's modlines");
+    check.eq(dev.ctx.preset.quadrants[1].channel, 7, "FOLLOW PAD: quadrant B listens on the pad's channel");
+    dev.take("midi");
+    dev.bytes(0x96, 40, 90);
+    check.eq(dev.take("midi").length > 0, true, "a hit on channel 7 now plays quadrant B");
+    for (let s = 1; s <= 4; s++) {                // the link fragments replies too
+        const d = dump(pad.padTemplate(s));
+        for (let i = 0; i < d.length; i += 120) dev.send.apply(null, ["link", "/sysex"].concat(d.slice(i, i + 120)));
+    }
+    check.eq(dev.ctx.pad.slots.map(x => x[0]), [1, 2, 3, 4], "the next four dumps are slots 1-4");
+    check.eq(dev.ctx.pad.expect, 0, "the read is complete");
+
+    // editor controls: a live edit, storing, matching
+    dev.send("edit", "@pad.set", JSON.stringify({ what: "note", q: 2, n: 0, value: 38 }));
+    check.eq(sysex(), [pad.padEditMessage(pad.padNoteField(2, 0), 38)], "a pad edit goes out live (0x21)");
+    dev.send("edit", "@pad.dest", "3");
+    dev.send("edit", "@pad.store", "0");
+    const stored = sysex();
+    check.eq(stored.length === 1 && stored[0].length === 531 && pad.padUnpack(stored[0].slice(10, 530))[3], 3,
+        "SEND TO BOPPAD stores the edit buffer in the destination slot");
+    dev.send("edit", "@pad.load", "2");
+    check.eq(pad.padUnpack(sysex()[0].slice(10, 530))[3], 0, "loading a slot puts it in the edit buffer (preset_num 0)");
+    dev.send("edit", "@pad.follow", "false");
+    dev.send("edit", "global.input.pressure", JSON.stringify({ type: "cc", cc: 20 }));
+    dev.send("edit", "@pad.match", "0");
+    const after = pad.padToInput(dev.ctx.pad.fields).input.pressure;
+    check.eq(after, { type: "cc", cc: 20 }, "MATCH PAD TO AVO writes the input profile into the pad");
+    check.eq(sysex().length > 0, true, "matching sends the changed fields live");
+
+    // the link going quiet
+    dev.ctx.pad.statusAt -= 10000;
+    check.eq(dev.ctx.linkUp(), false, "no status for a while = no link");
+    dev.send("edit", "@pad.read", "0");
+    check.eq(sysex(), [], "reading without a link sends nothing");
+
+    // the editor draws the page from the panel's state
+    const ed = load(path.join(DEV, "avobop_editor.js"), { width: 440, height: 430 });
+    dev.ctx.sendEditor();
+    ed.send("editor", dev.out.filter(o => o[1] === "editor").pop()[2]);
+    ed.send("page", "boppad");
+    const g = ed.paint();
+    ["Quadrants", "Device Settings", "SEND TO BOPPAD", "MIDI Channel", "Strike Density", "Note", "CC", "Pressure", "D4 · 50"]
+        .forEach(t => check.eq(g.texts.indexOf(t) >= 0, true, "BOPPAD page shows " + t));
+    const noteHit = ed.ctx.hits.filter(h => h.id === "num" && h.arg.pad && h.arg.pad.what === "note")[0];
+    ed.ctx.onwheel(noteHit.x + 2, noteHit.y + 2, 0, 1, 0, 0);
+    check.eq(JSON.parse(ed.out.pop()[3]), { what: "note", q: 0, n: 0, value: 49 }, "the wheel on a note cell sends @pad.set");
+})();
+
 check.summary("devices");

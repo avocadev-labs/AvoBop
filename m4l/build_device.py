@@ -10,13 +10,15 @@ AVO BOP signal paths (docs/DECISIONS.md):
               setparam <n> <v>  -> the hidden Live parameter n, whose output comes back as "param n v"
               editor / openeditor -> the floating editor window [p editor] (via ---avobop.ed / [pcontrol])
               opendialog / savedialog -> file dialogs -> "import <path>" / "export <path>"
+              link /sysex <bytes> -> [udpsend 127.0.0.1 47480] -> AVO BOP Link -> BopPad (Live filters SysEx)
   params    Pad A-D Instrument / Trigger / Chromatic Note, Mod 1-4 On / Depth / Lo / Hi: automatable, saved with the set
   status    live.thisdevice -> avobop_route.js (read-only MIDI From / MIDI To observer) -> panel
             [metro 2000] -> [midiinfo] input port list -> "inports …" -> panel (BopPad present?)
             [r avobop.hello] <- AVO BOP Out helpers announce their channel
+            [udpreceive 47481] <- AVO BOP Link: "/status <0|1> <port>" each second, "/sysex <bytes>" from the BopPad
   load gate nothing reaches the hardware until LOAD_GATE_MS after load (Live recalls parameters first)
 AVO BOP Out: [r avobop.out] -> keep "<ch> bytes" whose ch = Channel -> load gate -> [midiout]; says hello each second.
-Pure Max objects plus [js]/[jsui]: no node.script, no helper process.
+Pure Max objects plus [js]/[jsui]: no node.script. BopPad SysEx needs the optional AVO BOP Link helper (link/).
 """
 import json
 import os
@@ -35,13 +37,14 @@ TEXT_RECT = [10, 54, 210, 20]  # the [textedit] (TEXT_X/Y/W/H in js/editor.js)
 OUT_W = 150
 LOAD_GATE_MS = 1000
 PORT_POLL_MS = 2000
+LINK_PORT, LINK_REPLY_PORT = 47480, 47481   # AVO BOP Link (link/main.swift, docs/LINK.md)
 HELLO_MS = 1000
 INSTRUMENTS = ["BD", "SD", "RS", "CP", "BT", "LT", "MT", "HT", "CH", "OH", "CY", "CB"]
 QUADRANTS = ["A", "B", "C", "D"]
 QUAD_DEFAULTS = [0, 1, 8, 9]  # BD, SD, CH, OH — DEFAULT_QUAD_INSTRUMENTS in js/core.js
 SCRIPTS = {  # generated script -> parts (core.js is prefixed with the parameter database)
-    "avobop_panel.js": ["core.js", "panel.js"],
-    "avobop_editor.js": ["core.js", "editor.js"],
+    "avobop_panel.js": ["core.js", "boppad.js", "panel.js"],
+    "avobop_editor.js": ["core.js", "boppad.js", "editor.js"],
     "avobop_route.js": ["route.js"],
     "avobop_out_panel.js": ["out_panel.js"],
     "avobop_engine.js": ["core.js"],  # the engine alone, for devices that embed it (D-Thing's BOP mode vendors it)
@@ -190,7 +193,7 @@ def build_main():
     panel = p.box("jsui", 20, 700, W, H, pres=[0, 0, W, H], filename="avobop_panel.js", numinlets=1, numoutlets=1,
                   outlettype=[""], parameter_enable=1, varname="State", border=0,
                   saved_attribute_attributes=param("State", "AVO BOP State", 3, extra={"parameter_invisible": 1}))
-    proute = p.obj("route midi split setparam editor openeditor opendialog savedialog", 20, 900, 1, 8, w=460)
+    proute = p.obj("route midi split setparam editor openeditor opendialog savedialog link", 20, 900, 1, 9, w=500)
     p.line(panel, proute)
 
     thisdev = p.obj("live.thisdevice", 20, 20, 1, 3, ["bang", "int", "int"], w=100)
@@ -251,6 +254,12 @@ def build_main():
     sd = p.obj("savedialog", 680, 920, 1, 3, ["", "", "bang"], w=80)
     p.line(proute, sd, 6)
     p.to(sd, "export", panel, 680, 950)
+
+    # BopPad SysEx through AVO BOP Link: "link /sysex <bytes>" -> OSC out; OSC in -> "link /status|/sysex …"
+    udp_out = p.obj(f"udpsend 127.0.0.1 {LINK_PORT}", 900, 920, 1, 0, w=150)
+    p.line(proute, udp_out, 7)
+    udp_in = p.obj(f"udpreceive {LINK_REPLY_PORT}", 900, 20, 1, 1, w=120)
+    p.to(udp_in, "link", panel, 900, 50)
 
     # status inputs
     r_hello = p.obj("r avobop.hello", 800, 20, 0, 1)
