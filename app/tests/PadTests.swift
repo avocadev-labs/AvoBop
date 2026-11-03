@@ -61,4 +61,40 @@ enum PadTests {
                  "diff lists the changed field")
         check.eq(PadFields.name(PadFields.template()), "", "template has no name")
     }
+
+    /// The pad as it was on 2026-11-04: A–D notes 3/1/0/4, all on channel 14, modline 1 = velocity, nothing else.
+    static func realPad(slot: Int) -> [Int] {
+        var f = PadFields.template(slot: slot)
+        for (q, n) in [3, 1, 0, 4].enumerated() {
+            f[PadFields.note(q, 0)] = n
+            f[PadFields.quad(q, .channel)] = 13
+            f[PadFields.mod(q, 0, .source)] = 0
+        }
+        return f
+    }
+
+    static func runMatch(_ check: Check, catalog: ParamCatalog) {
+        var state = PadState()
+        state.requested()
+        check.eq((0...4).map { state.receive(PadSysex.dump(realPad(slot: $0))) }, [0, 1, 2, 3, 4], "five dumps: edit buffer, slots 1-4")
+        check.eq(state.isReading, false, "reading done after five dumps")
+        guard let edit = state.editBuffer else { check.ok(false, "edit buffer read"); return }
+        check.eq(PadState.summary(edit)[0], "A  note 3  ch14  modline1 velocity", "probe line for A")
+        var identity: [UInt8] = [0xF0, 0x7E, 0x00, 0x06, 0x02] + Array(repeating: 0, count: 13) + [0xF7]
+        identity[15] = 3; identity[16] = 0; identity[17] = 3
+        state.receive(identity)
+        check.eq(state.firmware, "3.0.3", "firmware from the identity reply")
+
+        let defaults = PresetDefaults.preset(TargetInfo.of(.rytm, catalog))
+        let followed = PadMatch.follow(edit, defaults)
+        check.eq(followed.quadrants.map(\.channel), [14, 14, 14, 14], "follow: every quadrant listens on ch14")
+        check.eq(followed.quadrants.map(\.note), [3, 1, 0, 4], "follow: note filters tell the quadrants apart")
+        check.eq(PadMatch.missingSources(followed), [.pressure, .radius], "pressure/radius rows have no pad input yet")
+        let written = PadMatch.fieldsToWrite(edit, followed)
+        check.eq(PadFields.modType(written, 0, 1).cc, 20, "write: modline 2 sends pressure on CC20")
+        check.eq(written[PadFields.note(2, 0)], 0, "write keeps C on note 0")
+        let back = PadMatch.follow(written, followed)
+        check.eq(PadMatch.missingSources(back), [], "after the write every used source is read")
+        check.eq(back.quadrants.map(\.note), [3, 1, 0, 4], "after the write the notes are unchanged")
+    }
 }

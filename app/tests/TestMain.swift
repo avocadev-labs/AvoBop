@@ -10,6 +10,7 @@ enum TestMain {
             ("fixtures", { check in try FixtureTests.run(check, repo: repo, catalog: try catalog(repo)) }),
             ("validation", { check in try ValidationTests.run(check, repo: repo, catalog: try catalog(repo)) }),
             ("boppad", { check in try PadTests.run(check, repo: repo) }),
+            ("pad match", { check in PadTests.runMatch(check, catalog: try catalog(repo)) }),
             ("rows", { check in try RowTests.run(check, catalog: try catalog(repo)) }),
         ]
         var failed = false

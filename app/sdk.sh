@@ -7,4 +7,5 @@ if [ -z "$SDK" ]; then
     if [ -d "$SDK_DIR/$candidate" ]; then SDK="$SDK_DIR/$candidate"; break; fi
   done
 fi
+[ -n "$SDK" ] || SDK="$(xcrun --sdk macosx --show-sdk-path)"   # Xcode-only machines (CI)
 SWIFT_FLAGS="-swift-version 5 -sdk $SDK -target arm64-apple-macos14.0 -warnings-as-errors"
