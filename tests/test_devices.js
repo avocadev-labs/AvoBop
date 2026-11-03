@@ -1,0 +1,206 @@
+// Runs the GENERATED device scripts (m4l/device/*.js) in node with tests/max_stubs.js: the panel's MIDI path, clicks,
+// Live-parameter echo, persistence, SPLIT routing, the editor round trip and the Out helper. Prints failures + summary.
+"use strict";
+const path = require("path");
+const { load } = require("./max_stubs");
+const check = require("./check.js");
+
+const DEV = path.join(__dirname, "..", "m4l", "device");
+const HOME = "/Users/tester";
+const FILEPATH = HOME + "/Music/User Library/Presets/MIDI Effects/Max MIDI Effect/AVO BOP/AVO BOP.amxd";
+
+/** A panel whose "setparam" outputs are answered like the hidden Live objects do (value echoed as "param"). */
+function panel(files) {
+    const dev = load(path.join(DEV, "avobop_panel.js"), { width: 760, height: 169, filepath: FILEPATH, files });
+    dev.pump = function () {
+        for (let guard = 0; guard < 20; guard++) {
+            const pending = dev.out.filter(o => o[1] === "setparam" && !o.done);
+            if (!pending.length) return;
+            pending.forEach(o => { o.done = true; dev.send("param", o[2], o[3]); });
+        }
+    };
+    dev.take = function (kind) {
+        const got = dev.out.filter(o => o[1] === kind && !o.taken);
+        got.forEach(o => { o.taken = true; });
+        return got.map(o => o.slice(2));
+    };
+    dev.bytes = function () {
+        for (let i = 2; i < arguments.length + 2; i++) dev.send("byte", arguments[i - 2]);
+        dev.pump();
+    };
+    dev.click = function (id, arg, mods) {
+        dev.paint();
+        const h = dev.ctx.hits.filter(x => x.id === id && (arg === undefined || JSON.stringify(x.arg) === JSON.stringify(arg)))[0];
+        if (!h) throw new Error("no hit " + id + " " + arg);
+        const m = mods || {};
+        dev.ctx.onclick(h.x + h.w / 2, h.y + h.h / 2, m.button || 1, m.cmd || 0, m.shift || 0, 0, m.option || 0, m.ctrl || 0);
+        dev.pump();
+    };
+    dev.send("bang");
+    dev.pump();
+    return dev;
+}
+
+// ---------------------------------------------------------------- startup and the MIDI path
+(function () {
+    const dev = panel();
+    check.eq(dev.ctx.ui.ready, true, "bang makes the panel ready");
+    check.eq(dev.out.filter(o => o[1] === "setparam").length, 25, "startup pushes instrument + 12 trigger modes + 12 notes");
+    dev.take("midi");
+    dev.bytes(0x90, 36, 100);
+    check.eq(dev.take("midi"), [[176, 80, 100], [157, 0, 100]], "BopPad hit -> amp decay CC + BD trig on AUTO ch 14");
+    dev.bytes(0x80, 36, 0);
+    check.eq(dev.take("midi"), [[141, 0, 0]], "release -> note-off");
+    dev.bytes(0xF8, 0xB0, 20, 0xF8, 64, 21, 30);   // realtime bytes inside a message, then running status
+    check.eq(dev.take("midi"), [[176, 74, 64], [176, 75, 30]], "byte assembler: realtime + running status");
+    dev.send("active", 0);
+    dev.bytes(0x90, 36, 100);
+    check.eq(dev.take("midi"), [], "device off: nothing is sent");
+})();
+
+// ---------------------------------------------------------------- clicks and Live parameters
+(function () {
+    const dev = panel();
+    dev.click("inst", 1);
+    check.eq(dev.ctx.preset.selected, 1, "clicking SD selects it through the Instrument parameter");
+    dev.take("midi");
+    dev.bytes(0x90, 40, 64);
+    check.eq(dev.take("midi"), [[177, 80, 64], [157, 1, 64]], "SD plays note 1, its CC on ch 2");
+    dev.bytes(0x80, 40, 0);
+    dev.click("inst", 3, { ctrl: 1 });
+    check.eq([dev.ctx.preset.selected, dev.ctx.ui.overlay], [3, "note"], "right-click selects CP and opens the note editor");
+    dev.click("trigmode", 1);
+    check.eq(dev.ctx.preset.instruments[3].triggerMode, "chromatic", "CHROMATIC via the CP Trigger parameter");
+    dev.click("notekey", 40);
+    check.eq(dev.ctx.preset.instruments[3].chromaticNote, 40, "keyboard sets the CP Chromatic Note parameter");
+    dev.take("midi");
+    dev.bytes(0x90, 36, 99);
+    check.eq(dev.take("midi").pop(), [157, 40, 99], "CP plays chromatic note 40 on AUTO");
+    dev.bytes(0x80, 36, 0);
+    dev.click("noteclose", 0);
+    check.eq(dev.ctx.ui.overlay, null, "DONE closes the note editor");
+    dev.click("inst", 0);
+    dev.click("notestep", 1);
+    check.eq(dev.ctx.preset.instruments[0].triggerNote, 1, "normal trigger note steps with the arrows (preset field)");
+    dev.click("moddepth", 0);
+    check.eq(dev.ctx.engine.macros[0].on, false, "depth readout click toggles the Mod 1 On parameter");
+    dev.send("param", "mdep1", 50);
+    check.eq(dev.ctx.engine.macros[1].depth, 0.5, "Mod 2 Depth automation reaches the engine");
+    dev.click("modtoggle", 3);
+    check.eq(dev.take("openeditor"), [["slot"]], "switching on an empty slot opens the editor on it");
+})();
+
+// ---------------------------------------------------------------- persistence
+(function () {
+    const dev = panel();
+    dev.send("edit", "name", JSON.stringify("Live Set A"));
+    dev.send("edit", "instruments.2.mods.0.dest", "lfo.speed");   // quotes lost on the way: still accepted
+    const blob = dev.ctx.getvalueof();
+    const dev2 = panel();
+    dev2.ctx.setvalueof(blob);
+    check.eq([dev2.ctx.preset.name, dev2.ctx.preset.instruments[2].mods[0].dest], ["Live Set A", "lfo.speed"],
+        "the blob parameter restores the preset");
+    dev.ctx.autosave();
+    const saved = dev.files[HOME + "/Documents/AVO BOP/last-session.avobop.json"];
+    check.eq(JSON.parse(saved).name, "Live Set A", "autosave writes ~/Documents/AVO BOP/last-session.avobop.json");
+    const dev3 = panel({ [HOME + "/Documents/AVO BOP/last-session.avobop.json"]: saved });
+    check.eq(dev3.ctx.preset.name, "Live Set A", "a new device restores the last session");
+    dev.send("export", "Macintosh HD:/Users/tester/Desktop/set a");
+    check.eq(JSON.parse(dev.files["Macintosh HD:/Users/tester/Desktop/set a.avobop.json"]).format, "avobop.preset", "export adds .avobop.json");
+    const big = JSON.parse(saved);
+    big.name = "Imported";
+    dev2.files["/tmp/x.json"] = JSON.stringify(big);
+    dev2.send("import", "/tmp/x.json");
+    check.eq(dev2.ctx.preset.name, "Imported", "import replaces the preset");
+    dev2.files["/tmp/bad.json"] = "{\"format\":\"other\"}";
+    dev2.send("import", "/tmp/bad.json");
+    check.eq([dev2.ctx.preset.name, dev2.ctx.ui.warn], ["Imported", true], "a foreign file is refused with a warning");
+})();
+
+// ---------------------------------------------------------------- SPLIT output and the duplicate guard
+(function () {
+    const dev = panel();
+    dev.send("edit", "global.outputMode", JSON.stringify("split"));
+    dev.send("midito", "Elektron Analog Rytm MKII", "Ch. 14");
+    dev.take("midi"); dev.take("split");
+    dev.bytes(0x90, 36, 100);
+    check.eq(dev.take("midi"), [], "SPLIT + MIDI To = Rytm: the track's own output is muted (no duplicate)");
+    check.eq(dev.take("split"), [[1, 176, 80, 100], [14, 157, 0, 100]], "SPLIT sends every message to its channel's helper");
+    check.eq(dev.ctx.outStatus().warn, true, "missing helpers are reported");
+    dev.send("hello", 1); dev.send("hello", 14);
+    dev.send("midito", "No Output", "");
+    check.eq(dev.ctx.outStatus(), { warn: false, text: "SPLIT · Out ch 1,14" }, "helpers seen, no warning");
+    dev.bytes(0x80, 36, 0);
+    check.eq(dev.take("midi"), [[141, 0, 0]], "MIDI To not the Rytm: output kept for recording");
+    dev.send("edit", "global.outputMode", JSON.stringify("direct"));
+    dev.send("midito", "Elektron Analog Rytm MKII", "Ch. 3");
+    check.eq(dev.ctx.outStatus().warn, true, "DIRECT on a channel other than AUTO warns");
+})();
+
+// ---------------------------------------------------------------- connection status
+(function () {
+    const dev = panel();
+    check.eq(dev.ctx.bopStatus().ok, null, "no port list yet = unknown");
+    ["clear", ["append", "Fireface UCX II"], "done"].forEach(a => dev.send.apply(null, ["inports"].concat(a)));
+    check.eq(dev.ctx.bopStatus().ok, false, "port list without a BopPad");
+    ["clear", ["append", "BopPad"], "done"].forEach(a => dev.send.apply(null, ["inports"].concat(a)));
+    dev.send("midifrom", "BopPad");
+    check.eq(dev.ctx.bopStatus().ok, true, "BopPad port + MIDI From");
+})();
+
+// ---------------------------------------------------------------- editor window round trip
+(function () {
+    const dev = panel();
+    const ed = load(path.join(DEV, "avobop_editor.js"), { width: 440, height: 430 });
+    const json = dev.take("editor").pop()[0];
+    ed.send("editor", json);
+    ed.paint();
+    const hitOf = (id, test) => ed.ctx.hits.filter(h => h.id === id && test(h.arg))[0];
+    ed.send("text", "reverb", "send");
+    ed.paint();
+    const rev = hitOf("dest", a => a.value === "amp.reverbsend");
+    check.eq(!!rev, true, "search 'reverb send' lists the Reverb Send destination");
+    ed.ctx.onclick(rev.x + 2, rev.y + 2, 1, 0, 0);
+    const sent = ed.out.pop();
+    check.eq(sent, [0, "edit", "instruments.0.mods.0.dest", "\"amp.reverbsend\""], "clicking it sends a validated-edit request");
+    dev.send.apply(null, sent.slice(1));
+    check.eq(dev.ctx.preset.instruments[0].mods[0].dest, "amp.reverbsend", "panel applies the edit");
+    dev.send("edit", "instruments.0.mods.0.min", "999999");
+    check.eq([dev.ctx.preset.instruments[0].mods[0].min, dev.ctx.ui.warn], [0, true], "out-of-range edit refused");
+    ["slot", "setup", "input", "preset", "monitor"].forEach(page => {
+        ed.ctx.curPage = page;
+        dev.ctx.sendEditor();
+        ed.send("editor", dev.take("editor").pop()[0]);
+        let ok = true;
+        try { ed.paint(); } catch (e) { ok = String(e); }
+        check.eq(ok, true, "editor page " + page + " paints");
+    });
+    ed.send("page", "setup");
+    ed.paint();
+    const split = hitOf("set", a => a.path === "global.outputMode" && a.value === "split");
+    check.eq(!!split, true, "SETUP offers SPLIT");
+    const num = hitOf("num", a => a.path === "global.autoChannel");
+    ed.ctx.onclick(num.x + 2, num.y + 2, 1, 0, 0);
+    ed.ctx.ondrag(num.x + 2, num.y + 2 - 8, 1, 0, 0);
+    check.eq(ed.out.pop(), [0, "edit", "global.autoChannel", "16"], "dragging a number up raises it (clamped to 16)");
+})();
+
+// ---------------------------------------------------------------- paint + Out helper
+(function () {
+    const dev = panel();
+    const g = dev.paint();
+    ["AVO BOP", "BD", "CB", "MOD 1", "Pressure > Filter Cutoff", "Radius > Filter Resonance", "Velocity > Amp Decay", "Off",
+        "PRESET", "Default", "SETUP", "EDIT", "EXPORT"].forEach(t => check.eq(g.texts.indexOf(t) >= 0, true, "panel shows " + t));
+    const out = load(path.join(DEV, "avobop_out_panel.js"), { width: 150, height: 169 });
+    out.send("channel", 5);
+    out.send("midito", "Elektron Analog Rytm MKII", "Ch. 5");
+    check.eq(out.ctx.status(), [true, "Rytm · ch 5"], "Out helper: MIDI To matches its channel");
+    out.send("midito", "Elektron Analog Rytm MKII", "Ch. 2");
+    check.eq(out.ctx.status()[0], false, "Out helper: channel mismatch warns");
+    out.paint();
+    const route = require(path.join(DEV, "avobop_route.js"));
+    check.eq(route.routeName(['{"output_routing_type":{"display_name":"Elektron Analog Rytm MKII","identifier":3}}']),
+        "Elektron Analog Rytm MKII", "route.js reads display_name");
+})();
+
+check.summary("devices");
