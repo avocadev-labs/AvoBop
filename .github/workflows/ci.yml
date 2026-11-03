@@ -26,3 +26,9 @@ jobs:
           node-version: 22
       - run: sh link/build.sh
       - run: node link/tests/e2e.js
+  app:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sh app/test.sh
+      - run: sh app/build.sh

@@ -1,6 +1,6 @@
 # AVO BOP — project notes
 
-BopPad → Analog Rytm MKII controller. Phase 1–4 = Max for Live (`m4l/`); phase 5 = SwiftUI menu bar app (not started).
+BopPad → Analog Rytm MKII controller. Phase 1–4 = Max for Live (`m4l/`); phase 5 = the standalone SwiftUI app AVO BOP (`app/`, `app/README.md`).
 AVO BOP Link (`link/`, Swift CLI) relays the BopPad's SysEx so the device can read/write its presets (`docs/LINK.md`).
 
 ## Commands
@@ -16,6 +16,10 @@ AVO BOP Link (`link/`, Swift CLI) relays the BopPad's SysEx so the device can re
 | Build AVO BOP Link + simulated BopPad | `sh link/build.sh` |
 | Link end-to-end test (no hardware) | `node link/tests/e2e.js` (after `link/build.sh`) |
 | Install AVO BOP Link (LaunchAgent) | `sh scripts/install_link.sh` (`--remove` uninstalls) |
+| Build the AVO BOP app (no install) | `sh app/build.sh` → `build/AVO BOP.app` |
+| App tests (fixtures through the Swift engine, SysEx, rows) | `sh app/test.sh` |
+| App check against the real BopPad | `"build/AVO BOP.app/Contents/MacOS/AVO BOP" --probe` |
+| App screenshot | `"build/AVO BOP.app/Contents/MacOS/AVO BOP" --snapshot app/docs/screenshot.png` |
 
 ## Rules
 
@@ -24,7 +28,8 @@ AVO BOP Link (`link/`, Swift CLI) relays the BopPad's SysEx so the device can re
 - `m4l/js/boppad.js` = the BopPad Editor's preset format and SysEx (ES5, no Max calls); never change a byte without
   `docs/BOPPAD_PROTOCOL.md` and `tests/test_boppad.js` agreeing.
 - `m4l/js/*.js` is ES5 (Max's classic js engine). `core.js` has no Max calls; it is the behaviour reference for the
-  Swift port together with `docs/MAPPING.md` and `shared/fixtures/mapping.json`.
+  Swift port (`app/Sources/Engine`) together with `docs/MAPPING.md` and `shared/fixtures/mapping.json`: change both
+  and rerun `scripts/test.sh` and `app/test.sh`.
 - Never add a Rytm parameter without a source (manual appendix C or a measurement): `docs/RESEARCH.md`.
 - A jsui global function named like an incoming message catches that message (Max dispatch): drawing helpers must not
   be called `text`, `page`, `edit`, … (`editor.js` uses `txt`).

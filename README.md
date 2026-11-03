@@ -7,7 +7,7 @@ NRPN messages — four modulation slots per quadrant, no Send button.
 | Part | State |
 |---|---|
 | `AVO BOP.amxd` + `AVO BOP Out.amxd` (Max for Live MIDI Effects) | Phase 1–4 built and tested in node; the v1 panel loaded and drew in Live 12 (2026-11-03); **not yet played on hardware** — see `docs/HARDWARE_TESTS.md` |
-| `AVO BOP.app` (SwiftUI menu bar) | Phase 5, not started: it follows the M4L device once that is verified. Spec: `docs/MAPPING.md` + `shared/` |
+| `AVO BOP.app` (standalone SwiftUI mapper, `app/`) | Built and tested against the fixtures; `--probe` read the real BopPad 2026-11-04; **not yet played into a Rytm** — see `app/README.md` |
 
 ## Set up in Live
 

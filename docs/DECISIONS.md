@@ -54,3 +54,11 @@ editor's palette (flat #2d2d2d, #646464 panels, white text, Lato) and its quadra
 C #ec008c, D #f1592a): the accent is the quadrant being edited, the panel's pad wedges carry their own colour. The
 editor's BOPPAD page follows the BopPad Editor's layout: presets/destination, A–D note columns, voice settings,
 modline table, device settings. Solo, the 128-key keyboard, user curve tables and the preferences modal are left out.
+
+**D13 — The standalone app shows mappings as rows over preset v3 (2026-11-04, user request: "see clearly which BopPad
+element touches which CC").** `app/` ports core.js/boppad.js to Swift (fixtures pass) instead of a new format: a row
+= a quadrant's trigger or one enabled slot, so files stay shared with the Max device. A row aimed at another track than
+its quadrant's uses the slot's channel override (that track's channel); FX/PERF rows follow the scope. The app follows
+the pad's edit buffer for the input side (channels, note filters, CCs), and WRITE TO PAD writes MATCH PAD TO AVO as
+live edits, adding CC 20–23 for used sources the pad does not send, so writing never silences a row. First launch
+mirrors the pad found on 2026-11-04 (notes 3/1/0/4 on ch14 → CP/SD/BD/BT).
