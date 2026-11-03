@@ -1,12 +1,13 @@
 # Mapping behaviour — the contract for every AVO BOP implementation
 
 Reference implementation: `m4l/js/core.js`. Executable spec: `shared/fixtures/mapping.json` (every implementation must
-produce exactly those bytes). Data: `shared/params/rytm_params.json`, presets `*.avobop.json`.
+produce exactly those bytes). Data: `shared/params/rytm_params.json`, `shared/params/dthing_params.json`, presets
+`*.avobop.json`.
 
-## Preset (`format: "avobop.preset"`, `version: 2`)
+## Preset (`format: "avobop.preset"`, `version: 3`)
 
 ```
-name, selected (0–3: the quadrant the UI edits; playing never depends on it)
+target rytm|dthing (absent = rytm) · name, selected (0–3: the quadrant the UI edits; playing never depends on it)
 global: outputMode direct|split · autoChannel 1–16 (14) · fxChannel 0–16 (13) · perfChannel 0–16 (15)
         trackChannels[12] 0–16 (1–12; 0 = OFF) · normalTriggerChannel auto|track · chromaticChannel auto|track
         input: pressure/radius/initialRadius/relativeRadius:
@@ -25,7 +26,17 @@ mods[i]: enabled · source off|velocity|pressure|radius|initialRadius|relativeRa
 Validation fills missing fields with defaults, drops unknown ones, and reports each bad field (the default is used).
 A file with another `format` or a newer `version` is refused. A slot without source or destination is disabled.
 Version 1 (per-instrument settings) migrates: quadrant A gets the v1 selected instrument and its trigger/mod settings;
-B–D keep their default instruments and adopt those instruments' v1 settings.
+B–D keep their default instruments and adopt those instruments' v1 settings. Versions 1–2 have no `target`: Rytm.
+
+### Target `dthing` (the D-Thing M4L device's BOP mode)
+
+The Serendipity D-Thing instead of the Rytm. `instruments[8]` = its steps STEP 1–8; a quadrant's instrument is the step
+it plays (A–D = steps 1–4) and `triggerNote −1` = that step's MIDI Mode note (C D E F G A B♭ B = 60 62 64 65 67 69 70 71).
+One channel: triggers and every destination (scope `unit`) go to `autoChannel` (1); the D-Thing device then sends on its
+own MIDI Channel. No chromatic mode, no machines. Destinations are `dthing_params.json` only: Length CC16 (8 options),
+Pattern CC17 and Clock Mult CC18 (7 options each), encoding `band` = option n sent as CC value n·16. For a `band`
+destination min/max/base are pulled inside the options. Default slots are all off. Each device refuses the other's
+target (AVO BOP plays only `rytm`, D-Thing only `dthing`).
 
 ## Input
 

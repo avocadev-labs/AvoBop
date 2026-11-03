@@ -1,6 +1,7 @@
 {
  "format": "avobop.preset",
- "version": 2,
+ "version": 3,
+ "target": "rytm",
  "name": "Default",
  "selected": 0,
  "global": {

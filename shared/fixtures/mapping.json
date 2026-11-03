@@ -1,6 +1,6 @@
 {
- "about": "Behaviour fixtures shared by every AVO BOP implementation. Each case starts from defaultPreset() (quadrants A-D on channels 1-4 = BD, SD, CH, OH) patched with 'preset' (deep merge; objects keyed by index patch arrays), then runs the steps in order. A step is {in: bytes} (incoming MIDI), {select: q}, {assign: [q, instrument]} or {tick: ms}; 'out' lists every outgoing message's bytes in order. Status low nibble = channel - 1.",
- "version": 2,
+ "about": "Behaviour fixtures shared by every AVO BOP implementation. Each case starts from defaultPreset(target) (target absent = rytm: quadrants A-D on channels 1-4 = BD, SD, CH, OH; dthing: steps 1-4 on the unit's channel 1, no modulation) patched with 'preset' (deep merge; objects keyed by index patch arrays), then runs the steps in order. A step is {in: bytes} (incoming MIDI), {select: q}, {assign: [q, instrument]} or {tick: ms}; 'out' lists every outgoing message's bytes in order. Status low nibble = channel - 1.",
+ "version": 3,
  "cases": [
   {
    "name": "quadrant A (ch 1, BD): velocity modulation, then the trig on the AUTO channel",
@@ -157,6 +157,33 @@
    "name": "channel pressure counts as Pressure when the profile has no other use for it",
    "steps": [
     {"in": [208, 50], "out": [[176, 74, 50]]}
+   ]
+  },
+  {
+   "name": "D-Thing: quadrants A and B play steps 1 and 2 (MIDI Mode notes C and D) on the unit's channel, nothing else",
+   "target": "dthing",
+   "steps": [
+    {"in": [144, 36, 100], "out": [[144, 60, 100]]},
+    {"in": [128, 36, 0], "out": [[128, 60, 0]]},
+    {"in": [145, 40, 90], "out": [[144, 62, 90]]}
+   ]
+  },
+  {
+   "name": "D-Thing: Pressure on quadrant A drives Clock Mult as bands (CC18 = option x 16); repeats are not resent",
+   "target": "dthing",
+   "preset": {"quadrants": {"0": {"mods": {"0": {"enabled": true, "source": "pressure", "dest": "dthing.clock", "max": 6}}}}},
+   "steps": [
+    {"in": [176, 20, 127], "out": [[176, 18, 96]]},
+    {"in": [176, 20, 64], "out": [[176, 18, 48]]},
+    {"in": [176, 20, 65], "out": []}
+   ]
+  },
+  {
+   "name": "D-Thing: quadrant A reassigned to step 8 plays B",
+   "target": "dthing",
+   "steps": [
+    {"assign": [0, 7]},
+    {"in": [144, 36, 100], "out": [[144, 71, 100]]}
    ]
   }
  ]

@@ -2,14 +2,33 @@
 // so node runs it against shared/fixtures and the macOS app can reproduce it from docs/MAPPING.md.
 // The BopPad's four physical quadrants (A-D) are the unit of mapping: each one is assigned a Rytm instrument and
 // carries its own trigger note, input channel and four modulation slots. ES5 only (Max's classic js engine).
+// A preset's `target` says what the quadrants play: "rytm" (default) or "dthing" (the D-Thing device's BOP mode).
 
 var DB = (typeof RYTM_DB !== "undefined") ? RYTM_DB : require("../../shared/params/rytm_params.json");
+var DTHING = (typeof DTHING_DB !== "undefined") ? DTHING_DB : require("../../shared/params/dthing_params.json");
 
 var PRESET_FORMAT = "avobop.preset";
-var PRESET_VERSION = 2;
+var PRESET_VERSION = 3;                     // 3 added `target`; 2 moved mappings into the quadrants
 var INSTRUMENTS = ["BD", "SD", "RS", "CP", "BT", "LT", "MT", "HT", "CH", "OH", "CY", "CB"];
 var QUADRANTS = ["A", "B", "C", "D"];
 var DEFAULT_QUAD_INSTRUMENTS = [0, 1, 8, 9];   // A BD, B SD, C CH, D OH
+
+// What a quadrant can be assigned to, the note that triggers it (AUTO_NOTE) and where its modulations go. On the
+// D-Thing the "instruments" are its eight steps (MIDI Mode notes) and the destinations CC16-18; it has one channel.
+var TARGETS = {
+    rytm: { id: "rytm", label: "Rytm", db: DB, instruments: INSTRUMENTS, notes: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11],
+        quadInstruments: DEFAULT_QUAD_INSTRUMENTS, chromatic: true },
+    dthing: { id: "dthing", label: "D-Thing", db: DTHING, instruments: DTHING.steps, notes: DTHING.stepNotes,
+        quadInstruments: [0, 1, 2, 3], chromatic: false }
+};
+
+/** The target a preset plays (rytm when the preset has none). */
+function targetOf(preset) { return TARGETS[preset.target] || TARGETS.rytm; }
+
+function inTarget(target, paramId) {
+    for (var i = 0; i < target.db.params.length; i++) if (target.db.params[i].id === paramId) return true;
+    return false;
+}
 var SOURCES = ["off", "velocity", "pressure", "radius", "initialRadius", "relativeRadius"];
 var SOURCE_LABELS = { off: "Off", velocity: "Velocity", pressure: "Pressure", radius: "Radius",
     initialRadius: "Init Radius", relativeRadius: "Rel Radius" };
@@ -21,8 +40,11 @@ var CHROMATIC_LO = 12, CHROMATIC_HI = 59;   // manual 8.6: notes 12-59 play the 
 var SMOOTH_STEP_MS = 10;                    // smoothing is defined per 10 ms step, whatever the tick rate
 var AUTO_NOTE = -1;                         // triggerNote -1 = the assigned instrument's own track note (0-11)
 
-var PARAMS = {};
-(function () { for (var i = 0; i < DB.params.length; i++) PARAMS[DB.params[i].id] = DB.params[i]; })();
+var PARAMS = {};   // every target's parameters by id (ids are unique across targets)
+(function () {
+    var all = DB.params.concat(DTHING.params);
+    for (var i = 0; i < all.length; i++) PARAMS[all[i].id] = all[i];
+})();
 
 // ------------------------------------------------------------------ preset defaults and validation
 
@@ -31,17 +53,20 @@ function defaultSlot(source, dest) {
         offset: 0, curve: "linear", invert: false, smoothing: 0, channel: 0, release: "hold", base: 64, original: null };
 }
 
-function defaultMods() {
+/** Rytm: pressure/radius/velocity on the filter and decay. D-Thing: none, so a fresh BOP mode only plays steps and
+ *  never moves Length/Pattern/Clock until a slot is set up. */
+function defaultMods(target) {
+    if (target.id === "dthing") return [defaultSlot(), defaultSlot(), defaultSlot(), defaultSlot()];
     return [defaultSlot("pressure", "filter.cutoff"), defaultSlot("radius", "filter.resonance"),
         defaultSlot("velocity", "amp.decay"), defaultSlot()];
 }
 
-function defaultInstrument(index) { return { id: INSTRUMENTS[index], machine: "" }; }
+function defaultInstrument(target, index) { return { id: target.instruments[index], machine: "" }; }
 
 /** Quadrant q listens on channel q+1 (the BopPad Editor's template) to any note. */
-function defaultQuadrant(q) {
-    return { id: QUADRANTS[q], channel: q + 1, note: -1, instrument: DEFAULT_QUAD_INSTRUMENTS[q], triggerMode: "normal",
-        triggerNote: AUTO_NOTE, chromaticNote: 36, mods: defaultMods() };
+function defaultQuadrant(target, q) {
+    return { id: QUADRANTS[q], channel: q + 1, note: -1, instrument: target.quadInstruments[q], triggerMode: "normal",
+        triggerNote: AUTO_NOTE, chromaticNote: 36, mods: defaultMods(target) };
 }
 
 function defaultInput() {
@@ -50,14 +75,16 @@ function defaultInput() {
         acceptChannelPressure: true, acceptPolyPressure: true };
 }
 
-/** A complete preset with the documented defaults (docs/RESEARCH.md: AUTO 14, FX 13, tracks 1-12).
+/** A complete preset with the documented defaults (docs/RESEARCH.md: AUTO 14, FX 13, tracks 1-12). On the D-Thing
+ *  target autoChannel is the unit's channel (1).
+ *  @param {string} [targetId]  rytm (default) | dthing
  *  @return {object} preset */
-function defaultPreset() {
-    var instruments = [], quadrants = [];
-    for (var i = 0; i < INSTRUMENTS.length; i++) instruments.push(defaultInstrument(i));
-    for (var q = 0; q < QUADRANTS.length; q++) quadrants.push(defaultQuadrant(q));
-    return { format: PRESET_FORMAT, version: PRESET_VERSION, name: "Default", selected: 0,
-        global: { outputMode: "direct", autoChannel: 14, fxChannel: 13, perfChannel: 15,
+function defaultPreset(targetId) {
+    var target = TARGETS[targetId] || TARGETS.rytm, instruments = [], quadrants = [];
+    for (var i = 0; i < target.instruments.length; i++) instruments.push(defaultInstrument(target, i));
+    for (var q = 0; q < QUADRANTS.length; q++) quadrants.push(defaultQuadrant(target, q));
+    return { format: PRESET_FORMAT, version: PRESET_VERSION, target: target.id, name: "Default", selected: 0,
+        global: { outputMode: "direct", autoChannel: target.id === "dthing" ? 1 : 14, fxChannel: 13, perfChannel: 15,
             trackChannels: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
             normalTriggerChannel: "auto", chromaticChannel: "auto", input: defaultInput() },
         instruments: instruments, quadrants: quadrants };
@@ -92,15 +119,15 @@ function readEnum(src, key, list, dflt, errors, where) {
     return src[key];
 }
 
-function validateSlot(raw, errors, where) {
+function validateSlot(target, raw, errors, where) {
     var d = defaultSlot(), s = {};
     if (typeof raw !== "object" || raw === null) { errors.push(where + "is not an object"); return d; }
     s.enabled = raw.enabled === undefined ? d.enabled : !!raw.enabled;
     s.source = readEnum(raw, "source", SOURCES, d.source, errors, where);
     s.dest = d.dest;
     if (raw.dest !== undefined && raw.dest !== "") {
-        if (PARAMS[raw.dest]) s.dest = raw.dest;
-        else errors.push(where + "dest '" + raw.dest + "' is not in the Rytm parameter database");
+        if (inTarget(target, raw.dest)) s.dest = raw.dest;
+        else errors.push(where + "dest '" + raw.dest + "' is not in the " + target.label + " parameter database");
     }
     var top = s.dest ? PARAMS[s.dest].range[1] : 127;
     s.min = readInt(raw, "min", 0, 16383, d.min, errors, where);
@@ -115,15 +142,20 @@ function validateSlot(raw, errors, where) {
     s.base = readInt(raw, "base", 0, 16383, d.base, errors, where);
     s.original = (raw.original === null || raw.original === undefined) ? null
         : readInt(raw, "original", 0, 16383, null, errors, where);
+    if (s.dest && PARAMS[s.dest].encoding.type === "band") {
+        // a few named options (D-Thing): a 0-127 range left over from another destination would pin most of the
+        // source's travel on the last option, so the window is pulled inside the options
+        s.min = Math.min(s.min, top); s.max = Math.min(s.max, top); s.base = Math.min(s.base, top);
+    }
     if (!s.dest || s.source === "off") s.enabled = false;
     return s;
 }
 
-function validateMods(raw, dflt, errors, where) {
+function validateMods(target, raw, dflt, errors, where) {
     var mods = [];
     for (var s = 0; s < SLOTS; s++) {
         var rs = raw instanceof Array ? raw[s] : undefined;
-        mods.push(rs === undefined ? dflt[s] : validateSlot(rs, errors, where + "mods." + (s + 1) + "."));
+        mods.push(rs === undefined ? dflt[s] : validateSlot(target, rs, errors, where + "mods." + (s + 1) + "."));
     }
     return mods;
 }
@@ -137,28 +169,29 @@ function validateInputSource(raw, dflt, errors, where) {
     return out;
 }
 
-function validateInstrument(raw, index, errors) {
-    var where = "instruments." + INSTRUMENTS[index] + ".", inst = defaultInstrument(index);
+function validateInstrument(target, raw, index, errors) {
+    var inst = defaultInstrument(target, index), where = "instruments." + inst.id + ".";
     if (typeof raw !== "object" || raw === null) { errors.push(where + "is not an object"); return inst; }
-    if (raw.id !== undefined && raw.id !== INSTRUMENTS[index]) errors.push(where + "id '" + raw.id + "' is out of order");
+    if (raw.id !== undefined && raw.id !== inst.id) errors.push(where + "id '" + raw.id + "' is out of order");
     if (raw.machine) {
-        if (DB.trackMachines[inst.id].indexOf(raw.machine) >= 0) inst.machine = raw.machine;
-        else errors.push(where + "machine '" + raw.machine + "' cannot load on the " + inst.id + " track");
+        if ((target.db.trackMachines[inst.id] || []).indexOf(raw.machine) >= 0) inst.machine = raw.machine;
+        else errors.push(where + "machine '" + raw.machine + "' cannot load on " + inst.id);
     }
     return inst;
 }
 
-function validateQuadrant(raw, q, errors) {
-    var d = defaultQuadrant(q), where = "quadrants." + QUADRANTS[q] + ".";
+function validateQuadrant(target, raw, q, errors) {
+    var d = defaultQuadrant(target, q), where = "quadrants." + QUADRANTS[q] + ".";
     if (typeof raw !== "object" || raw === null) { errors.push(where + "is not an object"); return d; }
     return { id: QUADRANTS[q],
         channel: readInt(raw, "channel", 1, 16, d.channel, errors, where),
         note: readInt(raw, "note", -1, 127, d.note, errors, where),
-        instrument: readInt(raw, "instrument", 0, 11, d.instrument, errors, where),
-        triggerMode: readEnum(raw, "triggerMode", ["normal", "chromatic"], d.triggerMode, errors, where),
+        instrument: readInt(raw, "instrument", 0, target.instruments.length - 1, d.instrument, errors, where),
+        triggerMode: readEnum(raw, "triggerMode", target.chromatic ? ["normal", "chromatic"] : ["normal"], d.triggerMode,
+            errors, where),
         triggerNote: readInt(raw, "triggerNote", AUTO_NOTE, 127, d.triggerNote, errors, where),
         chromaticNote: readInt(raw, "chromaticNote", CHROMATIC_LO, CHROMATIC_HI, d.chromaticNote, errors, where),
-        mods: validateMods(raw.mods, d.mods, errors, where) };
+        mods: validateMods(target, raw.mods, d.mods, errors, where) };
 }
 
 /** Version 1 kept trigger notes and modulations per instrument: quadrant A takes the selected instrument's, the others
@@ -167,7 +200,7 @@ function migrateV1(raw) {
     var v2 = clone(raw), insts = raw.instruments instanceof Array ? raw.instruments : [];
     var quads = [];
     for (var q = 0; q < QUADRANTS.length; q++) {
-        var d = defaultQuadrant(q);
+        var d = defaultQuadrant(TARGETS.rytm, q);
         if (q === 0 && isNum(raw.selected) && raw.selected >= 0 && raw.selected < 12) d.instrument = raw.selected;
         var old = insts[d.instrument];
         if (old && typeof old === "object") {
@@ -178,14 +211,14 @@ function migrateV1(raw) {
         }
         quads.push(d);
     }
-    v2.version = PRESET_VERSION;
+    v2.version = 2;
     v2.selected = 0;
     v2.quadrants = quads;
     return v2;
 }
 
 /** Checks an imported or recalled preset and fills every missing field with its default. Unknown fields are dropped;
- *  version 1 presets are migrated.
+ *  version 1 presets are migrated; a preset without `target` (versions 1-2) plays the Rytm.
  *  @param {object} raw  parsed JSON
  *  @return {{ok: boolean, preset: object, errors: string[]}} ok is false only when raw is not an AVO BOP preset */
 function validatePreset(raw) {
@@ -196,6 +229,11 @@ function validatePreset(raw) {
     if (!isNum(raw.version) || raw.version > PRESET_VERSION) {
         return { ok: false, preset: p, errors: ["preset version " + raw.version + " is newer than this AVO BOP (" + PRESET_VERSION + ")"] };
     }
+    if (raw.target !== undefined && !TARGETS.hasOwnProperty(raw.target)) {
+        return { ok: false, preset: p, errors: ["unknown target '" + raw.target + "' (rytm or dthing)"] };
+    }
+    var target = TARGETS[raw.target || "rytm"];
+    p = defaultPreset(target.id);
     if (raw.version < 2) raw = migrateV1(raw);
     if (typeof raw.name === "string" && raw.name.length) p.name = raw.name.substring(0, 32);
     p.selected = readInt(raw, "selected", 0, 3, 0, errors, "");
@@ -215,13 +253,14 @@ function validatePreset(raw) {
     for (var n = 0; n < names.length; n++) pi[names[n]] = validateInputSource(gi[names[n]], pi[names[n]], errors, "global.input." + names[n] + ".");
     if (gi.acceptChannelPressure !== undefined) pi.acceptChannelPressure = !!gi.acceptChannelPressure;
     if (gi.acceptPolyPressure !== undefined) pi.acceptPolyPressure = !!gi.acceptPolyPressure;
+    var count = target.instruments.length;
     if (raw.instruments !== undefined) {
-        if (!(raw.instruments instanceof Array) || raw.instruments.length !== 12) errors.push("instruments must list 12 entries");
-        else for (var i = 0; i < 12; i++) p.instruments[i] = validateInstrument(raw.instruments[i], i, errors);
+        if (!(raw.instruments instanceof Array) || raw.instruments.length !== count) errors.push("instruments must list " + count + " entries");
+        else for (var i = 0; i < count; i++) p.instruments[i] = validateInstrument(target, raw.instruments[i], i, errors);
     }
     if (raw.quadrants !== undefined) {
         if (!(raw.quadrants instanceof Array) || raw.quadrants.length !== 4) errors.push("quadrants must list 4 entries (A-D)");
-        else for (var q = 0; q < 4; q++) p.quadrants[q] = validateQuadrant(raw.quadrants[q], q, errors);
+        else for (var q = 0; q < 4; q++) p.quadrants[q] = validateQuadrant(target, raw.quadrants[q], q, errors);
     }
     return { ok: true, preset: p, errors: errors };
 }
@@ -250,20 +289,25 @@ function scopeChannel(preset, instIndex, scope) {
     var g = preset.global;
     if (scope === "fx") return g.fxChannel;
     if (scope === "perf") return g.perfChannel;
+    if (scope === "unit") return g.autoChannel;   // a one-channel unit (D-Thing)
     return g.trackChannels[instIndex];
 }
 
-/** The normal trigger note a quadrant sends: its own, or (AUTO_NOTE) its instrument's track note. */
-function normalNote(quad) { return quad.triggerNote === AUTO_NOTE ? quad.instrument : quad.triggerNote; }
+/** The normal trigger note a quadrant sends: its own, or (AUTO_NOTE) its instrument's note on the target (Rytm track
+ *  note 0-11, D-Thing step note C D E F G A Bb B). */
+function normalNote(preset, quad) {
+    return quad.triggerNote === AUTO_NOTE ? targetOf(preset).notes[quad.instrument] : quad.triggerNote;
+}
 
-/** Outgoing note and channel for a quadrant's trigger (manual 8.6 / C.8).
+/** Outgoing note and channel for a quadrant's trigger (Rytm manual 8.6 / C.8; the D-Thing has one channel).
  *  @return {{ch: number, note: number}} ch 0 = the chosen channel is OFF */
 function triggerTarget(preset, q) {
     var quad = preset.quadrants[q], g = preset.global, trackCh = g.trackChannels[quad.instrument];
+    if (!targetOf(preset).chromatic) return { ch: g.autoChannel, note: normalNote(preset, quad) };
     if (quad.triggerMode === "chromatic") {
         return { ch: g.chromaticChannel === "auto" ? g.autoChannel : trackCh, note: quad.chromaticNote };
     }
-    return { ch: g.normalTriggerChannel === "auto" ? g.autoChannel : trackCh, note: normalNote(quad) };
+    return { ch: g.normalTriggerChannel === "auto" ? g.autoChannel : trackCh, note: normalNote(preset, quad) };
 }
 
 // ------------------------------------------------------------------ modulation chain
@@ -309,11 +353,12 @@ function resolveDest(preset, q, slot) {
     return { param: p, ch: ch, encoding: enc, label: label, range: range };
 }
 
-/** Wire bytes for one value. cc: 3 bytes; cc14: MSB then LSB CC; nrpn14: CC 99/98/6/38.
+/** Wire bytes for one value. cc: 3 bytes; cc14: MSB then LSB CC; nrpn14: CC 99/98/6/38; band: option n as CC n*step.
  *  @param {number} ch  1-16
  *  @return {number[]} */
 function encodeValue(encoding, ch, value) {
     var status = 0xB0 + ch - 1;
+    if (encoding.type === "band") return [status, encoding.cc, clamp(value * encoding.step, 0, 127)];
     if (encoding.type === "cc14") return [status, encoding.cc, (value >> 7) & 127, status, encoding.ccLsb, value & 127];
     if (encoding.type === "nrpn14") {
         return [status, 99, encoding.nrpn[0], status, 98, encoding.nrpn[1], status, 6, (value >> 7) & 127, status, 38, value & 127];
@@ -516,10 +561,11 @@ function selectQuadrant(state, q) {
     return true;
 }
 
-/** Assigns a Rytm instrument to a quadrant. Notes already held end on the instrument they started on.
+/** Assigns an instrument (Rytm track, D-Thing step) to a quadrant. Notes already held end where they started.
  *  @return {boolean} true when the assignment changed */
 function assignInstrument(state, q, instIndex) {
-    if (!isNum(q) || q < 0 || q > 3 || !isNum(instIndex) || instIndex < 0 || instIndex > 11) return false;
+    var count = targetOf(state.preset).instruments.length;
+    if (!isNum(q) || q < 0 || q > 3 || !isNum(instIndex) || instIndex < 0 || instIndex >= count) return false;
     var quad = state.preset.quadrants[q];
     if (quad.instrument === instIndex) return false;
     quad.instrument = instIndex;
@@ -601,9 +647,9 @@ function slotSummary(preset, q, s) {
 /** Destinations usable for a quadrant's instrument, in database order, optionally filtered by a search string. */
 function destinations(preset, q, query) {
     var lc = (query || "").toLowerCase(), list = [];
-    var machine = preset.instruments[preset.quadrants[q].instrument].machine;
-    for (var i = 0; i < DB.params.length; i++) {
-        var p = DB.params[i], label = p.name;
+    var machine = preset.instruments[preset.quadrants[q].instrument].machine, params = targetOf(preset).db.params;
+    for (var i = 0; i < params.length; i++) {
+        var p = params[i], label = p.name;
         if (p.machines && machine) {
             if (!p.machines[machine]) continue;   // slot unused by the loaded machine
             label = p.machines[machine].label + " (" + p.name + ")";
@@ -615,7 +661,8 @@ function destinations(preset, q, query) {
 }
 
 if (typeof module !== "undefined") {
-    module.exports = { DB: DB, PARAMS: PARAMS, INSTRUMENTS: INSTRUMENTS, QUADRANTS: QUADRANTS, SOURCES: SOURCES,
+    module.exports = { DB: DB, DTHING: DTHING, TARGETS: TARGETS, targetOf: targetOf, PARAMS: PARAMS,
+        INSTRUMENTS: INSTRUMENTS, QUADRANTS: QUADRANTS, SOURCES: SOURCES,
         SOURCE_LABELS: SOURCE_LABELS, CURVES: CURVES, RELEASES: RELEASES, SLOTS: SLOTS, AUTO_NOTE: AUTO_NOTE,
         CHROMATIC_LO: CHROMATIC_LO, CHROMATIC_HI: CHROMATIC_HI,
         defaultPreset: defaultPreset, validatePreset: validatePreset, createState: createState, handleInput: handleInput,

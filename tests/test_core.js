@@ -14,15 +14,15 @@ function merge(target, patch) {
     return target;
 }
 
-function presetFor(patch) {
-    var raw = merge(core.defaultPreset(), patch || {});
+function presetFor(patch, target) {
+    var raw = merge(core.defaultPreset(target), patch || {});
     var res = core.validatePreset(JSON.parse(JSON.stringify(raw)));
     check.eq(res.errors, [], "fixture preset is valid");
     return res.preset;
 }
 
 fixtures.cases.forEach(function (c) {
-    var state = core.createState(presetFor(c.preset));
+    var state = core.createState(presetFor(c.preset, c.target));
     c.steps.forEach(function (step, i) {
         var out = [];
         if (step["in"]) out = core.handleInput(state, step["in"]);
@@ -56,12 +56,38 @@ fixtures.cases.forEach(function (c) {
                 mods: [{ enabled: true, source: "radius", dest: "lfo.speed" }] };
         }) };
     var mig = core.validatePreset(v1);
-    check.eq([mig.ok, mig.preset.version, mig.preset.name], [true, 2, "Old"], "version 1 preset migrates to version 2");
+    check.eq([mig.ok, mig.preset.version, mig.preset.target, mig.preset.name], [true, 3, "rytm", "Old"],
+        "version 1 preset migrates to version 3, playing the Rytm");
     check.eq([mig.preset.quadrants[0].instrument, mig.preset.quadrants[0].triggerMode, mig.preset.quadrants[0].chromaticNote,
         mig.preset.quadrants[0].mods[0].dest], [3, "chromatic", 44, "lfo.speed"], "quadrant A takes the v1 selected instrument's settings");
     check.eq(mig.preset.quadrants[1].instrument, 1, "other quadrants keep their default instruments");
     var round = core.validatePreset(JSON.parse(JSON.stringify(core.defaultPreset())));
     check.eq(round.errors, [], "default preset round-trips without errors");
+})();
+
+// ---------------------------------------------------------------- D-Thing target
+(function () {
+    var dt = core.defaultPreset("dthing");
+    check.eq([dt.target, dt.instruments.length, dt.global.autoChannel, dt.quadrants.map(function (q) { return q.instrument; })],
+        ["dthing", 8, 1, [0, 1, 2, 3]], "D-Thing default: 8 steps, channel 1, quadrants A-D = steps 1-4");
+    check.eq(dt.quadrants[0].mods.every(function (m) { return !m.enabled; }), true, "D-Thing default sends no CCs");
+    check.eq(core.validatePreset(JSON.parse(JSON.stringify(dt))).errors, [], "D-Thing default round-trips");
+    var v2 = JSON.parse(JSON.stringify(core.defaultPreset()));
+    v2.version = 2;
+    delete v2.target;
+    check.eq(core.validatePreset(v2).preset.target, "rytm", "a version 2 preset (no target) plays the Rytm");
+    check.eq(core.validatePreset({ format: "avobop.preset", version: 3, target: "tr8" }).ok, false, "unknown target refused");
+    var bad = core.defaultPreset("dthing");
+    bad.quadrants[0].mods[0].dest = "filter.cutoff";
+    bad.quadrants[1].triggerMode = "chromatic";
+    bad.quadrants[2].instrument = 8;
+    var res = core.validatePreset(bad);
+    check.eq(res.errors.length, 3, "Rytm destination, chromatic mode and step 9 refused on the D-Thing: " + res.errors.join("; "));
+    check.eq(core.destinations(dt, 0, "").map(function (d) { return d.id; }), ["dthing.length", "dthing.pattern", "dthing.clock"],
+        "D-Thing destinations are CC16-18 only");
+    check.eq(core.encodeValue({ type: "band", cc: 16, step: 16 }, 3, 7), [178, 16, 112], "band 7 -> CC16 value 112");
+    var picked = core.applyEdit(dt, "quadrants.0.mods.0.dest", "dthing.clock").preset.quadrants[0].mods[0];
+    check.eq([picked.min, picked.max, picked.base], [0, 6, 6], "choosing Clock Mult pulls the 0-127 window inside its 7 options");
 })();
 
 // ---------------------------------------------------------------- shaping

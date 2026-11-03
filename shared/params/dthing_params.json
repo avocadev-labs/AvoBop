@@ -1,0 +1,17 @@
+{
+ "about": "Serendipity Synths D-Thing (DFAM Thing) MIDI destinations for AVO BOP's 'dthing' target. Sources: D-Thing manual (CC16/17/18, MIDI Mode step notes) and the fw 1.9 disassembly (band order, band 7 ignored by CC17/CC18) recorded in DThingController docs/CAPABILITIES.md. A 'band' value n goes out as CC value n*16. The CCs act only with the unit's Clock switch on MIDI; step notes only with its MIDI Mode menu item selected.",
+ "steps": ["STEP 1", "STEP 2", "STEP 3", "STEP 4", "STEP 5", "STEP 6", "STEP 7", "STEP 8"],
+ "stepNotes": [60, 62, 64, 65, 67, 69, 70, 71],
+ "trackMachines": {},
+ "params": [
+  {"id": "dthing.length", "name": "Length", "short": "LEN", "category": "Sequencer", "scope": "unit",
+   "encoding": {"type": "band", "cc": 16, "step": 16}, "range": [0, 7],
+   "labels": ["1", "2", "3", "4", "5", "6", "7", "8"]},
+  {"id": "dthing.pattern", "name": "Pattern", "short": "PAT", "category": "Sequencer", "scope": "unit",
+   "encoding": {"type": "band", "cc": 17, "step": 16}, "range": [0, 6],
+   "labels": ["Normal", "Reverse", "Bounce", "Odds & Evens", "Shuffle", "Random", "Custom"]},
+  {"id": "dthing.clock", "name": "Clock Mult", "short": "CLK", "category": "Sequencer", "scope": "unit",
+   "encoding": {"type": "band", "cc": 18, "step": 16}, "range": [0, 6],
+   "labels": ["÷4", "÷3", "÷2", "×1", "×2", "×3", "×4"]}
+ ]
+}

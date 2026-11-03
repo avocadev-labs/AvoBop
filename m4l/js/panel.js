@@ -202,6 +202,7 @@ function setvalueof(text) {
 function adoptPreset(raw, pushParams) {
     var res = validatePreset(raw);
     if (!res.ok) { say(res.errors[0], true); return false; }
+    if (res.preset.target !== "rytm") { say("That preset is for the " + targetOf(res.preset).label + ", not the Rytm", true); return false; }
     preset = res.preset;
     dispatch(loadPreset(engine, preset));
     if (res.errors.length) say("Loaded with " + res.errors.length + " fixed field(s): " + res.errors[0], true);
@@ -544,7 +545,7 @@ function drawStrip() {
     text(info, x + STRIP_W - 6, y + 10, 7, tgt.ch > 0 ? C.dim : C.amber, true, 2);
     hit("inch", x + 110, y, STRIP_W - 110, 12, 0);
     segment(x + 4, y + 13, 96, 12, ["NORMAL", "CHROM"], chromatic ? 1 : 0, "trigmode");
-    var note = chromatic ? qd.chromaticNote : normalNote(qd);
+    var note = chromatic ? qd.chromaticNote : normalNote(preset, qd);
     var nx = x + 106, nw = STRIP_W - 110;
     rect(nx, y + 13, nw, 12, [0.03, 0.03, 0.035, 1], 2);
     text("‹", nx + 7, y + 22, 10, C.label, true, 1);
@@ -590,7 +591,7 @@ function drawMods() {
 
 function drawNoteOverlay() {
     var q = preset.selected, qd = quad(), x = GRID_X, w = VW - GRID_X - EDGE_X;
-    var chromatic = qd.triggerMode === "chromatic", note = chromatic ? qd.chromaticNote : normalNote(qd);
+    var chromatic = qd.triggerMode === "chromatic", note = chromatic ? qd.chromaticNote : normalNote(preset, qd);
     rect(x, 24, w, 104, C.recess, 3);
     strokeRect(x, 24, w, 104, C.edge, 3, 1);
     text("PAD " + qd.id + " › " + INSTRUMENTS[qd.instrument] + " · TRIGGER NOTE", x + 10, 38, 9, C.white, true, 0);
@@ -683,7 +684,7 @@ function onclick(x, y, button, cmd, shift, capslock, option, ctrl) {
         if (secondary) openNotes();
     } else if (h.id === "trigmode") {
         outlet(0, "setparam", "trig" + q, h.arg);
-        ui.octave = Math.floor((h.arg ? qd.chromaticNote : normalNote(qd)) / 12);
+        ui.octave = Math.floor((h.arg ? qd.chromaticNote : normalNote(preset, qd)) / 12);
     } else if (h.id === "notestep") {
         stepNote(h.arg);
     } else if (h.id === "noteopen") {
@@ -735,13 +736,13 @@ function onwheel(x, y, wheelX, wheelY) {
 function openNotes() {
     var qd = quad();
     ui.overlay = "note";
-    ui.octave = Math.floor((qd.triggerMode === "chromatic" ? qd.chromaticNote : normalNote(qd)) / 12);
+    ui.octave = Math.floor((qd.triggerMode === "chromatic" ? qd.chromaticNote : normalNote(preset, qd)) / 12);
     ui.dirty = true;
 }
 
 function stepNote(step) {
     var qd = quad();
-    setNote((qd.triggerMode === "chromatic" ? qd.chromaticNote : normalNote(qd)) + step);
+    setNote((qd.triggerMode === "chromatic" ? qd.chromaticNote : normalNote(preset, qd)) + step);
 }
 
 function setNote(n) {

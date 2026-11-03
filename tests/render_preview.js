@@ -5,6 +5,7 @@ const fs = require("fs");
 const path = require("path");
 const { execFileSync } = require("child_process");
 const { load } = require("./max_stubs");
+const core = require("../m4l/js/core.js");
 
 const ROOT = path.dirname(__dirname);
 const DEV = path.join(ROOT, "m4l", "device");
@@ -74,6 +75,16 @@ function editor(pageName) {
 }
 
 ["slot", "setup", "input", "preset", "monitor"].forEach(name => write("editor-" + name, editor(name), 440, 430));
+
+// the same editor in the D-Thing device's BOP mode: quadrant A's Pressure on Clock Mult
+["slot", "setup", "input"].forEach(name => {
+    const preset = core.defaultPreset("dthing");
+    Object.assign(preset.quadrants[0].mods[0], { enabled: true, source: "pressure", dest: "dthing.clock", max: 6 });
+    const ed = load(path.join(DEV, "avobop_editor.js"), { width: 440, height: 430 });
+    ed.send("editor", JSON.stringify({ preset: preset, slot: 0, monitor: [], helpers: [] }));
+    ed.send("page", name);
+    write("editor-dthing-" + name, ed, 440, 430);
+});
 
 const out = load(path.join(DEV, "avobop_out_panel.js"), { width: 150, height: 169 });
 out.send("channel", 2);

@@ -142,7 +142,7 @@ function paint() {
     hits = [];
     rect(0, 0, EW, EH, C.bg);
     var p = view.preset, qd = p.quadrants[p.selected], inst = p.instruments[qd.instrument];
-    txt("AVO BOP", 10, 18, 12, C.white, true, 0);
+    txt(p.target === "dthing" ? "AVO BOP · D-THING" : "AVO BOP", 10, 18, 12, C.white, true, 0);
     txt("PAD " + qd.id + " › " + inst.id + (inst.machine ? " · " + inst.machine : "") + "  —  " + p.name, EW - 10, 18, 9, C.label, true, 2);
     var tw = (EW - 20) / PAGES.length;
     for (var i = 0; i < PAGES.length; i++) button(PAGE_LABELS[i], 10 + i * tw, 26, tw - 4, "page", PAGES[i], curPage === PAGES[i]);
@@ -171,13 +171,15 @@ function drawSlot(p, qd) {
     y += 30;
     y = drawDestinations(p, slot, base, y);
     var top = slot.dest ? (resolveDest(p, p.selected, slot) || { range: [0, 127] }).range[1] : 127;
-    number("MIN", 10, y, 60, slot.min, base + "min", 0, top, 1);
-    number("MAX", 76, y, 60, slot.max, base + "max", 0, top, 1);
+    var vfmt = valueFormat(slot.dest);
+    number("MIN", 10, y, 60, slot.min, base + "min", 0, top, 1, vfmt);
+    number("MAX", 76, y, 60, slot.max, base + "max", 0, top, 1, vfmt);
     number("GAIN", 142, y, 60, slot.gain, base + "gain", 0, 4, 0.05, function (v) { return v.toFixed(2) + "×"; });
     number("OFFSET", 208, y, 60, slot.offset, base + "offset", -1, 1, 0.05, function (v) { return (v >= 0 ? "+" : "") + v.toFixed(2); });
     number("SMOOTH", 274, y, 60, slot.smoothing, base + "smoothing", 0, 0.99, 0.05, function (v) { return Math.round(v * 100) + "%"; });
     var auto = slot.dest ? resolveDest(p, p.selected, { dest: slot.dest, channel: 0 }) : null;
-    number("CHANNEL", 340, y, 90, slot.channel, base + "channel", 0, 16, 1, function (v) {
+    if (p.target === "dthing") txt("CH = D-Thing's", 340, y + 15, 8, C.dim, false, 0);   // one-channel unit
+    else number("CHANNEL", 340, y, 90, slot.channel, base + "channel", 0, 16, 1, function (v) {
         return v === 0 ? "auto (" + (auto ? chName(auto.ch) : "-") + ")" : "ch " + v;
     });
     y += 34;
@@ -187,13 +189,19 @@ function drawSlot(p, qd) {
     y += 30;
     txt("ON RELEASE", 10, y, 7, C.dim, true, 0);
     segment(10, y + 4, 260, ["HOLD LAST", "BASE VALUE", "ORIGINAL"], RELEASES.indexOf(slot.release), base + "release", RELEASES);
-    number("BASE", 280, y - 3, 60, slot.base, base + "base", 0, top, 1);
+    number("BASE", 280, y - 3, 60, slot.base, base + "base", 0, top, 1, vfmt);
     txt(slot.release === "original" ? (slot.original === null ? "original unknown: holds" : "original " + slot.original) : "",
         350, y + 15, 8, slot.original === null ? C.amber : C.label, false, 0);
 }
 
+/** Number labels for a destination with named options (D-Thing bands: "×2", "Bounce"); null = plain numbers. */
+function valueFormat(dest) {
+    var labels = dest && PARAMS[dest] ? PARAMS[dest].labels : null;
+    return labels ? function (v) { return labels[v] === undefined ? v : labels[v]; } : null;
+}
+
 function categories() {
-    var seen = ["All"], db = DB.params;
+    var seen = ["All"], db = targetOf(view.preset).db.params;
     for (var i = 0; i < db.length; i++) if (seen.indexOf(db[i].category) < 0) seen.push(db[i].category);
     return seen;
 }
@@ -227,13 +235,33 @@ function drawDestinations(p, slot, base, y) {
 }
 
 function encodingLabel(prm) {
+    if (prm.encoding.type === "band") return "CC " + prm.encoding.cc + " · " + prm.labels.length + " options";
     var e = prm.encoding, scope = { track: "trk", fx: "FX", perf: "PERF" }[prm.scope];
     return (e.type === "cc14" ? "CC " + e.cc + "/" + e.ccLsb : "CC " + e.cc) + " · NRPN " + e.nrpn[0] + ":" + e.nrpn[1] + " · " + scope;
 }
 
 // ---------------------------------------------------------------- SETUP page
 
+/** D-Thing SETUP: no channels or machines to set; what the unit needs for BOP's messages to act. */
+function drawSetupDthing(p) {
+    var y = PAGE_Y;
+    heading("OUTPUT  (D-Thing device, BOP mode)", y);
+    var lines = ["Sent through the D-Thing device on its own MIDI channel (its SETUP page), so the",
+        "unit hears exactly what the track sends. The D-Thing never answers: nothing here confirms",
+        "that the unit acted.", "",
+        "On the unit:  MIDI Mode menu item selected = the step notes play steps (any Clock switch).",
+        "Clock switch on MIDI = Length / Pattern / Clock Mult (CC16-18) act; otherwise ignored.", "",
+        "This edits the live remapping inside Max only. The BopPad's own preset (what each",
+        "quadrant sends) is set in the BopPad Editor; AVO BOP never writes the pad."];
+    for (var l = 0; l < lines.length; l++) txt(lines[l], 10, y + 22 + l * 13, 8, C.label, false, 0);
+    y += 22 + lines.length * 13 + 10;
+    heading("STEP NOTES  (fixed by the unit: any octave)", y);
+    var names = ["C", "D", "E", "F", "G", "A", "B♭", "B"];
+    for (var s = 0; s < names.length; s++) txt((s + 1) + " = " + names[s], 10 + s * 52, y + 20, 9, C.white, true, 0);
+}
+
 function drawSetup(p, qd) {
+    if (p.target === "dthing") return drawSetupDthing(p);
     var inst = p.instruments[qd.instrument];
     var gl = p.global, y = PAGE_Y;
     heading("OUTPUT", y);
@@ -276,11 +304,14 @@ function drawInput(p) {
     heading("BOPPAD QUADRANTS  (the channel each one sends on; NOTE tells quadrants on one channel apart)", y);
     for (var q = 0; q < 4; q++) {
         var qd = p.quadrants[q], qx = 10 + q * 106;
-        button(qd.id + " · " + INSTRUMENTS[qd.instrument], qx, y + 10, 100, "set", { path: "selected", value: q }, q === p.selected);
+        button(qd.id + " · " + p.instruments[qd.instrument].id, qx, y + 10, 100, "set", { path: "selected", value: q }, q === p.selected);
         number("IN CH", qx, y + 42, 48, qd.channel, "quadrants." + q + ".channel", 1, 16, 1);
         number("NOTE", qx + 52, y + 42, 48, qd.note, "quadrants." + q + ".note", -1, 127, 1, function (v) { return v < 0 ? "any" : v; });
+        // the Rytm assigns instruments on the device panel; the D-Thing has no AVO BOP panel, so its step is set here
+        if (p.target === "dthing") number("PLAYS STEP", qx, y + 76, 100, qd.instrument, "quadrants." + q + ".instrument", 0,
+            p.instruments.length - 1, 1, function (v) { return v + 1; });
     }
-    y += 76;
+    y += p.target === "dthing" ? 110 : 76;
     heading("WHAT THE BOPPAD PRESET SENDS FOR EACH SOURCE  (velocity = the note's velocity)", y);
     for (var i = 0; i < INPUT_NAMES.length; i++) {
         var name = INPUT_NAMES[i], spec = inp[name], ry = y + 14 + i * 34;
@@ -297,7 +328,7 @@ function drawInput(p) {
     heading("NOTES", y);
     var notes = ["The BopPad sends what its own preset says (BopPad Editor). docs/BOPPAD_SETUP.md lists",
         "the modlines that match this profile. AVO BOP never writes the BopPad.",
-        "Program / bank changes from the BopPad are dropped (they would switch Rytm patterns)."];
+        "Program / bank changes, clock and transport from the BopPad are dropped."];
     for (var n = 0; n < notes.length; n++) txt(notes[n], 10, y + 18 + n * 12, 8, C.label, false, 0);
 }
 
@@ -312,11 +343,16 @@ function drawPreset(p) {
     button("IMPORT…", 10, y + 12, 100, "do", "@import");
     button("EXPORT…", 116, y + 12, 100, "do", "@export");
     button("RESET TO DEFAULT", 222, y + 12, 140, "do", "@reset");
-    var notes = ["Saved with the Live set automatically, and continuously to",
-        "~/Documents/AVO BOP/last-session.avobop.json.",
-        "Exported .avobop.json files are the shared format for AVO BOP.app (docs/MAPPING.md).",
-        "Trigger mode, chromatic note, instrument and the MOD macros are Live parameters:",
-        "importing a preset sets them (and records automation when Live is recording)."];
+    var notes = p.target === "dthing"
+        ? ["Saved with the Live set (the D-Thing device's BOP map) and kept while the device",
+            "is in EXTERNAL, MIDI or INTERNAL. Every change acts at once: there is no Send step.",
+            "Exported .avobop.json files use the shared AVO BOP format (target: dthing);",
+            "Rytm presets can't be imported here, and D-Thing presets can't go into AVO BOP."]
+        : ["Saved with the Live set automatically, and continuously to",
+            "~/Documents/AVO BOP/last-session.avobop.json.",
+            "Exported .avobop.json files are the shared format for AVO BOP.app (docs/MAPPING.md).",
+            "Trigger mode, chromatic note, instrument and the MOD macros are Live parameters:",
+            "importing a preset sets them (and records automation when Live is recording)."];
     for (var n = 0; n < notes.length; n++) txt(notes[n], 10, y + 52 + n * 12, 8, C.label, false, 0);
 }
 
@@ -324,7 +360,8 @@ function drawPreset(p) {
 
 function drawMonitor() {
     var y = PAGE_Y;
-    heading("LAST MIDI  (IN = from the BopPad or a clip, OUT = to the Rytm)", y);
+    var dthing = view.preset.target === "dthing";
+    heading("LAST MIDI  (IN = from the BopPad or a clip, OUT = to the " + targetOf(view.preset).label + ")", y);
     rect(10, y + 8, EW - 20, 12 * 14 + 8, C.recess, 2);
     for (var i = 0; i < view.monitor.length; i++) {
         var line = view.monitor[i];
@@ -332,7 +369,7 @@ function drawMonitor() {
     }
     y += 12 * 14 + 30;
     txt("MIDI To: " + (view.midiTo || "?") + (view.midiToCh ? " · " + view.midiToCh : ""), 10, y, 9, C.label, true, 0);
-    txt("AVO BOP Out helpers: " + (view.helpers.length ? "ch " + view.helpers.join(", ") : "none"), 10, y + 16, 9, C.label, true, 0);
+    if (!dthing) txt("AVO BOP Out helpers: " + (view.helpers.length ? "ch " + view.helpers.join(", ") : "none"), 10, y + 16, 9, C.label, true, 0);
     button("REFRESH", 10, y + 28, 90, "refresh", 0);
 }
 

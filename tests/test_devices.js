@@ -4,6 +4,7 @@
 const path = require("path");
 const { load } = require("./max_stubs");
 const check = require("./check.js");
+const core = require("../m4l/js/core.js");
 
 const DEV = path.join(__dirname, "..", "m4l", "device");
 const HOME = "/Users/tester";
@@ -149,6 +150,29 @@ function panel(files) {
     dev2.files["/tmp/bad.json"] = "{\"format\":\"other\"}";
     dev2.send("import", "/tmp/bad.json");
     check.eq([dev2.ctx.preset.name, dev2.ctx.ui.warn], ["Imported", true], "a foreign file is refused with a warning");
+    dev2.files["/tmp/dthing.json"] = JSON.stringify(Object.assign(core.defaultPreset("dthing"), { name: "DT" }));
+    dev2.send("import", "/tmp/dthing.json");
+    check.eq([dev2.ctx.preset.name, dev2.ctx.preset.target], ["Imported", "rytm"], "a D-Thing preset is refused by AVO BOP");
+})();
+
+// ---------------------------------------------------------------- the same editor on a D-Thing preset (BOP mode)
+(function () {
+    const ed = load(path.join(DEV, "avobop_editor.js"), { width: 440, height: 430 });
+    ed.send("editor", JSON.stringify({ preset: core.defaultPreset("dthing"), slot: 0, monitor: [], helpers: [] }));
+    ["slot", "setup", "input", "preset", "monitor"].forEach(page => {
+        ed.send("page", page);
+        let ok = true;
+        try { ed.paint(); } catch (e) { ok = String(e); }
+        check.eq(ok, true, "D-Thing editor page " + page + " paints");
+    });
+    ed.send("page", "slot");
+    ed.paint();
+    const dests = ed.ctx.hits.filter(h => h.id === "dest").map(h => h.arg.value);
+    check.eq(dests, ["dthing.length", "dthing.pattern", "dthing.clock"], "D-Thing editor lists only CC16-18");
+    ed.send("page", "input");
+    ed.paint();
+    const step = ed.ctx.hits.filter(h => h.id === "num" && h.arg.path === "quadrants.1.instrument")[0];
+    check.eq(!!step && step.arg.hi === 7, true, "INPUT page picks each quadrant's step (1-8)");
 })();
 
 // ---------------------------------------------------------------- SPLIT output and the duplicate guard
