@@ -52,6 +52,10 @@ struct ParamCatalog {
     let dthing: ParamDB
     let byId: [String: Param]
 
+    /// No parameters at all (only a placeholder before the real catalog is loaded).
+    static let empty = ParamCatalog(rytm: ParamDB(params: [], trackMachines: [:], steps: nil, stepNotes: nil),
+                                    dthing: ParamDB(params: [], trackMachines: [:], steps: nil, stepNotes: nil))
+
     init(rytm: ParamDB, dthing: ParamDB) {
         self.rytm = rytm
         self.dthing = dthing
