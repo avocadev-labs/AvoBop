@@ -1,0 +1,28 @@
+import Foundation
+
+/// Test entry: `avobop-tests <repo root>`. Exit status 1 when any check fails.
+@main
+enum TestMain {
+    static func main() {
+        let args = CommandLine.arguments
+        let repo = URL(fileURLWithPath: args.count > 1 ? args[1] : FileManager.default.currentDirectoryPath)
+        let suites: [(String, (Check) throws -> Void)] = [
+            ("fixtures", { check in try FixtureTests.run(check, repo: repo, catalog: try catalog(repo)) }),
+            ("validation", { check in try ValidationTests.run(check, repo: repo, catalog: try catalog(repo)) }),
+            ("boppad", { check in try PadTests.run(check, repo: repo) }),
+            ("rows", { check in try RowTests.run(check, catalog: try catalog(repo)) }),
+        ]
+        var failed = false
+        for (name, run) in suites {
+            let check = Check()
+            do { try run(check) } catch { print("FAIL \(name): \(error)"); failed = true }
+            check.summary(name)
+            failed = failed || check.failed > 0
+        }
+        exit(failed ? 1 : 0)
+    }
+
+    private static func catalog(_ repo: URL) throws -> ParamCatalog {
+        try ParamCatalog.load(from: repo.appendingPathComponent("shared/params"))
+    }
+}
