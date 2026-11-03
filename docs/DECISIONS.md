@@ -1,0 +1,36 @@
+# Decisions
+
+**D1 — One engine, plain functions.** All mapping behaviour lives in `m4l/js/core.js` (ES5, no Max calls), driven by
+the preset JSON. Max and node run the same file; the Swift app reimplements it against `docs/MAPPING.md` and must pass
+`shared/fixtures/mapping.json`. Shared data (parameter DB, presets, fixtures), not shared code, is the contract.
+
+**D2 — Two output modes because Live sends one channel per track.** DIRECT = one track on the Rytm's AUTO channel:
+triggers are exact (notes 0–11 / 12–59 are channel-independent in meaning), CCs land on the Rytm's active track.
+SPLIT = AVO BOP Out helpers, one per channel, fed through `[s avobop.out]` / `[r avobop.out]` (global names on purpose).
+In SPLIT the main track's own output is muted while its MIDI To is a Rytm, so nothing is sent twice.
+
+**D3 — Normal trigger default = AUTO channel, note 0–11.** The manual documents the notes but not the receiving
+channel; AUTO is the reading consistent with "12–59 play the active track". The track-channel route is a SETUP option.
+Both are listed in `docs/HARDWARE_TESTS.md`.
+
+**D4 — The BopPad is configured by the user, not by AVO BOP.** Its output depends on its own preset; AVO BOP reads an
+input profile (CC 20–23 by default; channel/poly pressure also accepted as Pressure). No preset writes, no live
+parameter edits to the pad. Program/bank changes from the BopPad are dropped: on the Rytm they switch patterns.
+
+**D5 — Live parameters are the truth for performance fields.** Instrument, per-instrument Trigger + Chromatic Note,
+and Mod 1–4 On/Depth/Lo/Hi are hidden `live.*` parameters (automation, Push, recall). The rest of the preset is one
+hidden blob parameter, plus an autosave file in `~/Documents/AVO BOP/`. Mod Depth/Lo/Hi are per *slot*, not per
+instrument, so automating them never edits a stored instrument setting.
+
+**D6 — The panel jsui owns the state; the editor window is a view.** Edits come back as `edit <path> <json>` and go
+through `applyEdit` (re-validation of the whole preset), so both UIs share one rule set.
+
+**D7 — Trigger/modulation order.** At a note-on, velocity and initial-radius modulations are sent before the note, so
+the hit already carries them. Held notes remember their instrument and outgoing note: switching instruments never
+strands a note; two quadrants on the same Rytm note release it once, after the last.
+
+**D8 — Thin MIDI.** A destination's value is sent only when it changes; channel OFF destinations are not sent.
+
+**D9 — Latency risk accepted for now.** Max runs `[js]`/`[jsui]` in the low-priority thread, so a BopPad hit waits for
+the UI queue. Painting is throttled (33 ms, only when dirty). If hits feel late on hardware, move the note path into
+native Max objects with the panel only setting the target note/channel (`docs/HARDWARE_TESTS.md` T6).

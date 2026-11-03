@@ -1,0 +1,25 @@
+# AVO BOP — project notes
+
+BopPad → Analog Rytm MKII controller. Phase 1–4 = Max for Live (`m4l/`); phase 5 = SwiftUI menu bar app (not started).
+
+## Commands
+
+| Task | Command |
+|---|---|
+| All checks (quiet: failures + summaries) | `bash scripts/test.sh` |
+| Rebuild the devices only | `python3 -W error m4l/build_device.py` |
+| Rebuild the Rytm parameter DB | `python3 -W error tools/build_params.py` |
+| Refresh the shared default preset | `node tools/export_default.js` |
+| Install into Live's User Library | `sh scripts/install.sh` |
+| Render panel previews | `node tests/render_preview.js` → `build/preview-*.png` |
+
+## Rules
+
+- Generated files (`m4l/device/*`, `shared/params/rytm_params.json`, `shared/presets/Default.avobop.json`) are committed;
+  edit the sources (`m4l/js/*`, `m4l/build_device.py`, `tools/*`) and rerun `scripts/test.sh`.
+- `m4l/js/*.js` is ES5 (Max's classic js engine). `core.js` has no Max calls; it is the behaviour reference for the
+  Swift port together with `docs/MAPPING.md` and `shared/fixtures/mapping.json`.
+- Never add a Rytm parameter without a source (manual appendix C or a measurement): `docs/RESEARCH.md`.
+- A jsui global function named like an incoming message catches that message (Max dispatch): drawing helpers must not
+  be called `text`, `page`, `edit`, … (`editor.js` uses `txt`).
+- Generated patchers: background panels last, text fields first in `boxes` (Max draws the first box on top).
