@@ -18,8 +18,10 @@ struct PadState: Equatable {
     mutating func receive(_ sysex: [UInt8]) -> Int? {
         if let version = PadSysex.firmware(identityReply: sysex) { firmware = version; return nil }
         guard let dump = PadSysex.parseDump(sysex) else { return nil }
-        let index = expected > 0 ? PadSysex.storedSlots + 1 - expected : 0   // unrequested dumps are the edit buffer
+        var index = expected > 0 ? PadSysex.storedSlots + 1 - expected : 0   // unrequested dumps are the edit buffer
         if expected > 0 { expected -= 1 }
+        // A dropped dump would shift every later slot; stored slots carry their own number in preset_num.
+        if index > 0, (1...PadSysex.storedSlots).contains(dump.fields[0]) { index = dump.fields[0] }
         if index == 0 { editBuffer = dump.fields } else { slots[index - 1] = dump.fields }
         return index
     }
