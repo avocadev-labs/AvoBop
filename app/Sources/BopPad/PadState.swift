@@ -12,6 +12,12 @@ struct PadState: Equatable {
 
     var isReading: Bool { expected > 0 }
 
+    /// The stored slot 1–4 the edit buffer equals (field 0, preset_num, aside); nil = edited or unknown.
+    var matchingSlot: Int? {
+        guard let edit = editBuffer else { return nil }
+        return slots.firstIndex { $0.map { Array($0.dropFirst()) } == Array(edit.dropFirst()) }.map { $0 + 1 }
+    }
+
     /// Takes one SysEx message from the pad.
     /// - Returns: 0 when it was the edit buffer, 1–4 for a stored slot, nil when it was no preset dump
     @discardableResult

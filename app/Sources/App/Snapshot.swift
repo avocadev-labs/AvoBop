@@ -6,16 +6,20 @@ import SwiftUI
 enum Snapshot {
     /// - Parameters:
     ///   - path: where to write the PNG
+    ///   - tab: the tab to show ("rytm", "dthing" or "boppad"), or a built-in preset id ("dt3") to show its tab
     ///   - catalog: parameter databases
     /// - Returns: the exit status
     @MainActor
-    static func run(path: String, catalog: ParamCatalog) -> Int32 {
+    static func run(path: String, tab: String, catalog: ParamCatalog) -> Int32 {
         _ = NSApplication.shared
         NSApp.setActivationPolicy(.prohibited)
         let model = AppModel(catalog: catalog, io: nil)
-        model.preset = PresetStore.firstLaunchPreset(catalog)
-        model.showDemo(status: MidiStatus(padIn: true, padOut: true, output: nil, destinations: []),
-                       live: demoLive(), message: "Read the BopPad (firmware 3.0.3): A note 3 ch14 · B note 1 ch14 · C note 0 ch14 · D note 4 ch14")
+        let ids = BuiltInPresets.rytmIds + BuiltInPresets.dthingIds
+        let id = ids.contains(tab) ? tab : tab == "dthing" ? BuiltInPresets.dthingIds[0] : BuiltInPresets.rytmIds[0]
+        model.switchTo(id)
+        let shown = tab == "boppad" ? AppTab.boppad : AppTab.of(model.preset.target)
+        model.showDemo(status: MidiStatus(padIn: true, padOut: true, output: "Elektron Analog Rytm MKII", destinations: []),
+                       live: demoLive(), message: "Pad slot 1 active (confirmed by read-back)", tab: shown)
         let size = NSSize(width: AppConstants.Window.width, height: AppConstants.Window.height)
         let host = NSHostingView(rootView: MainView(model: model).frame(width: size.width, height: size.height))
         host.frame = NSRect(origin: .zero, size: size)

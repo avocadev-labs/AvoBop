@@ -79,6 +79,14 @@ enum PadFields {
         }))
     }
 
+    /// The fields with a new name (ASCII printable, cut to 16 characters, the rest zero).
+    static func withName(_ fields: [Int], _ name: String) -> [Int] {
+        var f = fields
+        let chars = name.unicodeScalars.filter { $0.value > 31 && $0.value < 127 }.prefix(nameLength).map { Int($0.value) }
+        for i in 0..<nameLength { f[nameBase + i] = i < chars.count ? chars[i] : 0 }
+        return f
+    }
+
     // MARK: AVO BOP input profile
 
     /// What a pad preset sends, as AVO BOP reads it (boppad.js padToInput): per source the first modline carrying it

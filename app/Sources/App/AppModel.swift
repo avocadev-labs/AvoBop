@@ -1,13 +1,23 @@
 import Combine
 import Foundation
 
-/// The app's state for the window: the preset being edited, the mapping rows, the live view, the pad and the ports.
-/// Edits go straight to the engine (held notes keep sounding); SAVE writes the preset file.
+/// The three main tabs (user request 2026-11-05).
+enum AppTab: String, CaseIterable {
+    case boppad = "BOPPAD", rytm = "ANALOG RYTM", dthing = "D-THING"
+
+    /// The device tab of a target.
+    static func of(_ target: TargetID) -> AppTab { target == .rytm ? .rytm : .dthing }
+}
+
+/// The app's state for the window: the active software preset, the mapping rows, the live view, the pad and the
+/// ports. Edits go straight to the engine (held notes keep sounding); SAVE writes the preset file. Switching presets
+/// keeps unsaved edits for the session, so switching back finds them.
 @MainActor
 final class AppModel: ObservableObject {
     let catalog: ParamCatalog
     let list: MappingList
     let store: PresetStore
+    let library: PresetLibrary
 
     @Published var preset: Preset { didSet { presetChanged(from: oldValue) } }
     @Published private(set) var dirty = false
@@ -15,15 +25,21 @@ final class AppModel: ObservableObject {
     @Published private(set) var pad = PadState()
     @Published private(set) var live = LiveSnapshot()
     @Published private(set) var message = ""
-    @Published private(set) var presetFiles: [URL] = []
-    @Published private(set) var currentFile: URL?
+    @Published private(set) var entries: [PresetEntry] = []
+    @Published private(set) var activeId = ""
+    @Published var tab = AppTab.rytm
     @Published var editing: RowID?
+    /// The quadrant whose trigger editor is open from the round pad.
+    @Published var padEditing: Int?
+    /// The pad slot a SWITCH asked for, until a read-back confirms it.
+    @Published private(set) var slotRequest: Int?
 
     private let io: MidiIO?
     private let engine: LiveEngine
     private var timers: [Timer] = []
     private var following = false
     private var writePending = false
+    private var sessionEdits: [String: Preset] = [:]
 
     /// - Parameters:
     ///   - catalog: parameter databases
@@ -33,36 +49,55 @@ final class AppModel: ObservableObject {
         self.io = io
         list = MappingList(catalog: catalog)
         store = PresetStore(catalog: catalog, folder: AppConstants.presetsFolder)
-        let (start, file, note) = AppModel.startingPreset(store)
-        preset = start
-        currentFile = file
-        message = note
-        engine = LiveEngine(preset: start, catalog: catalog) { bytes in io?.send(bytes) ?? false }
-        presetFiles = store.files()
+        library = PresetLibrary(store: store)
+        let all = library.entries()
+        let start = AppModel.startingEntry(all)
+        preset = start.preset
+        entries = all
+        activeId = start.id
+        tab = AppTab.of(start.target)
+        message = "Active preset: \(start.name)"
+        engine = LiveEngine(preset: start.preset, catalog: catalog) { bytes in io?.send(bytes) ?? false }
         guard let io else { return }
         io.onChannelMessage = { [engine] bytes in engine.input(bytes) }
         io.onSysex = { [weak self] bytes in Task { @MainActor in self?.padSysex(bytes) } }
         io.onStatus = { [weak self] status in Task { @MainActor in self?.statusChanged(status) } }
+        io.setOutput(outputRule)
         statusChanged(io.status)
         startTimers(io)
     }
 
-    var rows: [MappingRow] { list.rows(preset) }
+    /// The mapping rows in the performer's quadrant order (C, D, A, B), each quadrant's trigger first.
+    var rows: [MappingRow] {
+        let rank = { (q: Int) in MappingConstants.performanceOrder.firstIndex(of: q) ?? q }
+        return list.rows(preset).enumerated().sorted { (rank($0.element.quadrant), $0.offset) < (rank($1.element.quadrant), $1.offset) }
+            .map(\.element)
+    }
+    var target: TargetInfo { TargetInfo.of(preset.target, catalog) }
+    var activeEntry: PresetEntry? { entries.first { $0.id == activeId } }
+
+    /// The pad's slot as the tab bar shows it: the stored slot its edit buffer equals, or why that is not known.
+    var padSlotText: String {
+        guard midi.padConnected else { return "—" }
+        if let pending = slotRequest { return "\(pending)…" }
+        guard pad.editBuffer != nil else { return "?" }
+        return pad.matchingSlot.map(String.init) ?? "edited"
+    }
+
+    /// Presets of one device, built-ins first.
+    func entries(for target: TargetID) -> [PresetEntry] { entries.filter { $0.target == target } }
+
+    /// True when a preset has edits not saved yet (the active one, or one switched away from).
+    func isEdited(_ id: String) -> Bool { id == activeId ? dirty : sessionEdits[id] != nil }
 
     // MARK: start-up
 
-    private static func startingPreset(_ store: PresetStore) -> (Preset, URL?, String) {
-        if let path = UserDefaults.standard.string(forKey: AppConstants.DefaultsKey.lastPreset) {
-            let url = URL(fileURLWithPath: path)
-            if let res = try? store.load(url), res.ok {
-                return (res.preset, url, "Loaded \(url.lastPathComponent)" + AppModel.errorNote(res.errors))
-            }
-        }
-        return (PresetStore.firstLaunchPreset(store.catalog), nil, "New mapping from the pad's current notes (A CP, B SD, C BD, D BT)")
-    }
-
-    private static func errorNote(_ errors: [String]) -> String {
-        errors.isEmpty ? "" : " — \(errors.count) field(s) reset: \(errors[0])"
+    private static func startingEntry(_ all: [PresetEntry]) -> PresetEntry {
+        let defaults = UserDefaults.standard
+        if let id = defaults.string(forKey: AppConstants.DefaultsKey.lastPresetId), let e = all.first(where: { $0.id == id }) { return e }
+        if let path = defaults.string(forKey: AppConstants.DefaultsKey.lastPreset),
+           let e = all.first(where: { $0.url?.path == path }) { return e }
+        return all[0]   // AR 1
     }
 
     private func startTimers(_ io: MidiIO) {
@@ -86,16 +121,18 @@ final class AppModel: ObservableObject {
     private func presetChanged(from old: Preset) {
         guard preset != old else { return }
         engine.update(preset)
+        if preset.destination != old.destination || preset.target != old.target { io?.setOutput(outputRule) }
         if !following { dirty = true }
     }
 
     /// Adds a mapping row (to the quadrant of the row being edited, else A) and opens its editor.
     func addMapping() {
-        guard let (p, id) = list.add(preset, preferred: editing?.quadrant ?? 0) else {
+        guard let (p, id) = list.add(preset, preferred: editing?.quadrant ?? padEditing ?? 0) else {
             say("All 16 modulation slots are in use (4 per quadrant)")
             return
         }
         preset = p
+        padEditing = nil
         editing = id
     }
 
@@ -113,53 +150,110 @@ final class AppModel: ObservableObject {
         if editing == row { editing = id }
     }
 
-    // MARK: files
+    /// Closes whichever editor is open (a row's or the round pad's).
+    func closeEditor() {
+        editing = nil
+        padEditing = nil
+    }
 
-    /// Loads a preset file: sounding notes end, the input side follows the pad when its edit buffer is known.
+    // MARK: software presets
+
+    /// SWITCH: makes a preset the active one at once (software routing only). Unsaved edits of the preset being
+    /// left stay for the session. A preset with a hardware slot also selects that slot on the pad by Program Change,
+    /// which never changes what the slots hold.
+    func switchTo(_ id: String) {
+        guard id != activeId, let entry = entries.first(where: { $0.id == id }) else { return }
+        if dirty { sessionEdits[activeId] = preset }
+        let edited = sessionEdits.removeValue(forKey: id)
+        activate(edited ?? entry.preset, id: id, dirty: edited != nil)
+        say("Switched to \(entry.name)" + (edited != nil ? " (unsaved edits kept)" : ""))
+        if entry.preset.hardwareSlot > 0 { selectPadSlot(entry.preset.hardwareSlot) }
+    }
+
+    /// LOAD: reads a preset file from disk again (discarding unsaved edits of that preset) and activates it.
     func load(_ url: URL) {
         do {
             let res = try store.load(url)
             guard res.ok else { say("\(url.lastPathComponent): \(res.errors.first ?? "not a preset")"); return }
-            engine.load(res.preset)
-            following = true
-            preset = res.preset
-            if let fields = pad.editBuffer { preset = PadMatch.follow(fields, preset) }
-            following = false
-            dirty = false
-            currentFile = url
-            editing = nil
-            UserDefaults.standard.set(url.path, forKey: AppConstants.DefaultsKey.lastPreset)
+            let id = PresetLibrary.entryId(res.preset, url)
+            sessionEdits[id] = nil
+            if dirty && id != activeId { sessionEdits[activeId] = preset }
+            activate(res.preset, id: id, dirty: false)
             say("Loaded \(url.lastPathComponent)" + AppModel.errorNote(res.errors))
         } catch {
             say("Could not read \(url.lastPathComponent): \(error.localizedDescription)")
         }
     }
 
-    /// Writes the preset to `<name>.avobop.json` in the presets folder.
+    private func activate(_ next: Preset, id: String, dirty isDirty: Bool) {
+        engine.load(next)
+        following = true
+        preset = next
+        if let fields = pad.editBuffer { preset = PadMatch.follow(fields, preset) }
+        following = false
+        dirty = isDirty
+        activeId = id
+        closeEditor()
+        if tab != .boppad { tab = AppTab.of(next.target) }
+        guard let io else { return }   // the snapshot demo leaves the user's defaults alone
+        io.setOutput(outputRule)
+        UserDefaults.standard.set(id, forKey: AppConstants.DefaultsKey.lastPresetId)
+    }
+
+    /// SAVE: writes the active preset to `<name>.avobop.json` (a built-in saved this way overrides the built-in).
     func save() {
         do {
+            if preset.id.isEmpty { preset.id = UUID().uuidString }
             let url = try store.save(preset)
-            currentFile = url
             dirty = false
-            presetFiles = store.files()
-            UserDefaults.standard.set(url.path, forKey: AppConstants.DefaultsKey.lastPreset)
+            sessionEdits[activeId] = nil
+            activeId = PresetLibrary.entryId(preset, url)
+            reloadLibrary()
+            UserDefaults.standard.set(activeId, forKey: AppConstants.DefaultsKey.lastPresetId)
             say("Saved \(url.lastPathComponent)")
         } catch {
             say("Could not save: \(error.localizedDescription)")
         }
     }
 
-    func reloadFileList() { presetFiles = store.files() }
+    /// IMPORT: copies a preset file into the library under a free name and switches to it.
+    func importPreset(_ url: URL) {
+        do {
+            let (imported, file) = try library.importFile(url)
+            reloadLibrary()
+            switchTo(PresetLibrary.entryId(imported, file))
+            say("Imported \(url.lastPathComponent) as \(file.lastPathComponent)")
+        } catch {
+            say("Could not import \(url.lastPathComponent): \(error.localizedDescription)")
+        }
+    }
+
+    /// EXPORT: writes the active preset (with unsaved edits) to a chosen file.
+    func exportPreset(to url: URL) {
+        do {
+            try library.export(preset, to: url)
+            say("Exported \(preset.name) to \(url.lastPathComponent)")
+        } catch {
+            say("Could not export: \(error.localizedDescription)")
+        }
+    }
+
+    func reloadLibrary() { entries = library.entries() }
+
+    private static func errorNote(_ errors: [String]) -> String {
+        errors.isEmpty ? "" : " — \(errors.count) field(s) reset: \(errors[0])"
+    }
 
     // MARK: ports
 
-    /// Picks the output by name; nil = the first port whose name contains "Rytm".
-    func chooseOutput(_ name: String?) {
-        UserDefaults.standard.set(name, forKey: AppConstants.DefaultsKey.output)
-        io?.chooseOutput(name)
-    }
+    /// How the active preset finds its output: its own destination, else automatic for its device.
+    var outputRule: OutputRule { preset.destination.isEmpty ? .automatic(preset.target) : .named(preset.destination) }
 
-    var chosenOutput: String? { UserDefaults.standard.string(forKey: AppConstants.DefaultsKey.output) }
+    /// Sets the active preset's destination (nil = automatic). SAVE makes the preset remember it.
+    func chooseOutput(_ name: String?) {
+        preset.destination = name ?? ""
+        io?.setOutput(outputRule)
+    }
 
     private func statusChanged(_ status: MidiStatus) {
         let padAppeared = status.padConnected && !midi.padConnected
@@ -195,6 +289,41 @@ final class AppModel: ObservableObject {
         readPad()
     }
 
+    /// SWITCH PAD SLOT: Program Change slot−1 (verified on the pad 2026-11-05: PC 0–3 = slots 1–4, any channel),
+    /// then a read-back confirms the edit buffer now equals that slot. Nothing is written.
+    func selectPadSlot(_ slot: Int) {
+        guard MappingConstants.hardwareSlots.contains(slot) else { return }
+        guard let io, midi.padConnected else { say("BopPad not connected: pad slot \(slot) not selected"); return }
+        io.sendChannelToPad([0xC0 + UInt8(AppConstants.Pad.programChannel - 1), UInt8(slot - 1)])
+        slotRequest = slot
+        say("Selecting pad slot \(slot)…")
+        DispatchQueue.main.asyncAfter(deadline: .now() + AppConstants.Pad.programSettleSeconds) { [weak self] in self?.readPad() }
+    }
+
+    /// STORE TO PAD SLOT (explicitly confirmed in the UI): the pad's edit buffer, matched to the active preset as
+    /// WRITE TO PAD would, written into stored slot 1–4. The preset remembers the slot; SWITCH then selects it.
+    func storeToPadSlot(_ slot: Int) {
+        guard let io, midi.padConnected, MappingConstants.hardwareSlots.contains(slot) else { say("BopPad not connected"); return }
+        guard let fields = pad.editBuffer, let old = pad.slots[slot - 1] else { readPad(); say("Read the pad first, then store again"); return }
+        do { try AppModel.backup(old, slot: slot) } catch { say("Not stored: could not back up slot \(slot) (\(error.localizedDescription))"); return }
+        var stored = PadMatch.fieldsToWrite(fields, preset)
+        stored = PadFields.withName(stored, preset.name)
+        guard io.sendToPad(PadSysex.presetMessage(stored, slot: slot)) else { say("Could not send to the pad"); return }
+        preset.global.input = PadMatch.inputToWrite(preset)
+        preset.hardwareSlot = slot
+        say("Stored “\(preset.name)” in pad slot \(slot); reading back…")
+        selectPadSlot(slot)
+    }
+
+    /// Saves a slot's fields before it is overwritten (`~/Documents/AVO BOP/Backups/boppad-slot<n>-<time>.json`).
+    private static func backup(_ fields: [Int], slot: Int) throws {
+        let folder = AppConstants.backupsFolder
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let stamp = ISO8601DateFormatter().string(from: Date()).replacingOccurrences(of: ":", with: "-")
+        let json = JSON.object([("slot", .number(Double(slot))), ("fields", .array(fields.map { .number(Double($0)) }))])
+        try Data(json.serialized().utf8).write(to: folder.appendingPathComponent("boppad-slot\(slot)-\(stamp).json"))
+    }
+
     private func padSysex(_ bytes: [UInt8]) {
         guard let index = pad.receive(bytes) else { return }
         if index == 0, let fields = pad.editBuffer {
@@ -204,6 +333,12 @@ final class AppModel: ObservableObject {
         }
         guard !pad.isReading else { return }
         if writePending { writePending = false; writeToPad(); return }
+        if let slot = slotRequest {
+            slotRequest = nil
+            say(pad.matchingSlot == slot ? "Pad slot \(slot) active (confirmed by read-back)"
+                : "Pad slot \(slot) requested, but the edit buffer does not match it")
+            return
+        }
         say("Read the BopPad\(pad.firmware.map { " (firmware \($0))" } ?? ""): " +
             (pad.editBuffer.map { PadState.summary($0).map { $0.components(separatedBy: "  modline1")[0] }.joined(separator: " · ") } ?? ""))
     }
@@ -213,9 +348,10 @@ final class AppModel: ObservableObject {
     private func say(_ text: String) { message = text }
 
     /// Sets what the snapshot shows (no MIDI in snapshot mode).
-    func showDemo(status: MidiStatus, live demo: LiveSnapshot, message text: String) {
+    func showDemo(status: MidiStatus, live demo: LiveSnapshot, message text: String, tab shown: AppTab) {
         midi = status
         live = demo
         message = text
+        tab = shown
     }
 }

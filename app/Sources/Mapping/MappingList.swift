@@ -19,11 +19,26 @@ struct MappingList {
     }
 
     private func triggerRow(_ preset: Preset, _ q: Int) -> MappingRow {
-        let quad = preset.quadrants[q], t = routing.triggerTarget(preset, q)
-        return MappingRow(id: RowID(quadrant: q, slot: nil), element: .velocity,
-                          track: target(preset).instruments[quad.instrument], section: "TRIG",
-                          parameter: quad.triggerMode == .chromatic ? "chromatic" : "trig",
-                          message: "note \(t.note)", channel: t.channel, range: 0...127)
+        let quad = preset.quadrants[q], t = routing.triggerTarget(preset, q), info = target(preset)
+        let track = info.instruments[quad.instrument].replacingOccurrences(of: "STEP ", with: "S")   // fits the track column
+        func row(_ track: String, _ parameter: String, _ message: String, _ channel: Int) -> MappingRow {
+            MappingRow(id: RowID(quadrant: q, slot: nil), element: .velocity, track: track, section: "TRIG",
+                       parameter: parameter, message: message, channel: channel, range: 0...127)
+        }
+        guard preset.target == .dthing, let action = info.action(quad.action) else {
+            let name = quad.label.isEmpty ? (quad.triggerMode == .chromatic ? "chromatic" : "trig") : quad.label
+            return row(track, name, "note \(t.note)", t.channel)
+        }
+        let name = quad.label.isEmpty ? action.name : quad.label, notes = info.notes
+        switch action.kind {
+        case .step?: return row(track, name, "note \(t.note)", t.channel)
+        case .next?: return row("NEXT", name, "notes \(notes.first ?? 0)–\(notes.last ?? 0)", t.channel)
+        case .start?: return row("UNIT", name, "Start FA", MappingRow.systemChannel)
+        case .continue?: return row("UNIT", name, "Cont. FB", MappingRow.systemChannel)
+        case .stop?: return row("UNIT", name, "Stop FC", MappingRow.systemChannel)
+        case .fill?: return row("UNIT", name, "CC17 RND", t.channel)
+        case nil: return row("—", name, "unavailable", 0)
+        }
     }
 
     private func slotRow(_ preset: Preset, _ q: Int, _ s: Int) -> MappingRow? {

@@ -33,19 +33,4 @@ struct PresetStore {
             .trimmingCharacters(in: CharacterSet(charactersIn: ". ").union(.whitespaces))
         return (cleaned.isEmpty ? "Untitled" : cleaned) + AppConstants.presetExtension
     }
-
-    /// The first-launch mapping: the documented defaults, listening to the pad as it is set up (notes 3/1/0/4 on
-    /// channel 14) and playing the tracks those notes trigger. Quadrant A keeps the pressure/radius/velocity slots;
-    /// B–D keep velocity → decay only, because quadrants sharing one channel cannot tell their pressure apart.
-    static func firstLaunchPreset(_ catalog: ParamCatalog) -> Preset {
-        var p = PresetDefaults.preset(TargetInfo.of(.rytm, catalog))
-        p.name = AppConstants.FirstLaunch.name
-        for q in 0..<4 {
-            p.quadrants[q].channel = AppConstants.FirstLaunch.padChannel
-            p.quadrants[q].note = AppConstants.FirstLaunch.padNotes[q]
-            p.quadrants[q].instrument = AppConstants.FirstLaunch.instruments[q]
-            if q > 0 { p.quadrants[q].mods = p.quadrants[q].mods.map { $0.source == .velocity ? $0 : PresetDefaults.slot() } }
-        }
-        return p
-    }
 }

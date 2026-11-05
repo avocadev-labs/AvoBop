@@ -5,14 +5,14 @@ import Foundation
 enum Probe {
     /// - Returns: the exit status (0 = the pad answered with its edit buffer)
     static func run() -> Int32 {
-        let io = MidiIO(chosenOutput: UserDefaults.standard.string(forKey: AppConstants.DefaultsKey.output))
+        let io = MidiIO(rule: .automatic(.rytm))
         let lock = NSLock()
         var pad = PadState()
         io.onSysex = { bytes in lock.withLock { _ = pad.receive(bytes) } }
         let status = io.status
         print("AVO BOP probe")
         print("BopPad in:  \(status.padIn ? "found" : "NOT FOUND")   out: \(status.padOut ? "found" : "NOT FOUND")")
-        print("Output:     \(status.output ?? "none (no port named Rytm)")")
+        print("Output:     \(status.output ?? "none (no port named Rytm)") (automatic Rytm)")
         print("Ports:      \(status.destinations.map(\.name).joined(separator: ", "))")
         guard status.padConnected else { print("FAIL the BopPad is not connected"); return 1 }
 

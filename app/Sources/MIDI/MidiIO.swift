@@ -7,6 +7,24 @@ struct MidiPort: Hashable, Identifiable {
     var id: String { name }
 }
 
+/// How the output is found: a port by name, or the first port that looks like a target's device.
+enum OutputRule: Equatable {
+    case named(String)
+    case automatic(TargetID)
+
+    /// Port names an automatic rule accepts, best first (lowercased match).
+    static func candidates(_ target: TargetID) -> [(String) -> Bool] {
+        switch target {
+        case .rytm: return [{ $0.contains(MidiNames.rytmMatch) }]
+        case .dthing:
+            // the Companion translates (Run starts its own clock); else the unit's cable directly, as the Companion
+            // itself picks it (MIDI Hub's "D-Thing" port, then a DOREMiDi cable that is not the UMH host)
+            return [{ $0 == MidiNames.companionIn.lowercased() }, { $0.hasPrefix("d-thing") },
+                    { $0.hasPrefix("doremidi") && !$0.contains("umh") }]
+        }
+    }
+}
+
 /// Which ports are in use right now.
 struct MidiStatus: Equatable {
     var padIn = false
@@ -37,14 +55,14 @@ final class MidiIO: @unchecked Sendable {
     private var padSource: MIDIEndpointRef?
     private var padDestination: MIDIEndpointRef?
     private var output: MIDIEndpointRef?
-    private var chosenOutput: String?
+    private var rule: OutputRule
     private var assembler = SysexAssembler()
     private(set) var status = MidiStatus()
 
     /// Opens the CoreMIDI client and ports and looks for the devices once.
-    /// - Parameter chosenOutput: an output port name, nil = the first destination whose name contains "Rytm"
-    init(chosenOutput: String?) {
-        self.chosenOutput = chosenOutput
+    /// - Parameter rule: how the output is found
+    init(rule: OutputRule) {
+        self.rule = rule
         MIDIClientCreateWithBlock(MidiNames.client as CFString, &client) { [weak self] _ in self?.rescan() }
         MIDIInputPortCreateWithProtocol(client, MidiNames.inPort as CFString, ._1_0, &inPort) { [weak self] list, _ in
             self?.received(list)
@@ -53,9 +71,10 @@ final class MidiIO: @unchecked Sendable {
         rescan()
     }
 
-    /// Chooses the output by name (nil = automatic Rytm) and re-scans.
-    func chooseOutput(_ name: String?) {
-        lock.withLock { chosenOutput = name }
+    /// Changes how the output is found (a preset switch, the OUTPUT menu) and re-scans.
+    func setOutput(_ newRule: OutputRule) {
+        guard lock.withLock({ rule }) != newRule else { return }
+        lock.withLock { rule = newRule }
         rescan()
     }
 
@@ -66,11 +85,7 @@ final class MidiIO: @unchecked Sendable {
         let src = sources.first { MidiIO.name($0).lowercased().contains(MidiNames.padMatch) }
         let padDst = destinations.first { MidiIO.name($0).lowercased().contains(MidiNames.padMatch) }
         lock.lock()
-        let chosen = chosenOutput
-        let out = destinations.first { d in
-            let n = MidiIO.name(d)
-            return chosen.map { n == $0 } ?? n.lowercased().contains(MidiNames.rytmMatch)
-        }
+        let out = MidiIO.output(rule, destinations.filter { $0 != padDst })   // never the pad: no loop through it
         if src != padSource {
             if let old = padSource { MIDIPortDisconnectSource(inPort, old) }
             if let new = src { MIDIPortConnectSource(inPort, new, nil) }
@@ -90,13 +105,36 @@ final class MidiIO: @unchecked Sendable {
     @discardableResult
     func send(_ bytes: [UInt8]) -> Bool {
         guard let dest = lock.withLock({ output }) else { return false }
-        var words = UMP.channelWords(bytes)
+        return MidiIO.sendWords(outPort, dest, UMP.channelWords(bytes))
+    }
+
+    private static func sendWords(_ port: MIDIPortRef, _ dest: MIDIEndpointRef, _ words: [UInt32]) -> Bool {
+        var words = words
         guard !words.isEmpty else { return false }
         var list = MIDIEventList()
         let packet = MIDIEventListInit(&list, ._1_0)
         _ = MIDIEventListAdd(&list, MemoryLayout<MIDIEventList>.size, packet, 0, words.count, &words)
-        MIDISendEventList(outPort, dest, &list)
-        return true
+        return MIDISendEventList(port, dest, &list) == noErr
+    }
+
+    /// The destination a rule picks among the endpoints.
+    private static func output(_ rule: OutputRule, _ destinations: [MIDIEndpointRef]) -> MIDIEndpointRef? {
+        switch rule {
+        case .named(let name): return destinations.first { MidiIO.name($0) == name }
+        case .automatic(let target):
+            for accepts in OutputRule.candidates(target) {
+                if let d = destinations.first(where: { accepts(MidiIO.name($0).lowercased()) }) { return d }
+            }
+            return nil
+        }
+    }
+
+    /// Sends a channel message to the BopPad (Program Change 0–3 selects its stored slots 1–4).
+    /// - Returns: false when the pad is not connected
+    @discardableResult
+    func sendChannelToPad(_ bytes: [UInt8]) -> Bool {
+        guard let dest = lock.withLock({ padDestination }) else { return false }
+        return MidiIO.sendWords(outPort, dest, UMP.channelWords(bytes))
     }
 
     /// Sends one SysEx message to the BopPad.
@@ -146,4 +184,7 @@ enum MidiNames {
     static let outPort = "AVO BOP out"
     static let padMatch = "boppad"
     static let rytmMatch = "rytm"
+    /// The virtual input D-Thing Companion (standalone) publishes; it must not start with "D-Thing", or the
+    /// Companion's own output search would pick it and loop.
+    static let companionIn = "Companion In · D-Thing"
 }

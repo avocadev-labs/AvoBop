@@ -1,7 +1,7 @@
 import AppKit
 import SwiftUI
 
-/// Entry: `--probe` (headless pad check), `--snapshot <png>` (render the window), else the app.
+/// Entry: `--probe` (headless pad check), `--snapshot <png> [rytm|dthing|boppad|<built-in id>]` (render the window), else the app.
 @main
 enum AvoBopMain {
     static func main() {
@@ -13,7 +13,8 @@ enum AvoBopMain {
         }
         if let i = args.firstIndex(of: "--snapshot") {
             let path = i + 1 < args.count ? args[i + 1] : "screenshot.png"
-            exit(MainActor.assumeIsolated { Snapshot.run(path: path, catalog: catalog) })
+            let tab = i + 2 < args.count ? args[i + 2] : "rytm"
+            exit(MainActor.assumeIsolated { Snapshot.run(path: path, tab: tab, catalog: catalog) })
         }
         claimMenuBarInstance("com.avocado.avobop")
         AvoBopApp.catalog = catalog
@@ -28,7 +29,7 @@ struct AvoBopApp: App {
     @StateObject private var model: AppModel
 
     init() {
-        let io = MidiIO(chosenOutput: UserDefaults.standard.string(forKey: AppConstants.DefaultsKey.output))
+        let io = MidiIO(rule: .automatic(.rytm))   // the model sets the active preset's rule at once
         _model = StateObject(wrappedValue: AppModel(catalog: AvoBopApp.catalog ?? .empty, io: io))
     }
 

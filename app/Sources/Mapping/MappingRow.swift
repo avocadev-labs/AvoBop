@@ -22,6 +22,9 @@ struct MappingRow: Identifiable, Equatable {
     /// The parameter's value range (0…127 for a trigger's velocity).
     let range: ClosedRange<Int>
 
+    /// `channel` of a system real-time message (D-Thing Start/Stop), which has none.
+    static let systemChannel = -1
+
     var quadrant: Int { id.quadrant }
     var isTrigger: Bool { id.slot == nil }
 }
@@ -31,8 +34,29 @@ enum RowLabels {
     static let sections: [String: String] = [
         "Synth": "SYN", "Sample": "SMPL", "Filter": "FLTR", "Amp": "AMP", "LFO": "LFO", "FX Send": "SEND",
         "Track": "TRK", "FX Delay": "DLY", "FX Reverb": "REV", "FX Dist": "DIST", "FX Comp": "COMP",
-        "Performance": "PERF", "Sequencer": "SEQ",
+        "Performance": "PERF", "Sequencer": "SEQ", "Trig": "TRIG",
     ]
+
+    /// The parameter-menu sections (user request 2026-11-05): the database's finer categories folded into the
+    /// Rytm's pages. Track Level sits with AMP; the per-track Delay/Reverb sends with FX.
+    static let groups: [String: String] = [
+        "Trig": "TRIG", "Synth": "SYNTH", "Sample": "SAMPLE", "Filter": "FILTER", "Amp": "AMP", "Track": "AMP",
+        "LFO": "LFO", "FX Send": "FX", "FX Delay": "FX", "FX Reverb": "FX", "FX Dist": "FX", "FX Comp": "FX",
+        "Performance": "PERF", "Sequencer": "SEQUENCER",
+    ]
+    static let groupOrder = ["TRIG", "SYNTH", "SAMPLE", "FILTER", "AMP", "LFO", "FX", "PERF", "SEQUENCER"]
+
+    static func group(_ category: String) -> String { groups[category] ?? category.uppercased() }
+
+    /// Where a parameter's value lands, for the menu: the machine's own slot, the quadrant's track, the FX track, …
+    static func scopeTag(_ p: Param) -> String {
+        switch p.scope {
+        case .track: return p.machines != nil ? "machine" : "track"
+        case .fx: return "FX track"
+        case .perf: return "perf"
+        case .unit: return "unit"
+        }
+    }
 
     /// What the pad does, in the words of the mapping list.
     static func element(_ source: ModSource) -> String {
@@ -73,5 +97,5 @@ enum RowLabels {
         }
     }
 
-    static func channel(_ ch: Int) -> String { ch < 1 ? "OFF" : "ch\(ch)" }
+    static func channel(_ ch: Int) -> String { ch == MappingRow.systemChannel ? "—" : ch < 1 ? "OFF" : "ch\(ch)" }
 }

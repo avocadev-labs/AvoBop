@@ -60,7 +60,7 @@ struct MappingRowView: View {
                 .font(Theme.mono(12)).foregroundStyle(Theme.text)
                 .frame(width: RowLayout.message, alignment: .leading)
             Text(RowLabels.channel(row.channel))
-                .font(Theme.mono(12)).foregroundStyle(row.channel < 1 ? Theme.warning : Theme.text)
+                .font(Theme.mono(12)).foregroundStyle(row.channel == 0 ? Theme.warning : Theme.text)
                 .frame(width: RowLayout.channel, alignment: .leading)
             // in parentheses when no output took it (no Rytm connected)
             Text(lastSent.map { $0.delivered ? "\($0.value)" : "(\($0.value))" } ?? "–")

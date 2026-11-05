@@ -9,18 +9,22 @@ enum AppConstants {
         FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Documents/AVO BOP/Presets", isDirectory: true)
     }
 
-    enum DefaultsKey {
-        static let lastPreset = "lastPresetPath"
-        static let output = "outputName"
+    /// Copies of pad slots taken before STORE overwrites them.
+    static var backupsFolder: URL {
+        FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Documents/AVO BOP/Backups", isDirectory: true)
     }
 
-    /// The pad as found on 2026-11-04 (firmware 3.0.3): A–D send notes 3/1/0/4 on channel 14, which are the Rytm
-    /// AUTO-channel trigs of CP, SD, BD and BT. A first launch maps the quadrants to those tracks.
-    enum FirstLaunch {
-        static let name = "BopPad Rytm"
-        static let padChannel = 14
-        static let padNotes = [3, 1, 0, 4]
-        static let instruments = [3, 1, 0, 4]   // CP SD BD BT
+    enum DefaultsKey {
+        /// The file of the last preset, before preset ids (read once, so an older install starts where it was).
+        static let lastPreset = "lastPresetPath"
+        static let lastPresetId = "lastPresetId"
+    }
+
+    /// Selecting the pad's stored slots (Program Change 0–3; measured 2026-11-05 on firmware 3.0.3: channels 1 and 16
+    /// both work, the manual names none).
+    enum Pad {
+        static let programChannel = 1
+        static let programSettleSeconds = 0.3   // then the read-back that confirms the switch
     }
 
     /// Timing of the live view and the engine.
@@ -35,7 +39,7 @@ enum AppConstants {
     }
 
     enum Window {
-        static let width = 980.0
+        static let width = 1220.0
         static let height = 640.0
     }
 }
