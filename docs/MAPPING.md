@@ -7,7 +7,7 @@ produce exactly those bytes). Data: `shared/params/rytm_params.json`, `shared/pa
 ## Preset (`format: "avobop.preset"`, `version: 3`)
 
 ```
-target rytm|dthing (absent = rytm) · name, selected (0–3: the quadrant the UI edits; playing never depends on it)
+target rytm|dthing (absent = rytm; `syntrx` presets have their own schema: docs/SYNTRX.md, M4L only) · name, selected (0–3: the quadrant the UI edits; playing never depends on it)
 global: outputMode direct|split · autoChannel 1–16 (14) · fxChannel 0–16 (13) · perfChannel 0–16 (15)
         trackChannels[12] 0–16 (1–12; 0 = OFF) · normalTriggerChannel auto|track · chromaticChannel auto|track
         input: pressure/radius/initialRadius/relativeRadius:

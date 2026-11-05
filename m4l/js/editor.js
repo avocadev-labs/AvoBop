@@ -176,15 +176,16 @@ function heading(s, y) { txt(s, 10, y, 8, C.dim, true, 0); rect(10, y + 4, EW - 
 function paint() {
     hits = [];
     rect(0, 0, EW, EH, C.bg);
-    var p = view.preset, qd = p.quadrants[p.selected], inst = p.instruments[qd.instrument];
+    var p = view.preset, qd = p.quadrants[p.selected], sx = p.target === SYNTRX, inst = sx ? null : p.instruments[qd.instrument];
     setAccent(curPage === "boppad" && view.pad ? view.pad.quad : p.selected);
-    lightTitle(p.target === "dthing" ? "AVO BOP · D-THING" : "AVO BOP", 10, 19, 16);
-    txt("PAD " + qd.id + " › " + inst.id + (inst.machine ? " · " + inst.machine : "") + "  —  " + p.name, EW - 10, 18, 9, C.label, true, 2);
+    lightTitle(p.target === "dthing" || sx ? "AVO BOP · " + deviceLabel(p) : "AVO BOP", 10, 19, 16);
+    txt("PAD " + qd.id + " › " + quadName(p, p.selected) + (inst && inst.machine ? " · " + inst.machine : "") + "  —  " + p.name,
+        EW - 10, 18, 9, C.label, true, 2);
     var tw = (EW - 20) / PAGES.length;
     for (var i = 0; i < PAGES.length; i++) button(PAGE_LABELS[i], 10 + i * tw, 26, tw - 4, "page", PAGES[i], curPage === PAGES[i]);
     if (curPage !== "slot" && curPage !== "preset" && curPage !== "boppad") txt("search / name field (MOD, BOPPAD and PRESET pages)", TEXT_X + TEXT_W + 10, TEXT_Y + 14, 8, C.faint, false, 0);
-    if (curPage === "slot") drawSlot(p, qd);
-    else if (curPage === "setup") drawSetup(p, qd);
+    if (curPage === "slot") { if (sx) drawXYSlot(p, qd); else drawSlot(p, qd); }
+    else if (curPage === "setup") { if (sx) drawSetupSyntrx(p); else drawSetup(p, qd); }
     else if (curPage === "input") drawInput(p);
     else if (curPage === "boppad") drawBoppad();
     else if (curPage === "preset") drawPreset(p);
@@ -341,7 +342,7 @@ function drawInput(p) {
     heading("BOPPAD QUADRANTS  (the channel each one sends on; NOTE tells quadrants on one channel apart)", y);
     for (var q = 0; q < 4; q++) {
         var qd = p.quadrants[q], qx = 10 + q * 106;
-        button(qd.id + " · " + p.instruments[qd.instrument].id, qx, y + 10, 100, "set", { path: "selected", value: q }, q === p.selected);
+        button(qd.id + " · " + quadName(p, q), qx, y + 10, 100, "set", { path: "selected", value: q }, q === p.selected);
         number("IN CH", qx, y + 42, 48, qd.channel, "quadrants." + q + ".channel", 1, 16, 1);
         number("NOTE", qx + 52, y + 42, 48, qd.note, "quadrants." + q + ".note", -1, 127, 1, function (v) { return v < 0 ? "any" : v; });
         // the Rytm assigns instruments on the device panel; the D-Thing has no AVO BOP panel, so its step is set here
@@ -509,17 +510,126 @@ function drawPreset(p) {
     button("IMPORT…", 10, y + 12, 100, "do", "@import");
     button("EXPORT…", 116, y + 12, 100, "do", "@export");
     button("RESET TO DEFAULT", 222, y + 12, 140, "do", "@reset");
-    var notes = p.target === "dthing"
-        ? ["Saved with the Live set (the D-Thing device's BOP map) and kept while the device",
-            "is in EXTERNAL, MIDI or INTERNAL. Every change acts at once: there is no Send step.",
-            "Exported .avobop.json files use the shared AVO BOP format (target: dthing);",
-            "Rytm presets can't be imported here, and D-Thing presets can't go into AVO BOP."]
-        : ["Saved with the Live set automatically, and continuously to",
-            "~/Documents/AVO BOP/last-session.avobop.json.",
-            "Exported .avobop.json files are the shared format for AVO BOP.app (docs/MAPPING.md).",
+    var shared = ["Each DEVICE tab keeps its own preset; all three are saved with the Live set and",
+        "continuously to ~/Documents/AVO BOP/last-session.avobop.json. EXPORT writes this tab's preset;",
+        "IMPORT puts a preset on the tab of its device and switches to it."];
+    var notes = p.target === SYNTRX
+        ? shared.concat(["SYNTRX presets (target: syntrx) are M4L-only for now: AVO BOP.app does not play them.",
+            "The MOD 1-4 macros (On / Depth / Lo / Hi) are Live parameters and act on SYNTRX slots too."])
+        : p.target === "dthing"
+        ? shared.concat(["D-Thing presets use the shared format (target: dthing): what the pad plays is sent",
+            "on this track's MIDI To (the D-Thing device's track)."])
+        : shared.concat(["Exported .avobop.json files are the shared format for AVO BOP.app (docs/MAPPING.md).",
             "Trigger mode, chromatic note, instrument and the MOD macros are Live parameters:",
-            "importing a preset sets them (and records automation when Live is recording)."];
+            "importing a preset sets them (and records automation when Live is recording)."]);
     for (var n = 0; n < notes.length; n++) txt(notes[n], 10, y + 52 + n * 12, 8, C.label, false, 0);
+    if (p.target !== SYNTRX) return;
+    y += 52 + notes.length * 12 + 12;
+    heading("SYNTRX FACTORY PRESETS  (loading one replaces this tab's preset; RESET = 01)", y);
+    for (var i = 0; i < SYNTRX_FACTORY_NAMES.length; i++) {
+        var name = SYNTRX_FACTORY_NAMES[i];
+        button(name, 10 + (i % 2) * 215, y + 12 + Math.floor(i / 2) * 26, 205, "set", { path: "@factory", value: i }, name === p.name);
+    }
+}
+
+// ---------------------------------------------------------------- SYNTRX II pages
+
+function msFmt(v) { return v + " ms"; }
+function pctFmt(v) { return Math.round(v * 100) + "%"; }
+var CURVE_LABELS = ["LINEAR", "EXP", "LOG", "S"];
+var RETURN_LABELS = ["HOLD LAST", "CENTRE", "BASE", "TIMED"];
+
+/** MOD page for a SYNTRX slot: source -> axis window, then envelope, slew and release processors. */
+function drawXYSlot(p, qd) {
+    var s = view.slot, slot = qd.mods[s], base = "quadrants." + p.selected + ".mods." + s + ".";
+    for (var k = 0; k < SLOTS; k++) button("MOD " + (k + 1), 230 + k * 51, TEXT_Y, 48, "slot", k, k === s);
+    var y = PAGE_Y;
+    toggle("ENABLED", 10, y, slot.enabled, base + "enabled");
+    txt(fit(xySlotSummary(p, p.selected, s), 10, 210), 100, y + 11, 10, slot.enabled ? C.accent : C.dim, true, 0);
+    for (var q = 0; q < 4; q++) button(QUADRANTS[q], 330 + q * 26, y - 3, 24, "set", { path: "selected", value: q }, q === p.selected);
+    y += 24;
+    txt("SOURCE", 10, y, 7, C.dim, true, 0);
+    segment(10, y + 4, EW - 20, SOURCE_SHORT, SOURCES.indexOf(slot.source), base + "source", SOURCES);
+    y += 30;
+    txt("AXIS", 10, y, 7, C.dim, true, 0);
+    segment(10, y + 4, 160, ["X", "Y", "X+Y"], XY_AXES.indexOf(slot.axis), base + "axis", XY_AXES);
+    number("FROM", 186, y, 60, slot.min, base + "min", 0, 127, 1);
+    number("TO", 252, y, 60, slot.max, base + "max", 0, 127, 1);
+    number("RANDOM", 318, y, 60, slot.random, base + "random", 0, 1, 0.05, pctFmt);
+    y += 32;
+    txt("CURVE", 10, y, 7, C.dim, true, 0);
+    segment(10, y + 4, 200, CURVE_LABELS, CURVES.indexOf(slot.curve), base + "curve", CURVES);
+    toggle("INVERT", 226, y + 5, slot.invert, base + "invert");
+    txt("64 = centre · TO < FROM = downward", 300, y + 15, 8, C.dim, false, 0);
+    y += 30;
+    heading("ENVELOPE  (started by the pad's hit; times × ENV TIME on SETUP)", y);
+    toggle("ON", 10, y + 21, slot.env.on, base + "env.on");
+    number("ATTACK", 60, y + 15, 60, slot.env.attack, base + "env.attack", 0, 10000, 5, msFmt);
+    number("DECAY", 126, y + 15, 60, slot.env.decay, base + "env.decay", 0, 10000, 10, msFmt);
+    number("AMOUNT", 192, y + 15, 56, slot.env.amount, base + "env.amount", 0, 1, 0.05, pctFmt);
+    segment(256, y + 19, 174, ["RESTART", "LEGATO"], XY_RETRIGGERS.indexOf(slot.env.retrigger), base + "env.retrigger", XY_RETRIGGERS);
+    y += 46;
+    txt("DECAY CURVE", 10, y, 7, C.dim, true, 0);
+    segment(10, y + 4, 200, CURVE_LABELS, CURVES.indexOf(slot.env.curve), base + "env.curve", CURVES);
+    y += 34;
+    heading("SLEW  (ms for a full 0–127 sweep; 0 = instant)", y);
+    number("RISE", 10, y + 15, 60, slot.slew.rise, base + "slew.rise", 0, 10000, 5, msFmt);
+    number("FALL", 76, y + 15, 60, slot.slew.fall, base + "slew.fall", 0, 10000, 5, msFmt);
+    number("AMOUNT", 142, y + 15, 60, slot.slew.amount, base + "slew.amount", 0, 1, 0.05, pctFmt);
+    y += 46;
+    heading("ON RELEASE  (the pad's last note ends)", y);
+    segment(10, y + 19, 260, RETURN_LABELS, XY_RETURNS.indexOf(slot.ret.mode), base + "ret.mode", XY_RETURNS);
+    number("BASE", 280, y + 15, 60, slot.ret.base, base + "ret.base", 0, 127, 1);
+    number("TIME", 346, y + 15, 70, slot.ret.time, base + "ret.time", 0, 10000, 10, msFmt);
+    var why = { hold: "keeps its last value until the next hit or RESET", center: "slews back to the centre, then lets go",
+        base: "slews to BASE and rests there", timed: "glides to BASE in TIME (BASE 64 = centre, then lets go)" };
+    txt(why[slot.ret.mode], 10, y + 52, 8, C.label, false, 0);
+}
+
+/** SETUP page for the SYNTRX: where the joystick goes, how pads combine, the pads' notes, the suggested matrix. */
+function drawSetupSyntrx(p) {
+    var gl = p.global, y = PAGE_Y;
+    heading("OUTPUT  (DIN MIDI in only: the SYNTRX never answers)", y);
+    segment(10, y + 13, 120, ["DIRECT", "SPLIT"], gl.outputMode === "split" ? 1 : 0, "global.outputMode", ["direct", "split"]);
+    number("CHANNEL", 140, y + 10, 56, gl.channel, "global.channel", 1, 16, 1);
+    number("CC X", 202, y + 10, 56, gl.ccX, "global.ccX", 0, 119, 1);
+    number("CC Y", 264, y + 10, 56, gl.ccY, "global.ccY", 0, 119, 1);
+    number("CENTRE", 326, y + 10, 56, gl.center, "global.center", 0, 127, 1);
+    var lines = gl.outputMode === "split"
+        ? ["One AVO BOP Out per channel in use (MIDI To = the SYNTRX cable). Pads with OUT CH play there."]
+        : ["MIDI To = the SYNTRX's USB-MIDI cable on CHANNEL: Live sends a track on one channel.",
+            "CC X / CC Y must match the synth's MIDI settings (firmware default 70 / 71)."];
+    for (var l = 0; l < lines.length; l++) txt(lines[l], 10, y + 44 + l * 11, 8, C.label, false, 0);
+    y += 68;
+    heading("JOYSTICK MIX  (several pads on one axis)", y);
+    txt("X", 10, y + 24, 9, C.white, true, 0);
+    segment(24, y + 13, 180, ["LAST", "MAX", "SUM", "AVG"], XY_POLICIES.indexOf(gl.policyX), "global.policyX", XY_POLICIES);
+    txt("Y", 226, y + 24, 9, C.white, true, 0);
+    segment(240, y + 13, 180, ["LAST", "MAX", "SUM", "AVG"], XY_POLICIES.indexOf(gl.policyY), "global.policyY", XY_POLICIES);
+    txt("LAST = latest touch · MAX = largest deflection · SUM = deflections added, clipped · AVG = mean", 10, y + 42, 8, C.dim, false, 0);
+    number("SMOOTH", 10, y + 52, 70, gl.smooth, "global.smooth", 0, 2000, 10, msFmt);
+    number("ENV TIME", 86, y + 52, 70, gl.envScale, "global.envScale", 0.25, 4, 0.05, function (v) { return "×" + v.toFixed(2); });
+    number("MAX RATE", 162, y + 52, 70, gl.rateMs, "global.rateMs", 2, 100, 1, function (v) { return "1 / " + v + " ms"; });
+    y += 84;
+    heading("PADS  (note, out channel, velocity / pressure response)", y);
+    for (var q = 0; q < 4; q++) {
+        var qd = p.quadrants[q], qx = 10 + q * 106, path = "quadrants." + q + ".";
+        button(qd.id + " · " + quadName(p, q), qx, y + 10, 100, "set", { path: "selected", value: q }, q === p.selected);
+        toggle("NOTE", qx, y + 36, qd.noteOn, path + "noteOn");
+        number("NOTE #", qx, y + 60, 48, qd.outNote, path + "outNote", 0, 127, 1, noteName);
+        number("OUT CH", qx + 52, y + 60, 48, qd.outChannel, path + "outChannel", 0, 16, 1, function (v) { return v === 0 ? "= " + gl.channel : v; });
+        txt("VEL", qx, y + 98, 7, C.dim, true, 0);
+        cycle(qx + 24, y + 89, 76, 13, CURVE_LABELS, CURVES, qd.velocityCurve, { path: path + "velocityCurve" });
+        txt("PRES", qx, y + 115, 7, C.dim, true, 0);
+        cycle(qx + 24, y + 106, 76, 13, CURVE_LABELS, CURVES, qd.pressureCurve, { path: path + "pressureCurve" });
+    }
+    y += 128;
+    heading("MATRIX PINS TO SET ON THE SYNTRX  (MIDI cannot set pins)", y);
+    var pins = p.matrix.length ? p.matrix : [{ source: "Joystick X", dest: "?", gain: 1 }];
+    for (var i = 0; i < pins.length && i < 3; i++) {
+        txt(pins[i].source + "  ›  " + pins[i].dest + "   gain " + pins[i].gain, 10, y + 18 + i * 12, 9, C.white, true, 0);
+    }
+    if (p.notes) txt(fit(p.notes, 8, EW - 20), 10, y + 20 + Math.min(pins.length, 3) * 12, 8, C.dim, false, 0);
 }
 
 // ---------------------------------------------------------------- MONITOR page
@@ -527,7 +637,7 @@ function drawPreset(p) {
 function drawMonitor() {
     var y = PAGE_Y;
     var dthing = view.preset.target === "dthing";
-    heading("LAST MIDI  (IN = from the BopPad or a clip, OUT = to the " + targetOf(view.preset).label + ")", y);
+    heading("LAST MIDI  (IN = from the BopPad or a clip, OUT = to the " + deviceLabel(view.preset) + ")", y);
     rect(10, y + 8, EW - 20, 12 * 14 + 8, C.recess, 2);
     for (var i = 0; i < view.monitor.length; i++) {
         var line = view.monitor[i];

@@ -101,6 +101,21 @@ write("editor-boppad-offline", editor("boppad"), 440, 430);
     write("editor-dthing-" + name, ed, 440, 430);
 });
 
+// SYNTRX II tab: pads A and C held (velocity envelope on X, pressure on Y), then pad B's note overlay
+function syntrx(dev) {
+    dev.send("edit", "@device", JSON.stringify("syntrx"));
+    dev.send("midito", "DOREMiDi", "Ch. 1");
+    bytes(dev, [0x90, 36, 120, 0xB0, 20, 100, 0x92, 36, 70, 0xB2, 20, 60]);
+}
+write("panel-syntrx", panel(syntrx), 760, 169);
+write("panel-syntrx-note", panel(dev => {
+    syntrx(dev);
+    dev.send("edit", "selected", "1");
+    dev.ctx.openNotes();
+}), 760, 169);
+write("panel-dthing", panel(dev => dev.send("edit", "@device", JSON.stringify("dthing"))), 760, 169);
+["slot", "setup", "preset"].forEach(name => write("editor-syntrx-" + name, editor(name, syntrx), 440, 430));
+
 const out = load(path.join(DEV, "avobop_out_panel.js"), { width: 150, height: 169 });
 out.send("channel", 2);
 out.send("midito", "Elektron Analog Rytm MKII", "Ch. 2");

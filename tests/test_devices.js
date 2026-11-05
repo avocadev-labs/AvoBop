@@ -137,12 +137,13 @@ function panel(files) {
         "the blob parameter restores the preset");
     dev.ctx.autosave();
     const saved = dev.files[HOME + "/Documents/AVO BOP/last-session.avobop.json"];
-    check.eq(JSON.parse(saved).name, "Live Set A", "autosave writes ~/Documents/AVO BOP/last-session.avobop.json");
+    check.eq([JSON.parse(saved).format, JSON.parse(saved).device, JSON.parse(saved).presets.rytm.name],
+        ["avobop.session", "rytm", "Live Set A"], "autosave writes every device's preset to ~/Documents/AVO BOP/last-session.avobop.json");
     const dev3 = panel({ [HOME + "/Documents/AVO BOP/last-session.avobop.json"]: saved });
     check.eq(dev3.ctx.preset.name, "Live Set A", "a new device restores the last session");
     dev.send("export", "Macintosh HD:/Users/tester/Desktop/set a");
     check.eq(JSON.parse(dev.files["Macintosh HD:/Users/tester/Desktop/set a.avobop.json"]).format, "avobop.preset", "export adds .avobop.json");
-    const big = JSON.parse(saved);
+    const big = JSON.parse(dev.files["Macintosh HD:/Users/tester/Desktop/set a.avobop.json"]);
     big.name = "Imported";
     dev2.files["/tmp/x.json"] = JSON.stringify(big);
     dev2.send("import", "/tmp/x.json");
@@ -152,7 +153,44 @@ function panel(files) {
     check.eq([dev2.ctx.preset.name, dev2.ctx.ui.warn], ["Imported", true], "a foreign file is refused with a warning");
     dev2.files["/tmp/dthing.json"] = JSON.stringify(Object.assign(core.defaultPreset("dthing"), { name: "DT" }));
     dev2.send("import", "/tmp/dthing.json");
-    check.eq([dev2.ctx.preset.name, dev2.ctx.preset.target], ["Imported", "rytm"], "a D-Thing preset is refused by AVO BOP");
+    check.eq([dev2.ctx.device, dev2.ctx.preset.name, dev2.ctx.bank.rytm.name], ["dthing", "DT", "Imported"],
+        "a D-Thing preset goes to the D-THING tab; the Rytm preset is kept");
+})();
+
+// ---------------------------------------------------------------- the editor on the SYNTRX II tab, wired to a panel
+(function () {
+    const dev = panel();
+    dev.send("edit", "@device", JSON.stringify("syntrx"));
+    const ed = load(path.join(DEV, "avobop_editor.js"), { width: 440, height: 430 });
+    const sync = () => ed.send("editor", dev.out.filter(o => o[1] === "editor").pop()[2]);
+    /** Clicks the editor control sending `value` to `path` and hands its edit to the panel, like the patcher does. */
+    const press = function (pathName, value) {
+        ed.paint();
+        const h = ed.ctx.hits.filter(x => x.arg && x.arg.path === pathName && JSON.stringify(x.arg.value) === JSON.stringify(value))[0];
+        if (!h) throw new Error("no editor control " + pathName + " = " + value);
+        ed.ctx.onclick(h.x + h.w / 2, h.y + h.h / 2, 1, 0, 0);
+        ed.out.filter(o => o[1] === "edit" && !o.sent).forEach(o => { o.sent = true; dev.send("edit", o[2], o[3]); });
+        sync();
+    };
+    sync();
+    ["slot", "setup", "input", "preset", "monitor"].forEach(page => {
+        ed.send("page", page);
+        let ok = true;
+        try { ed.paint(); } catch (e) { ok = String(e); }
+        check.eq(ok, true, "SYNTRX editor page " + page + " paints");
+    });
+    ed.send("page", "slot");
+    press("quadrants.0.mods.0.ret.mode", "timed");
+    press("quadrants.0.mods.0.axis", "xy");
+    check.eq([dev.ctx.preset.quadrants[0].mods[0].ret.mode, dev.ctx.preset.quadrants[0].mods[0].axis], ["timed", "xy"],
+        "MOD page: return mode and axis reach the panel");
+    ed.send("page", "setup");
+    press("global.policyY", "average");
+    press("global.outputMode", "split");
+    check.eq([dev.ctx.preset.global.policyY, dev.ctx.preset.global.outputMode], ["average", "split"], "SETUP page: mix and output");
+    ed.send("page", "preset");
+    press("@factory", 3);
+    check.eq(dev.ctx.preset.name, "04 RHYTHMIC CHAOS", "PRESET page loads a factory preset");
 })();
 
 // ---------------------------------------------------------------- the same editor on a D-Thing preset (BOP mode)
@@ -332,6 +370,102 @@ function panel(files) {
     const noteHit = ed.ctx.hits.filter(h => h.id === "num" && h.arg.pad && h.arg.pad.what === "note")[0];
     ed.ctx.onwheel(noteHit.x + 2, noteHit.y + 2, 0, 1, 0, 0);
     check.eq(JSON.parse(ed.out.pop()[3]), { what: "note", q: 0, n: 0, value: 49 }, "the wheel on a note cell sends @pad.set");
+})();
+
+// ---------------------------------------------------------------- devices: SYNTRX II tab, independent presets
+(function () {
+    const dev = panel();
+    const wheel = function (id, dir) {
+        dev.paint();
+        const h = dev.ctx.hits.filter(x => x.id === id)[0];
+        if (!h) throw new Error("no hit " + id);
+        dev.ctx.onwheel(h.x + h.w / 2, h.y + h.h / 2, 0, dir);
+        dev.pump();
+    };
+    const notes = () => dev.take("midi").filter(m => (m[0] & 0xE0) === 0x80);
+    dev.send("edit", "name", JSON.stringify("My Rytm"));
+    const params = dev.out.filter(o => o[1] === "setparam").length;
+    dev.take("midi");
+    dev.click("device", 1);
+    check.eq([dev.ctx.device, dev.ctx.preset.target, dev.ctx.preset.name], ["syntrx", "syntrx", "01 PERCUSSIVE XY"],
+        "the SYNTRX II tab plays the SYNTRX preset (factory 01 on a fresh device)");
+    check.eq(dev.out.filter(o => o[1] === "setparam").length, params, "the SYNTRX tab leaves the Pad parameters alone");
+    dev.paint();
+    check.eq(["recenter", "ccx", "ccy", "polx", "poly", "joy"].every(id => dev.ctx.hits.some(h => h.id === id)) &&
+        !dev.ctx.hits.some(h => h.id === "inst"), true, "the joystick panel replaces the instrument grid");
+
+    dev.bytes(0x90, 36, 100);
+    check.eq(dev.take("midi"), [[176, 70, 114], [176, 71, 64], [144, 36, 100]],
+        "A hit: velocity envelope -> joystick X (CC 70), Y engaged at the centre, then the note");
+    dev.bytes(0x80, 36, 0);
+    check.eq(notes(), [[128, 36, 0]], "release: note-off");
+    dev.send("param", "inst0", 5);
+    check.eq([dev.ctx.bank.rytm.quadrants[0].instrument, dev.ctx.preset.quadrants[0].instrument], [0, undefined],
+        "a Pad Instrument parameter echo does not touch either preset while the SYNTRX plays");
+
+    dev.bytes(0x90, 36, 127);
+    dev.take("midi");
+    dev.click("recenter");
+    check.eq(dev.take("midi"), [[176, 70, 64]], "RESET CENTRE sends X back to 64 (Y already there)");
+    dev.bytes(0x80, 36, 0);
+    wheel("ccx", 1);
+    check.eq(dev.ctx.preset.global.ccX, 72, "wheel on CC X skips CC Y's 71");
+    dev.click("polx");
+    check.eq(dev.ctx.preset.global.policyX, "sum", "click on MIX X: MAX -> SUM");
+    dev.click("quad", 1, { ctrl: 1 });
+    dev.click("noteon", 1);
+    check.eq([dev.ctx.ui.overlay, dev.ctx.preset.quadrants[1].noteOn], ["note", false], "pad B note overlay: NOTE OFF");
+    dev.click("noteclose");
+
+    dev.send("edit", "@factory", "2");
+    check.eq([dev.ctx.preset.name, dev.ctx.preset.quadrants[0].noteOn, dev.ctx.preset.global.ccX], ["03 DRONE MORPH", false, 70],
+        "editor loads factory 03 (the whole preset: CC X back to 70)");
+    dev.send("edit", "global.channel", "3");
+    dev.take("midi");
+    dev.bytes(0x90, 36, 100);
+    check.eq(notes(), [], "DRONE: the pad plays no note");
+    dev.send("active", 0);
+    dev.send("active", 1);
+    dev.take("midi");
+
+    dev.click("device", 0);
+    check.eq([dev.ctx.device, dev.ctx.preset.name, dev.out.filter(o => o[1] === "setparam").length - params],
+        ["rytm", "My Rytm", 12], "back on RYTM: its own preset, Pad parameters pushed again");
+    dev.click("device", 2);
+    check.eq([dev.ctx.device, dev.ctx.preset.target], ["dthing", "dthing"], "the D-THING tab plays a D-Thing preset");
+    dev.bytes(0x90, 36, 100);
+    check.eq(notes(), [[144, 60, 100]], "D-Thing: pad A plays step 1 (C4) on its channel");
+    dev.bytes(0x80, 36, 0);
+    dev.click("device", 1);
+    check.eq([dev.ctx.preset.name, dev.ctx.preset.global.channel], ["03 DRONE MORPH", 3], "the SYNTRX preset survived both switches");
+
+    const dev2 = panel();
+    dev2.ctx.setvalueof(dev.ctx.getvalueof());
+    check.eq([dev2.ctx.device, dev2.ctx.preset.name, dev2.ctx.bank.rytm.name], ["syntrx", "03 DRONE MORPH", "My Rytm"],
+        "the Live set blob restores every device's preset and the active tab");
+    const dev3 = panel();
+    dev3.ctx.setvalueof(JSON.stringify(Object.assign(core.defaultPreset(), { name: "Old Set" })));
+    check.eq([dev3.ctx.device, dev3.ctx.preset.name, dev3.ctx.bank.syntrx.name], ["rytm", "Old Set", "01 PERCUSSIVE XY"],
+        "a set saved before the device tabs (one Rytm preset) still loads");
+})();
+
+(function () {
+    const dev = panel();
+    dev.click("device", 1);
+    dev.take("midi");
+    dev.bytes(0x90, 36, 127);
+    dev.take("midi");
+    dev.send("edit", "global.ccY", "74");
+    check.eq(dev.take("midi"), [[176, 70, 64]], "a joystick CC change recentres every deflected axis first (X here)");
+    dev.send("edit", "global.ccX", "75");
+    check.eq(dev.take("midi"), [], "already centred: changing CC X sends nothing");
+    dev.bytes(0x80, 36, 0);
+    dev.send("edit", "global.ccX", "74");
+    check.eq([dev.ctx.preset.global.ccX, dev.ctx.ui.warn], [75, true], "CC X = CC Y is refused");
+    dev.send("edit", "@reset", "0");
+    check.eq([dev.ctx.device, dev.ctx.preset.name], ["syntrx", "01 PERCUSSIVE XY"], "RESET on the SYNTRX tab = factory 01");
+    dev.send("edit", "@device", JSON.stringify("rytm"));
+    check.eq(dev.ctx.device, "rytm", "the editor can switch devices");
 })();
 
 check.summary("devices");

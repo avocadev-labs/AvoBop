@@ -17,6 +17,20 @@ Nothing below has been run; everything else was checked in node (`scripts/test.s
 | T11 | Import / Export dialogs, `.avobop.json` round trip | | |
 | T12 | Each physical quadrant lights its own wedge, and A–D sit where the panel draws them | hit each quadrant | change QUAD_ANGLES / the BopPad preset's channels |
 
+## AVO BOP device — SYNTRX II tab (2026-11-05, docs/SYNTRX.md)
+
+Not yet run: engine and panel are checked in node only (`tests/test_syntrx.js`, `tests/test_devices.js`).
+
+| # | Check | How | If it fails |
+|---|---|---|---|
+| S1 | Tabs switch without losing either preset; Pad parameters untouched while on SYNTRX II | edit both, switch back and forth, save + reopen the set | `adoptStored` / `selectDevice` |
+| S2 | SYNTRX hears the pad: MIDI To = DOREMiDi on the synth's channel, 01 PERCUSSIVE XY, hit A → note | MONITOR page shows `OUT 144 36 …` | channel / Note Offset on the synth |
+| S3 | CC 70 / 71 move the joystick CV (pins X → Filter Frequency, Y → Output ch. level 1 set by hand) | press A: Y sweeps; hit B: Y jumps and decays | CC X / CC Y in the synth's MIDI settings |
+| S4 | 64 is really "no offset" (the joystick lever's sound is unchanged after RESET CENTRE) | RESET CENTRE with the lever centred | CENTRE on SETUP |
+| S5 | No stuck deflection: release, device off, tab switch, preset load all leave the joystick centred | | |
+| S6 | MIDI traffic stays thin: ≤ ~100 CC/s per axis during pressure rolls; no audible zipper on Filter Frequency | MONITOR, play rolls | raise SMOOTH or MAX RATE |
+| S7 | Live keeps sending the CCs when the jsui is hidden (scheduler = Task, not the frame loop) | collapse the device while playing | |
+
 ## AVO BOP app — device presets (2026-11-05)
 
 Done on hardware: **H1** Program Change 0–3 selects BopPad slots 1–4 (firmware 3.0.3; PC on channel 16 and on

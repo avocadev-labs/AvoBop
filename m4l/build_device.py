@@ -4,7 +4,8 @@
 
 AVO BOP signal paths (docs/DECISIONS.md):
   in        [midiin] -> "byte n" -> panel (core.js assembles messages; clips on the track replay through the same path)
-  panel     the jsui owns the preset (hidden blob parameter "State") and translates at once — no Send step. outlet 0:
+  panel     the jsui owns one preset per device — Rytm, SYNTRX II, D-Thing (hidden blob parameter "State") — and
+            translates at once — no Send step. outlet 0:
               midi <bytes>      -> load gate -> [iter] -> [midiout] (the track's MIDI To)
               split <ch> <…>    -> load gate -> [s avobop.out] (AVO BOP Out helpers, SPLIT mode)
               setparam <n> <v>  -> the hidden Live parameter n, whose output comes back as "param n v"
@@ -43,8 +44,8 @@ INSTRUMENTS = ["BD", "SD", "RS", "CP", "BT", "LT", "MT", "HT", "CH", "OH", "CY",
 QUADRANTS = ["A", "B", "C", "D"]
 QUAD_DEFAULTS = [0, 1, 8, 9]  # BD, SD, CH, OH — DEFAULT_QUAD_INSTRUMENTS in js/core.js
 SCRIPTS = {  # generated script -> parts (core.js is prefixed with the parameter database)
-    "avobop_panel.js": ["core.js", "boppad.js", "panel.js"],
-    "avobop_editor.js": ["core.js", "boppad.js", "editor.js"],
+    "avobop_panel.js": ["core.js", "boppad.js", "syntrx.js", "panel.js"],
+    "avobop_editor.js": ["core.js", "boppad.js", "syntrx.js", "editor.js"],
     "avobop_route.js": ["route.js"],
     "avobop_out_panel.js": ["out_panel.js"],
     "avobop_engine.js": ["core.js"],  # the engine alone, for devices that embed it (D-Thing's BOP mode vendors it)
@@ -278,14 +279,16 @@ def build_main():
     p.line(t_poll, done, 0)
     p.line(done, panel)
 
-    desc = ("AVO BOP — Keith McMillen BopPad > Elektron Analog Rytm MKII performance controller. Each of the BopPad's four "
+    desc = ("AVO BOP — Keith McMillen BopPad > Elektron Analog Rytm MKII / Erica Synths SYNTRX II / D-Thing performance "
+            "controller; the DEVICE tabs pick the target and each keeps its own preset. SYNTRX II: the quadrants play notes "
+            "and drive joystick X / Y (CC 70 / 71) through envelopes, slews and return modes. Rytm: each of the BopPad's four "
             "quadrants A-D is assigned one of the 12 Rytm instruments and plays it at once (normal trig note or chromatic "
             "note, no Send button); four modulation slots per quadrant turn Velocity, Pressure, Radius, Initial and "
             "Relative Radius into Rytm CC / NRPN messages from the manual's appendix C. Pad instruments, trigger modes, "
             "chromatic notes and Mod On/Depth/Lo/Hi are automatable. DIRECT output: MIDI To = Rytm on its AUTO channel; "
             "SPLIT: AVO BOP Out helpers per channel.")
     return {"patcher": patcher_dict(p, [80.0, 80.0, 1600.0, 1000.0], openrect=[0.0, 0.0, float(W), float(H)],
-                                    devicewidth=float(W), description=desc, digest="BopPad to Analog Rytm MKII",
+                                    devicewidth=float(W), description=desc, digest="BopPad to Analog Rytm MKII, SYNTRX II, D-Thing",
                                     tags="BopPad Keith McMillen Elektron Analog Rytm MIDI")}
 
 

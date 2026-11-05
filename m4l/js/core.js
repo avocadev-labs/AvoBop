@@ -614,8 +614,9 @@ function clone(obj) { return JSON.parse(JSON.stringify(obj)); }
 
 /** Sets one preset field by dotted path ("quadrants.0.mods.1.dest") and re-validates the whole preset, so both UIs
  *  share one set of rules. Nothing changes when the result would not validate.
+ *  @param {function} [validate]  the target's validator (validatePreset when omitted; syntrx.js has its own)
  *  @return {{ok: boolean, preset: object, errors: string[]}} */
-function applyEdit(preset, path, value) {
+function applyEdit(preset, path, value, validate) {
     var draft = clone(preset), keys = String(path).split("."), node = draft;
     for (var i = 0; i < keys.length - 1; i++) {
         node = node[keys[i]];
@@ -624,7 +625,7 @@ function applyEdit(preset, path, value) {
     var last = keys[keys.length - 1];
     if (!(last in node)) return { ok: false, preset: preset, errors: ["no field " + path] };
     node[last] = value;
-    var res = validatePreset(draft);
+    var res = (validate || validatePreset)(draft);
     if (!res.ok || res.errors.length) return { ok: false, preset: preset, errors: res.errors };
     return res;
 }
@@ -670,5 +671,10 @@ if (typeof module !== "undefined") {
         assignInstrument: assignInstrument, loadPreset: loadPreset, triggerTarget: triggerTarget, normalNote: normalNote,
         shapeValue: shapeValue, resolveDest: resolveDest, encodeValue: encodeValue, noteName: noteName,
         slotSummary: slotSummary, destinations: destinations, defaultSlot: defaultSlot, createParser: createParser,
-        applyEdit: applyEdit, clone: clone, scopeChannel: scopeChannel };
+        applyEdit: applyEdit, clone: clone, scopeChannel: scopeChannel,
+        // shared with syntrx.js (in Max the scripts are concatenated and see these directly)
+        PRESET_FORMAT: PRESET_FORMAT, PRESET_VERSION: PRESET_VERSION, clamp: clamp, isNum: isNum, applyCurve: applyCurve,
+        readInt: readInt, readNum: readNum, readEnum: readEnum, defaultInput: defaultInput, defaultMacro: defaultMacro,
+        validateInputSource: validateInputSource, classifyExpression: classifyExpression,
+        quadrantForNote: quadrantForNote, quadrantForChannel: quadrantForChannel };
 }

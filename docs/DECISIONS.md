@@ -75,3 +75,15 @@ Companion standalone's virtual input *Companion In (D-Thing)*, which turns the m
 controls (Run starts its clock, CCs move its knobs). Hardware slots: SELECT = Program Change (measured: PC 0–3 =
 slots 1–4), confirmed by read-back; STORE is the only slot write, confirmed in a dialog and preceded by a backup.
 Software presets never write to the pad. The BopPad is never an output (the running build had its output set to it).
+
+**D15 — SYNTRX II tab and expressive joystick engine (2026-11-05, user request "SYNTRX II expressive performance
+integration").** The Max device gets DEVICE tabs RYTM / SYNTRX II / D-THING and keeps one preset per device (`bank`,
+saved as an `avobop.session` blob and autosave; single-preset sets and autosaves still load). The SYNTRX engine lives in
+its own pure ES5 module `m4l/js/syntrx.js` instead of `core.js`, so the Rytm / D-Thing contract (`docs/MAPPING.md`,
+`shared/fixtures/mapping.json`) and the Swift port stay unchanged; `docs/SYNTRX.md` is its contract. The only MIDI
+path into the synth's modulation is joystick CC X / CC Y (firmware defaults 70 / 71, 64 = no offset): AVO BOP never
+claims to set matrix pins and presets only suggest them. Several pads on one axis combine by a per-axis policy (LAST /
+MAX / SUM / AVERAGE) with deterministic tie-breaks; CCs are deduplicated and rate-limited per axis; every path that
+could leave the joystick deflected (reset, CC/channel change, device off, preset load, tab switch) re-centres it.
+The Pad Instrument / Trigger / Note Live parameters belong to the Rytm / D-Thing presets and are left alone while the
+SYNTRX plays; the Mod 1–4 macros act on every device. AVO BOP now also plays D-Thing presets (D-THING tab).

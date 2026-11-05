@@ -4232,8 +4232,8 @@
    169.0
   ],
   "devicewidth": 760.0,
-  "description": "AVO BOP — Keith McMillen BopPad > Elektron Analog Rytm MKII performance controller. Each of the BopPad's four quadrants A-D is assigned one of the 12 Rytm instruments and plays it at once (normal trig note or chromatic note, no Send button); four modulation slots per quadrant turn Velocity, Pressure, Radius, Initial and Relative Radius into Rytm CC / NRPN messages from the manual's appendix C. Pad instruments, trigger modes, chromatic notes and Mod On/Depth/Lo/Hi are automatable. DIRECT output: MIDI To = Rytm on its AUTO channel; SPLIT: AVO BOP Out helpers per channel.",
-  "digest": "BopPad to Analog Rytm MKII",
+  "description": "AVO BOP — Keith McMillen BopPad > Elektron Analog Rytm MKII / Erica Synths SYNTRX II / D-Thing performance controller; the DEVICE tabs pick the target and each keeps its own preset. SYNTRX II: the quadrants play notes and drive joystick X / Y (CC 70 / 71) through envelopes, slews and return modes. Rytm: each of the BopPad's four quadrants A-D is assigned one of the 12 Rytm instruments and plays it at once (normal trig note or chromatic note, no Send button); four modulation slots per quadrant turn Velocity, Pressure, Radius, Initial and Relative Radius into Rytm CC / NRPN messages from the manual's appendix C. Pad instruments, trigger modes, chromatic notes and Mod On/Depth/Lo/Hi are automatable. DIRECT output: MIDI To = Rytm on its AUTO channel; SPLIT: AVO BOP Out helpers per channel.",
+  "digest": "BopPad to Analog Rytm MKII, SYNTRX II, D-Thing",
   "tags": "BopPad Keith McMillen Elektron Analog Rytm MIDI"
  }
 }

@@ -1,6 +1,6 @@
 # AVO BOP — project notes
 
-BopPad → Analog Rytm MKII controller. Phase 1–4 = Max for Live (`m4l/`); phase 5 = the standalone SwiftUI app AVO BOP (`app/`, `app/README.md`).
+BopPad → Analog Rytm MKII / SYNTRX II / D-Thing controller (DEVICE tabs in the M4L device). Phase 1–4 = Max for Live (`m4l/`); phase 5 = the standalone SwiftUI app AVO BOP (`app/`, `app/README.md`).
 AVO BOP Link (`link/`, Swift CLI) relays the BopPad's SysEx so the device can read/write its presets (`docs/LINK.md`).
 
 ## Commands
@@ -27,6 +27,8 @@ AVO BOP Link (`link/`, Swift CLI) relays the BopPad's SysEx so the device can re
   edit the sources (`m4l/js/*`, `m4l/build_device.py`, `tools/*`) and rerun `scripts/test.sh`.
 - `m4l/js/boppad.js` = the BopPad Editor's preset format and SysEx (ES5, no Max calls); never change a byte without
   `docs/BOPPAD_PROTOCOL.md` and `tests/test_boppad.js` agreeing.
+- `m4l/js/syntrx.js` = the SYNTRX II target (M4L only, contract `docs/SYNTRX.md`); it is not part of the Swift port.
+  Arrays from validated presets: check with `Array.isArray` (the node stubs inject another realm's `Array`).
 - `m4l/js/*.js` is ES5 (Max's classic js engine). `core.js` has no Max calls; it is the behaviour reference for the
   Swift port (`app/Sources/Engine`) together with `docs/MAPPING.md` and `shared/fixtures/mapping.json`: change both
   and rerun `scripts/test.sh` and `app/test.sh`.
