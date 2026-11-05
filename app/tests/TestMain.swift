@@ -14,6 +14,7 @@ enum TestMain {
             ("rows", { check in try RowTests.run(check, catalog: try catalog(repo)) }),
             ("devices", { check in try DeviceTests.run(check, catalog: try catalog(repo)) }),
             ("library", { check in try LibraryTests.run(check, repo: repo, catalog: try catalog(repo)) }),
+            ("link", { check in LinkTests.run(check) }),
         ]
         var failed = false
         for (name, run) in suites {

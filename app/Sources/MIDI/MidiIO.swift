@@ -29,6 +29,8 @@ enum OutputRule: Equatable {
 struct MidiStatus: Equatable {
     var padIn = false
     var padOut = false
+    /// The pad's output port name, as the Max device's link status shows it.
+    var padPort: String?
     /// The output in use (the Rytm or the chosen port); nil = none found.
     var output: String?
     /// Every destination, for the output menu.
@@ -93,7 +95,7 @@ final class MidiIO: @unchecked Sendable {
         }
         padDestination = padDst
         output = out
-        status = MidiStatus(padIn: src != nil, padOut: padDst != nil, output: out.map(MidiIO.name),
+        status = MidiStatus(padIn: src != nil, padOut: padDst != nil, padPort: padDst.map(MidiIO.name), output: out.map(MidiIO.name),
                             destinations: destinations.map { MidiPort(name: MidiIO.name($0)) })
         let current = status
         lock.unlock()

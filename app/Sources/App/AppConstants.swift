@@ -27,6 +27,14 @@ enum AppConstants {
         static let programSettleSeconds = 0.3   // then the read-back that confirms the switch
     }
 
+    /// The OSC link to the AVO BOP Max device (docs/LINK.md; same values as link/main.swift).
+    enum Link {
+        static let listenPort: UInt16 = 47480   // device -> app
+        static let replyPort: UInt16 = 47481    // app -> device
+        static let statusSeconds = 1.0
+        static let fragmentBytes = 120          // SysEx bytes per datagram, small for Max
+    }
+
     /// Timing of the live view and the engine.
     enum Timing {
         static let refreshHz = 30.0

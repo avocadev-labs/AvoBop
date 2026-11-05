@@ -10,6 +10,6 @@ mkdir -p "$ROOT/build"
 swiftc -Onone $SWIFT_FLAGS -module-name AvoBopTests \
   $(find "$APP/Sources/Model" "$APP/Sources/Engine" "$APP/Sources/BopPad" "$APP/Sources/Mapping" "$APP/tests" -name '*.swift' | sort) \
   "$APP/Sources/MIDI/UMP.swift" "$APP/Sources/App/PresetStore.swift" "$APP/Sources/App/PresetLibrary.swift" \
-  "$APP/Sources/App/AppConstants.swift" \
+  "$APP/Sources/App/AppConstants.swift" "$APP/Sources/Link/OSC.swift" \
   -o "$ROOT/build/avobop-app-tests"
 "$ROOT/build/avobop-app-tests" "$ROOT"

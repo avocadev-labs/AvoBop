@@ -35,6 +35,7 @@ final class AppModel: ObservableObject {
     @Published private(set) var slotRequest: Int?
 
     private let io: MidiIO?
+    private let link: DeviceLink?
     private let engine: LiveEngine
     private var timers: [Timer] = []
     private var following = false
@@ -44,9 +45,11 @@ final class AppModel: ObservableObject {
     /// - Parameters:
     ///   - catalog: parameter databases
     ///   - io: CoreMIDI, nil for the snapshot demo (no ports opened)
-    init(catalog: ParamCatalog, io: MidiIO?) {
+    ///   - link: the Max device's link, nil when the AVO BOP Link helper serves it (or in the snapshot demo)
+    init(catalog: ParamCatalog, io: MidiIO?, link: DeviceLink? = nil) {
         self.catalog = catalog
         self.io = io
+        self.link = link
         list = MappingList(catalog: catalog)
         store = PresetStore(catalog: catalog, folder: AppConstants.presetsFolder)
         library = PresetLibrary(store: store)
@@ -60,7 +63,10 @@ final class AppModel: ObservableObject {
         engine = LiveEngine(preset: start.preset, catalog: catalog) { bytes in io?.send(bytes) ?? false }
         guard let io else { return }
         io.onChannelMessage = { [engine] bytes in engine.input(bytes) }
-        io.onSysex = { [weak self] bytes in Task { @MainActor in self?.padSysex(bytes) } }
+        io.onSysex = { [weak self] bytes in
+            link?.fromPad(bytes)
+            Task { @MainActor in self?.padSysex(bytes) }
+        }
         io.onStatus = { [weak self] status in Task { @MainActor in self?.statusChanged(status) } }
         io.setOutput(outputRule)
         statusChanged(io.status)
@@ -258,6 +264,7 @@ final class AppModel: ObservableObject {
     private func statusChanged(_ status: MidiStatus) {
         let padAppeared = status.padConnected && !midi.padConnected
         midi = status
+        link?.update(padConnected: status.padConnected, padPort: status.padPort)
         if padAppeared { readPad() }
     }
 

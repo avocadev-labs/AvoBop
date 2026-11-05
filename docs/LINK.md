@@ -48,6 +48,11 @@ Program/bank changes are still dropped on input (`docs/DECISIONS.md` D4); the BO
 | Install as LaunchAgent (always on) | `sh scripts/install_link.sh` (`--remove` to uninstall) |
 | Ask a running link (and the pad) | `python3 tools/link_probe.py [--read]` |
 
+**The AVO BOP app is a link too** (`app/Sources/Link/DeviceLink.swift`): while it runs it binds 47480 and serves
+the same messages from its own BopPad ports, so the device shows LINK without the helper. Whichever starts first
+owns 47480; the other stays out of the way (the app then simply has no device link). Both the app and the device
+play from the pad: with both running, pick one output for the Rytm, or every hit plays twice.
+
 The LaunchAgent (`com.avobop.link`) runs `~/Library/Application Support/AVO BOP/avobop-link` and logs errors next
 to it. The panel shows LINK / NO LINK next to the BopPad status; clicking it opens the BOPPAD page.
 

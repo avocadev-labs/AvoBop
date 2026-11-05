@@ -30,7 +30,8 @@ struct AvoBopApp: App {
 
     init() {
         let io = MidiIO(rule: .automatic(.rytm))   // the model sets the active preset's rule at once
-        _model = StateObject(wrappedValue: AppModel(catalog: AvoBopApp.catalog ?? .empty, io: io))
+        let link = DeviceLink { io.sendToPad($0) }   // nil while the AVO BOP Link helper runs
+        _model = StateObject(wrappedValue: AppModel(catalog: AvoBopApp.catalog ?? .empty, io: io, link: link))
     }
 
     var body: some Scene {

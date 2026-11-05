@@ -49,6 +49,9 @@ because the 27 SDK's SwiftUI macros need Xcode. Warnings are errors.
   **SELECT** (BOPPAD tab) sends Program Change slot−1 and confirms by reading the pad back; **STORE…** asks first,
   backs the old slot up to `~/Documents/AVO BOP/Backups`, then writes the slot (`22 20`, preset_num 1–4).
   A preset with `hardwareSlot` also SELECTs that slot when switched to (never a write).
+- **Device link** (`Link/`): the app answers the AVO BOP Max device on OSC 47480/47481 like the AVO BOP Link helper
+  (`docs/LINK.md`): pad status every second, SysEx both ways. The device in Live then shows the pad as connected.
+  Skipped when the helper already holds 47480.
 - First launch (no saved preset): AR 1. Afterwards the last active preset opens.
 
 ## Layout
@@ -58,6 +61,7 @@ Sources/App/      entry (--probe, --snapshot), AppModel, LiveEngine (engine queu
 Sources/Model/    Preset types, JSON, validation (+ v1 migration), defaults, parameter catalog
 Sources/Engine/   MappingEngine (core.js runtime), Routing (channels, encodings), Shaping (value chain)
 Sources/Mapping/  rows and row edits
+Sources/Link/     OSC link to the Max device (DeviceLink, OSC encoding + SysEx fragments)
 Sources/BopPad/   SysEx (7-in-8 packing, dumps, live edits), fields, FOLLOW/WRITE matching, pad state
 Sources/MIDI/     CoreMIDI ports, UMP helpers
 Sources/UI/       SwiftUI views (BopPad Editor palette, Lato): tabs, round pad, mapping table, row editor
