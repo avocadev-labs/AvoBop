@@ -15,6 +15,7 @@ enum AvoBopMain {
             let path = i + 1 < args.count ? args[i + 1] : "screenshot.png"
             exit(MainActor.assumeIsolated { Snapshot.run(path: path, catalog: catalog) })
         }
+        claimMenuBarInstance("com.avocado.avobop")
         AvoBopApp.catalog = catalog
         AvoBopApp.main()
     }
@@ -22,6 +23,7 @@ enum AvoBopMain {
 
 /// The window app. The catalog is loaded by AvoBopMain before SwiftUI starts.
 struct AvoBopApp: App {
+    @NSApplicationDelegateAdaptor(BopDelegate.self) private var delegate
     nonisolated(unsafe) static var catalog: ParamCatalog?
     @StateObject private var model: AppModel
 
@@ -35,6 +37,25 @@ struct AvoBopApp: App {
             MainView(model: model)
                 .frame(minWidth: AppConstants.Window.width, minHeight: 360)
         }
+        .commands { BopCommands() }
         .defaultSize(width: AppConstants.Window.width, height: AppConstants.Window.height)
+    }
+}
+
+@MainActor private final class BopDelegate: NSObject, NSApplicationDelegate {
+    static var openEditor: (() -> Void)?
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
+        item.button?.image = NSImage(systemSymbolName: "circle.grid.2x2.fill", accessibilityDescription: "AVO BOP")
+        MenuBarActions.shared.attach(item, open: { Self.openEditor?() })
+    }
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
+}
+
+private struct BopCommands: Commands {
+    @Environment(\.openWindow) private var openWindow
+    var body: some Commands {
+        let _ = BopDelegate.openEditor = { openWindow(id: "main") }
+        CommandGroup(after: .windowList) { Button("Open AVO BOP") { openWindow(id: "main") } }
     }
 }
