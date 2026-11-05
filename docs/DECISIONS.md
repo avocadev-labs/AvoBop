@@ -62,3 +62,16 @@ its quadrant's uses the slot's channel override (that track's channel); FX/PERF 
 the pad's edit buffer for the input side (channels, note filters, CCs), and WRITE TO PAD writes MATCH PAD TO AVO as
 live edits, adding CC 20–23 for used sources the pad does not send, so writing never silences a row. First launch
 mirrors the pad found on 2026-11-04 (notes 3/1/0/4 on ch14 → CP/SD/BD/BT).
+
+**D14 — Device presets, tabs and the pad's slots (2026-11-05, user request "device-aware preset system").** The app
+gets BOPPAD / ANALOG RYTM / D-THING tabs and six built-in presets in the play order C → D → A → B (AR 1–3 drum
+groups; D-THING 1–3 DRUM / SEQUENCER / MODULATION). Preset files stay version 3 with optional `id`, `destination`,
+`hardwareSlot`, `profile`, and per quadrant `label` / `action`, so the Max device keeps reading them (it drops the
+extra keys) and no saved file needs migrating. AR presets trigger with note 60 on each track's channel, the route the
+user heard work on 2026-11-05. D-Thing actions are data (`dthing_params.json` `actions`): only messages the unit
+handles (DOC + fw 1.9) are sent; Pitch / Filter / Decay / Modulation Amount have no MIDI path on a DFAM and are shown
+as unavailable with a suggested MIDI-to-CV implementation, never simulated. D-Thing output prefers the D-Thing
+Companion standalone's virtual input *Companion In (D-Thing)*, which turns the messages into the Companion's own
+controls (Run starts its clock, CCs move its knobs). Hardware slots: SELECT = Program Change (measured: PC 0–3 =
+slots 1–4), confirmed by read-back; STORE is the only slot write, confirmed in a dialog and preceded by a backup.
+Software presets never write to the pad. The BopPad is never an output (the running build had its output set to it).

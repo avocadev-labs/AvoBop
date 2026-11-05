@@ -17,7 +17,7 @@ AVO BOP Link (`link/`, Swift CLI) relays the BopPad's SysEx so the device can re
 | Link end-to-end test (no hardware) | `node link/tests/e2e.js` (after `link/build.sh`) |
 | Install AVO BOP Link (LaunchAgent) | `sh scripts/install_link.sh` (`--remove` uninstalls) |
 | Build the AVO BOP app (no install) | `sh app/build.sh` → `build/AVO BOP.app` |
-| App tests (fixtures through the Swift engine, SysEx, rows) | `sh app/test.sh` |
+| App tests (fixtures, SysEx, rows, device presets, library) | `sh app/test.sh` |
 | App check against the real BopPad | `"build/AVO BOP.app/Contents/MacOS/AVO BOP" --probe` |
 | App screenshot | `"build/AVO BOP.app/Contents/MacOS/AVO BOP" --snapshot app/docs/screenshot.png` |
 

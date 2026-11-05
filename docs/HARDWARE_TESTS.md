@@ -16,3 +16,22 @@ Nothing below has been run; everything else was checked in node (`scripts/test.s
 | T10 | Right-click on a jsui reaches the device (ctrl flag) or Live keeps it | | use cmd-click / double-click |
 | T11 | Import / Export dialogs, `.avobop.json` round trip | | |
 | T12 | Each physical quadrant lights its own wedge, and A–D sit where the panel draws them | hit each quadrant | change QUAD_ANGLES / the BopPad preset's channels |
+
+## AVO BOP app — device presets (2026-11-05)
+
+Done on hardware: **H1** Program Change 0–3 selects BopPad slots 1–4 (firmware 3.0.3; PC on channel 16 and on
+channel 1 both worked; the edit buffer read back equal to the chosen slot each time; the pad was restored to slot 1
+and slots 1–4 read back unchanged; backup `~/Documents/AVO BOP/Backups/boppad-2026-11-05T12-39-05Z.json`).
+Not yet run (simulated only — tests in `app/test.sh` `devices`/`library`):
+
+| # | Check | How |
+|---|---|---|
+| A1 | AR 1/2/3: each quadrant triggers its track (note 60 on the track channel), C→BD, D→SD, A→RS, B→CP … | ANALOG RYTM tab, hit C D A B |
+| A2 | Pressure/radius reach the right track's CC (needs the pad's quadrants on separate channels; WRITE TO PAD) | AR 1, press C: BD filter moves |
+| A3 | SELECT in the app shows "Pad slot n active (confirmed by read-back)" | BOPPAD tab |
+| A4 | STORE… writes a slot, backup file appears, read-back matches | only with a slot you can lose |
+| A5 | No duplicate hits: nothing else (AVO ROUTE, UMH-21, Live) forwards the BopPad to the Rytm at the same time | listen for flams |
+| D1 | D-Thing Companion standalone publishes "Companion In (D-Thing)" (verified in CoreMIDI) and AVO BOP picks it | D-THING tab, OUTPUT shows D-Thing Companion |
+| D2 | DRUM: C plays step 1, D step 8, A restarts from step 1, B = Random while held | MIDI Mode selected, Clock switch on MIDI |
+| D3 | SEQUENCER: C walks steps 1-2-3…, D runs (Companion clock), A stops | |
+| D4 | Black-key "next step" notes (still OPEN, see DThingController CAPABILITIES.md) are not used: Step is counted by AVO BOP | |

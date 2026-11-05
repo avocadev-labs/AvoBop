@@ -87,7 +87,7 @@ enum DeviceTests {
 
     private static func roundTrip(_ check: Check, _ catalog: ParamCatalog) {
         var p = BuiltInPresets.dthing(catalog)[0]
-        p.destination = "Companion In · D-Thing"
+        p.destination = "Companion In (D-Thing)"
         p.hardwareSlot = 2
         let back = PresetValidator.validate(p.json, catalog: catalog)
         check.eq(back.preset.destination, p.destination, "destination round-trips")

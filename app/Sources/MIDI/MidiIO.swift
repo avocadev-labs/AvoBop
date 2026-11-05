@@ -186,5 +186,5 @@ enum MidiNames {
     static let rytmMatch = "rytm"
     /// The virtual input D-Thing Companion (standalone) publishes; it must not start with "D-Thing", or the
     /// Companion's own output search would pick it and loop.
-    static let companionIn = "Companion In · D-Thing"
+    static let companionIn = "Companion In (D-Thing)"
 }

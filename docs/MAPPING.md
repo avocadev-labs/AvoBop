@@ -23,6 +23,14 @@ mods[i]: enabled · source off|velocity|pressure|radius|initialRadius|relativeRa
         invert · smoothing 0–0.99 · channel 0–16 (0 = by scope) · release hold|base|original · base · original|null
 ```
 
+Optional (D14, still version 3): `id` (stable identity; built-ins ar1–ar3, dt1–dt3) · `destination` (output port
+name, "" = automatic for the target) · `hardwareSlot` 0–4 (BopPad slot selected by Program Change on switch, 0 =
+none) · `profile` {device, version} (written, derived from target) · per quadrant `label` (≤24 chars) and, for
+`dthing`, `action` (an id of `dthing_params.json` `actions`; "" = trigger). An action's `kind`: step = the
+quadrant's step note · next = the step after the last one sent (AVO BOP counts 1–8) · start/continue/stop = FA/FB/FC
+· fill = CC17 band 5 on the hit, band 0 when the quadrant's last hit ends (also on a preset load) · none = sends
+nothing (unavailable on the hardware). Velocity/initial-radius slots still go out before the action.
+
 Validation fills missing fields with defaults, drops unknown ones, and reports each bad field (the default is used).
 A file with another `format` or a newer `version` is refused. A slot without source or destination is disabled.
 Version 1 (per-instrument settings) migrates: quadrant A gets the v1 selected instrument and its trigger/mod settings;

@@ -1,8 +1,11 @@
 # AVO BOP app (macOS, SwiftUI)
 
-A standalone BopPad → Analog Rytm MKII mapper: one row per mapping, the BopPad gesture with a live meter on the left,
-the Rytm track / section / parameter, the exact MIDI message and channel on the right. A row glows in its quadrant's
-colour when its message goes out (outlined only, value in parentheses, when no output is connected).
+A standalone BopPad performance controller for the Analog Rytm MKII and the D-Thing (Moog DFAM). Three tabs:
+**BOPPAD** (the pad's four stored slots, what it sends now, the software preset library), **ANALOG RYTM** and
+**D-THING** (that device's presets, click = SWITCH; the round pad as it lies on the table; the mapping table). One row
+per mapping, in the play order C → D → A → B: the BopPad gesture with a live meter on the left, the device's track /
+section / parameter, the exact MIDI message and channel on the right. A row glows in its quadrant's colour when its
+message goes out (outlined only, value in parentheses, when no output is connected).
 
 ![AVO BOP](docs/screenshot.png)
 
@@ -13,7 +16,7 @@ colour when its message goes out (outlined only, value in parentheses, when no o
 | Build `build/AVO BOP.app` (no install) | `sh app/build.sh` (`--debug` for -Onone) |
 | Tests (fixtures, validation, BopPad SysEx, rows) | `sh app/test.sh` |
 | Check against the real pad (headless) | `"build/AVO BOP.app/Contents/MacOS/AVO BOP" --probe` |
-| Render the window to a PNG | `"build/AVO BOP.app/Contents/MacOS/AVO BOP" --snapshot app/docs/screenshot.png` |
+| Render the window to a PNG | `"build/AVO BOP.app/Contents/MacOS/AVO BOP" --snapshot app/docs/screenshot.png [rytm\|dthing\|boppad\|dt3]` |
 | Install | copy `build/AVO BOP.app` to `/Applications` (not done by any script) |
 
 swiftc + the Command Line Tools SDK (SwiftPM is broken on this machine); `app/sdk.sh` picks MacOSX26.5.sdk first
@@ -27,31 +30,43 @@ because the 27 SDK's SwiftUI macros need Xcode. Warnings are errors.
 - **Rows** (`Mapping/`) are a view of the preset: each quadrant has a trigger row (hit → track trig) and one row per
   enabled modulation slot (4 per quadrant). A modulation row aimed at another track than its quadrant's uses the
   slot's channel override (`mods[i].channel` = that track's channel).
-- **MIDI** (`MIDI/`): listens to the port named *BopPad*, sends to the first destination whose name contains *Rytm*
-  (or the one picked under OUTPUT). The engine runs on its own queue; the view polls a snapshot at 30 Hz.
+- **MIDI** (`MIDI/`): listens to the port named *BopPad* and sends to the active preset's output: its saved
+  `destination`, else automatic for its device (Rytm: a port containing *Rytm*; D-Thing: *Companion In (D-Thing)*,
+  the D-Thing Companion standalone's virtual input, then a *D-Thing* port, then a DOREMiDi cable). The BopPad is
+  never an output. One active preset = one output, so nothing is sent twice. The engine runs on its own queue; the
+  view polls a snapshot at 30 Hz.
+- **Presets** (`App/PresetLibrary`, `Model/BuiltInPresets`): six built-ins (AR 1–3, D-THING 1–3) plus the files in
+  `~/Documents/AVO BOP/Presets`; a saved file with a built-in's `id` replaces it. SWITCH activates a preset at once
+  (unsaved edits of the one left stay for the session); LOAD re-reads a file; SAVE writes one; IMPORT copies a file
+  in under a free name; EXPORT writes the active preset anywhere.
+- **D-Thing actions** (`shared/params/dthing_params.json` `actions`): a D-Thing quadrant plays a step, the next step,
+  Start/Continue/Stop or Fill (CC17 Random while held). Functions the DFAM has no MIDI path to (Pitch, Filter, Decay,
+  Modulation Amount) are shown as unavailable with a suggested implementation and send nothing.
 - **BopPad** (`BopPad/`): on connect the app reads the pad's presets (edit buffer + slots 1–4) and follows the edit
   buffer: quadrant channels, note filters and the CCs it reads come from what the pad sends (FOLLOW PAD).
   **WRITE TO PAD** sends live edits to the pad's edit buffer so it sends what the rows expect (MATCH PAD TO AVO;
   used pressure/radius sources the pad does not send yet get CC 20–23). Nothing is stored in a pad slot.
-- First launch (no saved preset): A→CP, B→SD, C→BD, D→BT on the pad's notes 3/1/0/4, channel 14 — the pad's setup
-  on 2026-11-04. Afterwards the last loaded/saved preset opens.
+  **SELECT** (BOPPAD tab) sends Program Change slot−1 and confirms by reading the pad back; **STORE…** asks first,
+  backs the old slot up to `~/Documents/AVO BOP/Backups`, then writes the slot (`22 20`, preset_num 1–4).
+  A preset with `hardwareSlot` also SELECTs that slot when switched to (never a write).
+- First launch (no saved preset): AR 1. Afterwards the last active preset opens.
 
 ## Layout
 
 ```
-Sources/App/      entry (--probe, --snapshot), AppModel, LiveEngine (engine queue), PresetStore, constants
+Sources/App/      entry (--probe, --snapshot), AppModel, LiveEngine (engine queue), PresetStore/Library, menu bar
 Sources/Model/    Preset types, JSON, validation (+ v1 migration), defaults, parameter catalog
 Sources/Engine/   MappingEngine (core.js runtime), Routing (channels, encodings), Shaping (value chain)
 Sources/Mapping/  rows and row edits
 Sources/BopPad/   SysEx (7-in-8 packing, dumps, live edits), fields, FOLLOW/WRITE matching, pad state
 Sources/MIDI/     CoreMIDI ports, UMP helpers
-Sources/UI/       SwiftUI views (BopPad Editor palette, Lato)
+Sources/UI/       SwiftUI views (BopPad Editor palette, Lato): tabs, round pad, mapping table, row editor
 tests/            assert-based runner (no XCTest), run by test.sh
 ```
 
 ## Known limits
 
-- Quadrants sharing one MIDI channel (the pad's current setup: all on 14) are told apart by note for hits only;
+- Quadrants sharing one MIDI channel are told apart by note for hits only;
   pressure/radius on that channel all count as the first quadrant's (contract rule). The window warns when a
   row is affected; give quadrants their own channels in their trigger rows, then WRITE TO PAD.
 - Trigger rows cannot be removed (every quadrant plays its track); macros, smoothing and release are kept from the
