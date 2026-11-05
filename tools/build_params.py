@@ -6,7 +6,8 @@ machine slot orders from the measured OS 1.73 table in the Rytm.app (RytmSampler
 here that is not in one of those sources.
 
 Excluded on purpose: CC 15 (machine id) and CC 105 (LFO destination index) — modulating them swaps machines or LFO
-targets; CC 92–94 (scene / solo / mute) and C.1–C.2 (trig and euclid settings) are switches, not modulation targets.
+targets; CC 92–94 (scene / solo / mute), the C.1 trig switches (CC 11–14) and C.2 (euclid settings) are switches, not
+modulation targets. The C.1 trig values Note/Velocity/Length (CC 3–5, NRPN MSB 3) are included as the TRIG section.
 """
 import json
 import os
@@ -70,6 +71,12 @@ FX = [
     ("fx.comp.release", "Comp Release", "REL", "FX Comp", 80, 26), ("fx.comp.makeup", "Comp Makeup Gain", "MUP", "FX Comp", 81, 27),
     ("fx.comp.ratio", "Comp Ratio", "RAT", "FX Comp", 82, 28), ("fx.comp.sceq", "Comp Sidechain EQ", "SEQ", "FX Comp", 83, 29),
     ("fx.comp.mix", "Comp Dry/Wet", "MIX", "FX Comp", 84, 30), ("fx.comp.volume", "Comp Output Volume", "VOL", "FX Comp", 85, 31),
+]
+
+# (id, name, short, cc, nrpn lsb) — scope "track", NRPN MSB 3 (manual C.1, checked in the OS 1.74 manual 2026-11-05)
+TRIG = [
+    ("trig.note", "Trig Note", "NOT", 3, 0), ("trig.velocity", "Trig Velocity", "VEL", 4, 1),
+    ("trig.length", "Trig Length", "LEN", 5, 2),
 ]
 
 PERF_CCS = [35, 36, 37, 39, 40, 41, 42, 43, 44, 45, 46, 47]  # manual C.4 (CC 38 is skipped there)
@@ -162,7 +169,8 @@ def synth_params():
 
 
 def build():
-    params = synth_params()
+    params = [cc_param(i, n, sh, "Trig", "track", cc, 3, l, (0, 127)) for i, n, sh, cc, l in TRIG]
+    params += synth_params()
     params += [cc_param(i, n, sh, c, "track", cc, 1, l, r, o) for i, n, sh, c, cc, l, r, o in TRACK]
     lfo_depth = cc_param("lfo.depth", "LFO Depth", "DEP", "LFO", "track", 109, 1, 39, (0, 16383))
     lfo_depth["encoding"] = {"type": "cc14", "cc": 109, "ccLsb": 118, "nrpn": [1, 39]}

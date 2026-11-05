@@ -11,6 +11,11 @@ extension Preset {
             ("global", global.json),
             ("instruments", .array(instruments.map { .object([("id", .string($0.id)), ("machine", .string($0.machine))]) })),
             ("quadrants", .array(quadrants.map(\.json))),
+            ("id", .string(id)),
+            ("destination", .string(destination)),
+            ("hardwareSlot", num(hardwareSlot)),
+            ("profile", .object([("device", .string(TargetID.deviceName(target))),
+                                 ("version", num(MappingConstants.profileVersion))])),
         ])
     }
 }
@@ -57,6 +62,8 @@ extension Quadrant {
             ("triggerNote", num(triggerNote)),
             ("chromaticNote", num(chromaticNote)),
             ("mods", .array(mods.map(\.json))),
+            ("label", .string(label)),
+            ("action", .string(action)),
         ])
     }
 }

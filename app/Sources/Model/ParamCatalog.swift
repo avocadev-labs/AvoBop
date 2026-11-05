@@ -38,12 +38,31 @@ struct Param: Decodable, Equatable {
     var high: Int { range.count > 1 ? range[1] : 127 }
 }
 
+/// The message a device action sends (dthing_params.json `actionsAbout`).
+enum ActionKind: String, Decodable {
+    case step, next, start, `continue`, stop, fill
+}
+
+/// What a hit can do on a device besides playing a note: a supported action has a `kind`; one without is a function
+/// the hardware has no MIDI path to, shown as unavailable with the reason and a suggested implementation.
+struct DeviceAction: Decodable, Equatable {
+    let id: String
+    let name: String
+    let kind: ActionKind?
+    let needs: String?
+    let reason: String?
+    let suggest: String?
+
+    var isAvailable: Bool { kind != nil }
+}
+
 /// A parameter database file (`rytm_params.json` or `dthing_params.json`).
 struct ParamDB: Decodable {
     let params: [Param]
     let trackMachines: [String: [String]]
     let steps: [String]?
     let stepNotes: [Int]?
+    let actions: [DeviceAction]?
 }
 
 /// Both targets' databases plus a lookup by id (ids are unique across targets).
@@ -53,8 +72,8 @@ struct ParamCatalog {
     let byId: [String: Param]
 
     /// No parameters at all (only a placeholder before the real catalog is loaded).
-    static let empty = ParamCatalog(rytm: ParamDB(params: [], trackMachines: [:], steps: nil, stepNotes: nil),
-                                    dthing: ParamDB(params: [], trackMachines: [:], steps: nil, stepNotes: nil))
+    static let empty = ParamCatalog(rytm: ParamDB(params: [], trackMachines: [:], steps: nil, stepNotes: nil, actions: nil),
+                                    dthing: ParamDB(params: [], trackMachines: [:], steps: nil, stepNotes: nil, actions: nil))
 
     init(rytm: ParamDB, dthing: ParamDB) {
         self.rytm = rytm

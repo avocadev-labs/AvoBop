@@ -173,6 +173,66 @@
  },
  "params": [
   {
+   "id": "trig.note",
+   "name": "Trig Note",
+   "short": "NOT",
+   "category": "Trig",
+   "scope": "track",
+   "encoding": {
+    "type": "cc",
+    "cc": 3,
+    "nrpn": [
+     3,
+     0
+    ]
+   },
+   "range": [
+    0,
+    127
+   ],
+   "verified": true
+  },
+  {
+   "id": "trig.velocity",
+   "name": "Trig Velocity",
+   "short": "VEL",
+   "category": "Trig",
+   "scope": "track",
+   "encoding": {
+    "type": "cc",
+    "cc": 4,
+    "nrpn": [
+     3,
+     1
+    ]
+   },
+   "range": [
+    0,
+    127
+   ],
+   "verified": true
+  },
+  {
+   "id": "trig.length",
+   "name": "Trig Length",
+   "short": "LEN",
+   "category": "Trig",
+   "scope": "track",
+   "encoding": {
+    "type": "cc",
+    "cc": 5,
+    "nrpn": [
+     3,
+     2
+    ]
+   },
+   "range": [
+    0,
+    127
+   ],
+   "verified": true
+  },
+  {
    "id": "synth.1",
    "name": "Synth 1",
    "short": "SY1",

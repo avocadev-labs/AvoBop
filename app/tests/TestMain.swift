@@ -12,6 +12,7 @@ enum TestMain {
             ("boppad", { check in try PadTests.run(check, repo: repo) }),
             ("pad match", { check in PadTests.runMatch(check, catalog: try catalog(repo)) }),
             ("rows", { check in try RowTests.run(check, catalog: try catalog(repo)) }),
+            ("devices", { check in try DeviceTests.run(check, catalog: try catalog(repo)) }),
         ]
         var failed = false
         for (name, run) in suites {

@@ -27,12 +27,14 @@ enum UMP {
         return kind == 0xC0 || kind == 0xD0 ? [status, d1] : [status, d1, d2]
     }
 
-    /// Splits concatenated channel messages (one cc14 / NRPN value is several) into UMP words.
+    /// Splits concatenated channel messages (one cc14 / NRPN value is several) into UMP words. System real-time
+    /// bytes (D-Thing Start/Continue/Stop) become one-word system messages (type 1).
     static func channelWords(_ bytes: [UInt8]) -> [UInt32] {
         var words: [UInt32] = []
         var i = 0
         while i < bytes.count {
             let status = bytes[i]
+            if status >= 0xF8 { words.append(0x1000_0000 | UInt32(status) << 16); i += 1; continue }
             guard status & 0x80 != 0, status < 0xF0 else { i += 1; continue }
             let length = (status & 0xF0 == 0xC0 || status & 0xF0 == 0xD0) ? 2 : 3
             let d1 = i + 1 < bytes.count ? UInt32(bytes[i + 1] & 0x7F) : 0

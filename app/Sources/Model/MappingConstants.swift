@@ -12,6 +12,22 @@ enum MappingConstants {
     static let maxValue14 = 16383
     static let presetNameLength = 32
     static let inputCCs: [ModSource: Int] = [.pressure: 20, .radius: 21, .initialRadius: 22, .relativeRadius: 23]
+    /// Written as `profile.version`: bump when a target's parameter or action table changes meaning.
+    static let profileVersion = 1
+    static let labelLength = 24
+    static let hardwareSlots = 1...4
+    /// The order the performer plays the quadrants in (user request 2026-11-05): C, D, A, B.
+    static let performanceOrder = [2, 3, 0, 1]
+}
+
+extension TargetID {
+    /// The hardware a target drives, written as the preset's `profile.device`.
+    static func deviceName(_ id: TargetID) -> String {
+        switch id {
+        case .rytm: return "Elektron Analog Rytm MKII"
+        case .dthing: return "Serendipity D-Thing (Moog DFAM)"
+        }
+    }
 }
 
 /// What a preset's quadrants can play and how (core.js TARGETS).
@@ -41,4 +57,10 @@ struct TargetInfo {
 
     /// True when the parameter belongs to this target's database.
     func has(_ paramId: String) -> Bool { db.params.contains { $0.id == paramId } }
+
+    /// The hit actions of this target (empty for the Rytm: every hit plays its track).
+    var actions: [DeviceAction] { db.actions ?? [] }
+
+    /// A quadrant's action; "" means the target's plain trigger.
+    func action(_ id: String) -> DeviceAction? { actions.first { $0.id == (id.isEmpty ? "trigger" : id) } }
 }

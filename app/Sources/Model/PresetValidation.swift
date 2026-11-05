@@ -57,7 +57,24 @@ struct PresetValidator {
                 for q in 0..<4 { p.quadrants[q] = readQuadrant(target, list[q], q) }
             } else { errors.append("quadrants must list 4 entries (A-D)") }
         }
+        p.id = readString(raw, "id", 64, "")
+        p.destination = readString(raw, "destination", 128, "")
+        p.hardwareSlot = readInt(raw, "hardwareSlot", 0, MappingConstants.hardwareSlots.upperBound, 0, "")
         return ValidationResult(ok: true, preset: p, errors: errors)
+    }
+
+    /// An optional text field (D14); too long is cut, another type is an error.
+    private mutating func readString(_ src: JSON, _ key: String, _ maxLength: Int, _ at: String) -> String {
+        guard let value = src[key] else { return "" }
+        guard let s = value.string else { errors.append("\(at)\(key) must be text"); return "" }
+        return String(s.prefix(maxLength))
+    }
+
+    private mutating func readAction(_ target: TargetInfo, _ raw: JSON, _ at: String) -> String {
+        let id = readString(raw, "action", 32, at)
+        guard !id.isEmpty, target.action(id) == nil else { return id }
+        errors.append("\(at)action '\(id)' is not a \(target.label) action")
+        return ""
     }
 
     // MARK: field readers (core.js readInt / readNum / readEnum)
@@ -156,7 +173,9 @@ struct PresetValidator {
             triggerNote: readInt(raw, "triggerNote", MappingConstants.autoNote, 127, d.triggerNote, at),
             chromaticNote: readInt(raw, "chromaticNote", MappingConstants.chromaticLow, MappingConstants.chromaticHigh,
                                    d.chromaticNote, at),
-            mods: readMods(target, raw["mods"], d.mods, at))
+            mods: readMods(target, raw["mods"], d.mods, at),
+            label: readString(raw, "label", MappingConstants.labelLength, at),
+            action: readAction(target, raw, at))
     }
 
     private mutating func readMods(_ target: TargetInfo, _ raw: JSON?, _ dflt: [ModSlot], _ at: String) -> [ModSlot] {

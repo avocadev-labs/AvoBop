@@ -100,9 +100,10 @@ final class LiveEngine {
         for m in out {
             let delivered = send(m.bytes)
             guard let q = m.quadrant else { continue }
-            let isNoteOn = m.slot == nil && m.bytes[0] & 0xF0 == 0x90
-            if isNoteOn { hits.append(q) }
-            if m.slot != nil || isNoteOn { flashes[RowID(quadrant: q, slot: m.slot)] = RowFlash(at: now, value: m.value, delivered: delivered) }
+            // a trigger row lights for whatever its hit sent: a note, or a D-Thing action (Start, Stop, Fill's CC)
+            let isHit = m.slot == nil && m.bytes[0] & 0xF0 != 0x80
+            if isHit { hits.append(q) }
+            if m.slot != nil || isHit { flashes[RowID(quadrant: q, slot: m.slot)] = RowFlash(at: now, value: m.value, delivered: delivered) }
         }
         let sources = engine.sources, held = engine.heldPerQuad.map { $0 > 0 }
         lock.withLock {

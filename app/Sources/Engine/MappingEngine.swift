@@ -52,6 +52,8 @@ final class MappingEngine {
     private var outRefs = InsertionOrdered<NoteKey, Int>()
     private var smooth = InsertionOrdered<SlotKey, Smooth>()
     private var lastSent: [SendKey: Int] = [:]
+    /// D-Thing `next` actions: the index of the step the next hit plays (the unit reports nothing back).
+    private var nextStep = 0
 
     /// - Parameters:
     ///   - preset: a validated preset
@@ -138,9 +140,12 @@ final class MappingEngine {
     /// Replaces the preset (load, recall): sounding notes are closed first.
     /// - Returns: the note-offs to send
     func load(_ newPreset: Preset) -> [OutMessage] {
-        let out = allNotesOff()
+        var out: [OutMessage] = []
+        for q in 0..<4 where heldPerQuad[q] > 0 { endAction(&out, q) }   // a held Fill must not outlive its preset
+        out += allNotesOff()
         preset = newPreset
         lastSent = [:]
+        nextStep = 0
         return out
     }
 
@@ -187,12 +192,12 @@ final class MappingEngine {
     private func noteOn(_ out: inout [OutMessage], _ q: Int, _ ch: Int, _ note: Int, _ vel: Int) {
         let key = NoteKey(channel: ch, note: note)
         if active[key] != nil { noteOff(&out, ch, note) }   // a re-strike before the release: close the old one first
-        let target = routing.triggerTarget(preset, q)
         sources[q].velocity = Double(vel) / 127
         if !sources[q].haveInitialRadius { sources[q].initialRadius = sources[q].radius }
         heldPerQuad[q] += 1
         // velocity and initial-radius modulations land before the trig, so the hit already carries them (D7)
         evaluate(&out, q, [.velocity, .initialRadius])
+        let target = hitTarget(&out, q, vel)
         active[key] = Held(quadrant: q, channel: target.channel, note: target.note)
         guard target.channel >= 1 else { return }
         let outKey = NoteKey(channel: target.channel, note: target.note)
@@ -253,7 +258,48 @@ final class MappingEngine {
         }
     }
 
+    // MARK: D-Thing actions (dthing_params.json `actions`, D14)
+
+    /// The note a hit plays. A D-Thing action that is not a step sends its own message here and returns channel 0
+    /// (no note); an unavailable one sends nothing.
+    private func hitTarget(_ out: inout [OutMessage], _ q: Int, _ vel: Int) -> (channel: Int, note: Int) {
+        let normal = routing.triggerTarget(preset, q)
+        guard preset.target == .dthing else { return normal }
+        let info = TargetInfo.of(.dthing, routing.catalog)
+        switch info.action(preset.quadrants[q].action)?.kind {
+        case .step: return normal
+        case .next:
+            let note = info.notes[nextStep % info.notes.count]
+            nextStep = (nextStep + 1) % info.notes.count
+            return (normal.channel, note)
+        case .start: realtime(&out, q, MidiRealtime.start, vel)
+        case .continue: realtime(&out, q, MidiRealtime.continue, vel)
+        case .stop: realtime(&out, q, MidiRealtime.stop, vel)
+        case .fill: setPattern(&out, q, DThingPattern.fill)
+        case nil: break
+        }
+        return (0, 0)
+    }
+
+    /// What an action does when its quadrant's last hit ends: Fill returns the pattern to Normal.
+    private func endAction(_ out: inout [OutMessage], _ q: Int) {
+        guard preset.target == .dthing,
+              TargetInfo.of(.dthing, routing.catalog).action(preset.quadrants[q].action)?.kind == .fill else { return }
+        setPattern(&out, q, DThingPattern.normal)
+    }
+
+    private func realtime(_ out: inout [OutMessage], _ q: Int, _ status: UInt8, _ vel: Int) {
+        out.append(OutMessage(channel: 0, bytes: [status], quadrant: q, slot: nil, value: vel))
+    }
+
+    /// Sends a CC17 pattern band through the same thinning as the slots, so a slot on Pattern stays in step.
+    private func setPattern(_ out: inout [OutMessage], _ q: Int, _ band: Int) {
+        guard let dest = routing.destination(preset, q, PresetDefaults.slot(.velocity, DThingPattern.param)) else { return }
+        emit(&out, dest, band, q, nil)
+    }
+
     private func release(_ out: inout [OutMessage], _ q: Int) {
+        endAction(&out, q)
         for s in 0..<MappingConstants.slotsPerQuadrant {
             let slot = preset.quadrants[q].mods[s]
             smooth[SlotKey(quadrant: q, slot: s)] = nil
@@ -265,7 +311,7 @@ final class MappingEngine {
         }
     }
 
-    private func emit(_ out: inout [OutMessage], _ dest: Routing.Destination, _ value: Int, _ q: Int, _ s: Int) {
+    private func emit(_ out: inout [OutMessage], _ dest: Routing.Destination, _ value: Int, _ q: Int, _ s: Int?) {
         guard dest.channel >= 1 else { return }   // channel OFF on the Rytm: the message would be ignored
         let v = clamp(value, dest.range.lowerBound, dest.range.upperBound)
         let key = SendKey(channel: dest.channel, param: dest.param.id)
@@ -274,4 +320,18 @@ final class MappingEngine {
         out.append(OutMessage(channel: dest.channel, bytes: Routing.encode(dest.encoding, channel: dest.channel, value: v),
                               quadrant: q, slot: s, value: v))
     }
+}
+
+/// MIDI system real-time bytes a D-Thing action sends.
+enum MidiRealtime {
+    static let start: UInt8 = 0xFA
+    static let `continue`: UInt8 = 0xFB
+    static let stop: UInt8 = 0xFC
+}
+
+/// The D-Thing's CC17 pattern bands that Fill switches between (dthing_params.json labels: 0 Normal, 5 Random).
+enum DThingPattern {
+    static let param = "dthing.pattern"
+    static let normal = 0
+    static let fill = 5
 }

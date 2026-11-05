@@ -107,9 +107,14 @@ struct Quadrant: Equatable {
     var triggerNote = -1
     var chromaticNote = 36
     var mods: [ModSlot]
+    /// The function the performer calls this quadrant ("Accent", "Fill"); "" = the instrument's name.
+    var label = ""
+    /// D-Thing: the id of the hit's action in dthing_params.json `actions`; "" = play the step (trigger).
+    var action = ""
 }
 
-/// An AVO BOP preset, version 3 (`*.avobop.json`).
+/// An AVO BOP preset, version 3 (`*.avobop.json`). `id`, `destination` and `hardwareSlot` are optional additions
+/// (D14): older files read with their defaults and the Max device ignores them.
 struct Preset: Equatable {
     var target = TargetID.rytm
     var name = "Default"
@@ -117,4 +122,10 @@ struct Preset: Equatable {
     var global = GlobalSettings()
     var instruments: [Instrument]
     var quadrants: [Quadrant]
+    /// Stable identity ("ar1" for a built-in, a UUID for a user preset); "" = a file from before D14.
+    var id = ""
+    /// The MIDI destination this preset sends to; "" = automatic for its target.
+    var destination = ""
+    /// The BopPad slot 1–4 this preset expects the pad on (selected by Program Change on SWITCH); 0 = leave the pad.
+    var hardwareSlot = 0
 }
