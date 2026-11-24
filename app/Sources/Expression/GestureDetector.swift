@@ -10,9 +10,13 @@ struct GestureSettings: Equatable {
     /// PRESS: held this long with pressure at least `pressLevel` (a strike's own pressure spike lasts ≤ 2 frames).
     var pressHoldSeconds = 0.12
     var pressLevel = 0.15
+    /// Landing transient: radius jumps on the first frames of a touch (capture 1), so motion gestures wait this long
+    /// and measure from the first frame's radius.
+    var settleSeconds = 0.03
     /// SLIDE / BEND: radial displacement from the strike point that counts as moving (radius p-p jitter ≈ 0.05).
     var slideDistance = 0.08
-    /// SCRUB: radial speed (radius units per second, smoothed) that counts as scrubbing.
+    /// SCRUB: radial speed (radius units per second, smoothed) that counts as scrubbing, once the finger has also
+    /// moved at least slideDistance.
     var scrubSpeed = 0.8
     /// ROLL: strikes closer than this in a row, at least `rollStrikes` of them.
     var rollGapSeconds = 0.13
@@ -56,6 +60,8 @@ struct GestureDetector {
     private var lastStrikeAt = -Double.infinity
     private var lastFrameAt = -Double.infinity
     private var choked = false
+    /// The first frame's radius has replaced the CC 22 strike point.
+    private var anchored = false
     /// Pressure a few frames back, for the release slope.
     private var recentPressure: [(t: Double, p: Double)] = []
     private static let releaseWindow = 4
@@ -67,6 +73,7 @@ struct GestureDetector {
         lastStrikeAt = t
         strikeAt = t
         choked = false
+        anchored = false
         recentPressure.removeAll(keepingCapacity: true)
         state.held = true
         state.velocity = velocity
@@ -83,9 +90,12 @@ struct GestureDetector {
     /// One frame of pressure and radius while touched.
     mutating func frame(pressure: Double, radius: Double, at t: Double, _ s: GestureSettings) -> [GestureEvent] {
         guard state.held else { return [] }
+        if !anchored { state.strikeRadius = radius; state.radius = radius; anchored = true }
         let dt = max(t - lastFrameAt, 1e-3)
-        let speed = (radius - state.radius) / dt
+        let settled = t - strikeAt >= s.settleSeconds
+        let speed = settled ? (radius - state.radius) / dt : 0
         state.radialSpeed += GestureDetector.speedSmoothing * (speed - state.radialSpeed)
+        if !settled { state.strikeRadius = radius }   // the strike point is where the finger settles
         lastFrameAt = t
         state.pressure = pressure
         state.radius = radius
@@ -123,8 +133,9 @@ struct GestureDetector {
         var a: Set<GestureKind> = []
         if state.held {
             if t - strikeAt >= s.pressHoldSeconds && state.pressure >= s.pressLevel { a.insert(.press) }
-            if abs(state.displacement) >= s.slideDistance { a.formUnion([.slide, .bend]) }
-            if abs(state.radialSpeed) >= s.scrubSpeed { a.insert(.scrub) }
+            let moved = abs(state.displacement) >= s.slideDistance
+            if moved { a.formUnion([.slide, .bend]) }
+            if moved && abs(state.radialSpeed) >= s.scrubSpeed { a.insert(.scrub) }
             if choked { a.insert(.choke) }
         }
         if state.runLength >= s.rollStrikes && t - lastStrikeAt < s.rollGapSeconds { a.insert(.roll) }

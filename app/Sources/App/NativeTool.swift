@@ -6,9 +6,11 @@ import Foundation
 ///   apply [pressure|radius|initialRadius|relativeRadius]   back up, then load the profile (modline 6 Pitch Bend source)
 ///   restore [<backup folder>]   put the backed-up edit buffer back (default: the latest native backup)
 ///   capture <seconds> <file.tsv>   log every channel message with its CoreMIDI arrival time
+///   replay <file.tsv>           run a capture through the expression input and print each touch's gestures
 enum NativeTool {
     static func run(_ args: [String]) -> Int32 {
         let command = args.first ?? ""
+        if command == "replay", args.count > 1 { return replay(URL(fileURLWithPath: args[1])) }
         let session = PadSession()
         guard session.io.status.padConnected else { print("FAIL the BopPad is not connected"); return 1 }
         switch command {
@@ -20,7 +22,7 @@ enum NativeTool {
             return capture(session, seconds: seconds, to: URL(fileURLWithPath: args[2]))
         default: break
         }
-        print("usage: --native backup | apply [source] | restore [folder] | capture <seconds> <file.tsv>")
+        print("usage: --native backup | apply [source] | restore [folder] | capture <seconds> <file.tsv> | replay <file.tsv>")
         return 2
     }
 
@@ -112,6 +114,23 @@ enum NativeTool {
             return 1
         }
         print("Wrote \(shown) messages to \(url.path)")
+        return 0
+    }
+
+    /// Prints every touch of a capture with what the gesture detector saw, then counts per quadrant.
+    private static func replay(_ url: URL) -> Int32 {
+        guard let text = try? String(contentsOf: url, encoding: .utf8) else { print("FAIL cannot read \(url.path)"); return 1 }
+        let touches = CaptureReplay.touches(text, settings: ExpressionInput().settings)
+        guard let t0 = touches.first?.start else { print("No touches"); return 1 }
+        let f = { (x: Double) in String(format: "%.2f", x) }
+        for t in touches {
+            let names = GestureKind.allCases.filter { t.gestures.contains($0) }.map(\.rawValue).joined(separator: " ")
+            print("\(f(t.start - t0))s \(MappingConstants.quadrantLetters[t.quadrant]) \(Int((t.end - t.start) * 1000))ms " +
+                  "vel \(f(t.velocity)) pmax \(f(t.peakPressure)) dr \(f(t.maxDisplacement)) rel \(f(t.releaseSpeed))  \(names)")
+        }
+        for (q, c) in CaptureReplay.counts(touches).enumerated() {
+            print("\(MappingConstants.quadrantLetters[q]): " + GestureKind.allCases.map { "\($0.rawValue) \(c[$0] ?? 0)" }.joined(separator: " · "))
+        }
         return 0
     }
 

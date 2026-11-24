@@ -27,7 +27,7 @@ struct Smoothing: Equatable {
 }
 
 /// Calibration, dead zone and curve: the instantaneous part of the chain (no state).
-enum Shape {
+enum ResponseShape {
     /// - Parameters:
     ///   - raw: the pad's value 0–1
     ///   - c: the calibration
@@ -92,7 +92,7 @@ struct StreamConditioner {
     /// - Returns: the processed value
     @discardableResult
     mutating func feed(_ raw: Double, at t: Double, _ c: Calibration) -> Double {
-        let y = clamp(smoother.filter(Shape.apply(raw, c), at: t, c.smoothing), 0, 1)
+        let y = clamp(smoother.filter(ResponseShape.apply(raw, c), at: t, c.smoothing), 0, 1)
         current = ConditionedValue(raw: raw, value: y, at: t)
         return y
     }

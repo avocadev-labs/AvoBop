@@ -4,15 +4,15 @@ import Foundation
 enum ConditioningTests {
     static func run(_ check: Check) {
         var c = Calibration()
-        check.eq(Shape.apply(0.5, c), 0.5, "default is linear 0-1")
+        check.eq(ResponseShape.apply(0.5, c), 0.5, "default is linear 0-1")
         c.floor = 0.1; c.ceiling = 0.6
-        check.eq(Shape.apply(0.6, c), 1, "ceiling reads as full")
-        check.eq(Shape.apply(0.05, c), 0, "below floor reads as 0")
+        check.eq(ResponseShape.apply(0.6, c), 1, "ceiling reads as full")
+        check.eq(ResponseShape.apply(0.05, c), 0, "below floor reads as 0")
         c.deadZone = 0.2
-        check.eq(Shape.apply(0.2, c), 0, "inside the dead zone reads as 0")
-        check.ok(Shape.apply(0.21, c) < 0.05, "just past the dead zone starts near 0 (no jump)")
+        check.eq(ResponseShape.apply(0.2, c), 0, "inside the dead zone reads as 0")
+        check.ok(ResponseShape.apply(0.21, c) < 0.05, "just past the dead zone starts near 0 (no jump)")
         c = Calibration(); c.curve = 2
-        check.eq(Shape.apply(0.5, c), 0.25, "curve 2 = squared")
+        check.eq(ResponseShape.apply(0.5, c), 0.25, "curve 2 = squared")
 
         // a steady 0.5 with ±2 LSB noise every 4 ms: smoothing must cut the jitter
         var f = OneEuroFilter()
