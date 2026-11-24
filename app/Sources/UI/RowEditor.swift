@@ -5,23 +5,29 @@ import SwiftUI
 struct RowEditor: View {
     @ObservedObject var model: AppModel
     let id: RowID
+    /// Drawn inside TRIGGER's SOUND card (no title, no Done) instead of as a popover.
+    var inline = false
 
     private var target: TargetInfo { TargetInfo.of(model.preset.target, model.catalog) }
     private var quadrant: Quadrant { model.preset.quadrants[id.quadrant] }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack {
-                Text(MappingConstants.quadrantLetters[id.quadrant]).font(Theme.font(20, .black))
-                    .foregroundStyle(Theme.quadrant(id.quadrant))
-                Text(id.slot == nil ? "Trigger" : "Modulation").font(Theme.font(15, .bold))
-                Spacer()
-                Button("Done") { model.closeEditor() }.keyboardShortcut(.defaultAction)
+        if inline {
+            VStack(alignment: .leading, spacing: 10) { triggerFields }
+        } else {
+            VStack(alignment: .leading, spacing: 12) {
+                HStack {
+                    Text(MappingConstants.quadrantLetters[id.quadrant]).font(Theme.font(20, .black))
+                        .foregroundStyle(Theme.quadrant(id.quadrant))
+                    Text(id.slot == nil ? "Trigger" : "Modulation").font(Theme.font(15, .bold))
+                    Spacer()
+                    Button("Done") { model.closeEditor() }.keyboardShortcut(.defaultAction)
+                }
+                if let s = id.slot { slotFields(s) } else { triggerFields }
             }
-            if let s = id.slot { slotFields(s) } else { triggerFields }
+            .padding(16)
+            .frame(width: 380)
         }
-        .padding(16)
-        .frame(width: 380)
     }
 
     // MARK: trigger

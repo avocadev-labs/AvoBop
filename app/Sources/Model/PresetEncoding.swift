@@ -14,6 +14,7 @@ extension Preset {
             ("id", .string(id)),
             ("destination", .string(destination)),
             ("hardwareSlot", num(hardwareSlot)),
+            ("tempo", .number(tempo)),
             ("profile", .object([("device", .string(TargetID.deviceName(target))),
                                  ("version", num(MappingConstants.profileVersion))])),
         ])
@@ -64,6 +65,19 @@ extension Quadrant {
             ("mods", .array(mods.map(\.json))),
             ("label", .string(label)),
             ("action", .string(action)),
+            ("roll", roll.json),
+        ])
+    }
+}
+
+extension RollSettings {
+    var json: JSON {
+        .object([
+            ("enabled", .bool(enabled)),
+            ("threshold", .number(threshold)),
+            ("holdMs", num(holdMs)),
+            ("division", .string(division.rawValue)),
+            ("followPressure", .bool(followPressure)),
         ])
     }
 }

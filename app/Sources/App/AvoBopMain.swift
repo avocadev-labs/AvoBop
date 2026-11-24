@@ -1,7 +1,8 @@
 import AppKit
 import SwiftUI
 
-/// Entry: `--probe` (headless pad check), `--snapshot <png> [rytm|dthing|boppad|<built-in id>]` (render the window), else the app.
+/// Entry: `--probe` (headless pad check), `--snapshot <png> [playing|trigger] [<built-in id>]` (render the window),
+/// `--selftest <folder>` (strikes and tab switches, headless), else the app.
 @main
 enum AvoBopMain {
     static func main() {
@@ -13,8 +14,13 @@ enum AvoBopMain {
         }
         if let i = args.firstIndex(of: "--snapshot") {
             let path = i + 1 < args.count ? args[i + 1] : "screenshot.png"
-            let tab = i + 2 < args.count ? args[i + 2] : "rytm"
-            exit(MainActor.assumeIsolated { Snapshot.run(path: path, tab: tab, catalog: catalog) })
+            let tab = i + 2 < args.count ? args[i + 2] : "playing"
+            let preset = i + 3 < args.count ? args[i + 3] : BuiltInPresets.rytmIds[0]
+            exit(MainActor.assumeIsolated { Snapshot.run(path: path, tab: tab, presetId: preset, catalog: catalog) })
+        }
+        if let i = args.firstIndex(of: "--selftest") {
+            let folder = i + 1 < args.count ? args[i + 1] : FileManager.default.currentDirectoryPath
+            exit(MainActor.assumeIsolated { SelfTest.run(folder: folder, catalog: catalog) })
         }
         claimMenuBarInstance("com.avocado.avobop")
         AvoBopApp.catalog = catalog

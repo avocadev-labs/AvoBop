@@ -111,6 +111,8 @@ struct Quadrant: Equatable {
     var label = ""
     /// D-Thing: the id of the hit's action in dthing_params.json `actions`; "" = play the step (trigger).
     var action = ""
+    /// Pressure roll (app only; the Max device ignores it).
+    var roll = RollSettings()
 }
 
 /// An AVO BOP preset, version 3 (`*.avobop.json`). `id`, `destination` and `hardwareSlot` are optional additions
@@ -128,4 +130,6 @@ struct Preset: Equatable {
     var destination = ""
     /// The BopPad slot 1–4 this preset expects the pad on (selected by Program Change on SWITCH); 0 = leave the pad.
     var hardwareSlot = 0
+    /// BPM the pressure rolls repeat against (app only; older files read 120).
+    var tempo = RollLimits.defaultTempo
 }

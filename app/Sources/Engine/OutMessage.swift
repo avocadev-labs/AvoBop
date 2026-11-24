@@ -10,6 +10,8 @@ struct OutMessage: Equatable {
     let slot: Int?
     /// The value sent (velocity for notes, the parameter value for modulations).
     let value: Int
+    /// A pressure-roll repeat (not the strike itself).
+    var isRoll = false
 }
 
 /// Per-slot performance macro (core.js defaultMacro): Mod N On / Depth / Lo / Hi.

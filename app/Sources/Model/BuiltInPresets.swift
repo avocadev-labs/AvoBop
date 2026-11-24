@@ -33,7 +33,7 @@ enum BuiltInPresets {
                   ["BT", "LT", "MT", "HT"].map { pad($0, "filter.cutoff", "amp.decay") }),
             build(target, id: "ar3", name: "AR 3 — Drum Group 3",
                   ["CH", "OH", "CY", "CB"].map { pad($0, "amp.decay", "filter.cutoff") }),
-        ].map(rytmTriggers)
+        ].map(rytmTriggers).map(snareRolls)
     }
 
     /// D-THING 1–3: the proposed layouts. Functions the DFAM has no MIDI path to keep their action id, so the UI
@@ -65,6 +65,14 @@ enum BuiltInPresets {
             p.quadrants[q].mods = (0..<MappingConstants.slotsPerQuadrant).map { $0 < pad.mods.count ? pad.mods[$0] : PresetDefaults.slot() }
         }
         p.selected = MappingConstants.performanceOrder[0]
+        return p
+    }
+
+    /// The snare rolls under pressure (user request 2026-11-24: the pressure-roll snare).
+    private static func snareRolls(_ preset: Preset) -> Preset {
+        var p = preset
+        let sd = MappingConstants.rytmTracks.firstIndex(of: "SD")
+        for q in 0..<4 where p.quadrants[q].instrument == sd { p.quadrants[q].roll.enabled = true }
         return p
     }
 

@@ -18,6 +18,14 @@ enum AppConstants {
         /// The file of the last preset, before preset ids (read once, so an older install starts where it was).
         static let lastPreset = "lastPresetPath"
         static let lastPresetId = "lastPresetId"
+        static let selectOnHit = "selectOnHit"
+    }
+
+    /// The hits the app plays itself (auditions, TEST TAP / HOLD, on-screen pads).
+    enum Audition {
+        static let velocity = 100
+        static let holdVelocity = 90
+        static let holdPressure = 0.85
     }
 
     /// Selecting the pad's stored slots (Program Change 0–3; measured 2026-11-05 on firmware 3.0.3: channels 1 and 16
@@ -38,7 +46,14 @@ enum AppConstants {
     /// Timing of the live view and the engine.
     enum Timing {
         static let refreshHz = 30.0
-        static let tickMs = 10.0               // smoothing tick (one contract step)
+        static let engineTickMs = 2.0          // smoothing is time-scaled; rolls need a fine grid (1/32 at 120 BPM = 62.5 ms)
+        static let maxTickMs = 50.0            // a stalled timer catches up at most this much in one step
+        static let strikeFlashSeconds = 0.18   // a quadrant flashes this long on a strike or roll repeat
+        static let rollFlashLevel = 0.4        // a roll repeat flashes at this fraction of a strike
+        static let strikeReadSeconds = 3.0    // the last strike velocity reads as current this long, then dims
+        static let auditionGapSeconds = 0.15   // edits audition at most this often
+        static let tapSeconds = 0.06           // a simulated TAP: strike, pressure spike, release
+        static let holdSeconds = 1.4           // a simulated HOLD: strike, pressure ramp, release
         static let flashSeconds = 0.35         // a row glows this long after its message went out
         static let velocityHoldSeconds = 0.15  // a hit's meter stays full this long, then fades
         static let velocityFadeSeconds = 0.6
@@ -48,6 +63,6 @@ enum AppConstants {
 
     enum Window {
         static let width = 1220.0
-        static let height = 640.0
+        static let height = 760.0
     }
 }

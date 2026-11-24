@@ -60,6 +60,7 @@ struct PresetValidator {
         p.id = readString(raw, "id", 64, "")
         p.destination = readString(raw, "destination", 128, "")
         p.hardwareSlot = readInt(raw, "hardwareSlot", 0, MappingConstants.hardwareSlots.upperBound, 0, "")
+        p.tempo = readNum(raw, "tempo", RollLimits.tempo.lowerBound, RollLimits.tempo.upperBound, RollLimits.defaultTempo, "")
         return ValidationResult(ok: true, preset: p, errors: errors)
     }
 
@@ -175,7 +176,20 @@ struct PresetValidator {
                                    d.chromaticNote, at),
             mods: readMods(target, raw["mods"], d.mods, at),
             label: readString(raw, "label", MappingConstants.labelLength, at),
-            action: readAction(target, raw, at))
+            action: readAction(target, raw, at),
+            roll: readRoll(raw["roll"], d.roll, at + "roll."))
+    }
+
+    /// The optional pressure roll; a file without one keeps the default (off).
+    private mutating func readRoll(_ raw: JSON?, _ d: RollSettings, _ at: String) -> RollSettings {
+        guard let raw else { return d }
+        guard raw.isObject else { errors.append("\(at)is not an object"); return d }
+        return RollSettings(
+            enabled: raw["enabled"]?.truthy ?? d.enabled,
+            threshold: readNum(raw, "threshold", RollLimits.threshold.lowerBound, RollLimits.threshold.upperBound, d.threshold, at),
+            holdMs: readInt(raw, "holdMs", RollLimits.holdMs.lowerBound, RollLimits.holdMs.upperBound, d.holdMs, at),
+            division: readEnum(raw, "division", RollDivision.allCases, d.division, at),
+            followPressure: raw["followPressure"]?.truthy ?? d.followPressure)
     }
 
     private mutating func readMods(_ target: TargetInfo, _ raw: JSON?, _ dflt: [ModSlot], _ at: String) -> [ModSlot] {

@@ -42,16 +42,21 @@ final class MappingEngine {
     private struct SendKey: Hashable { let channel: Int, param: String }
     private struct Held { let quadrant: Int, channel: Int, note: Int }
     private struct Smooth { var y: Double, target: Int }
+    /// One quadrant's pressure roll: time since its first strike, whether it repeats, time to the next repeat.
+    private struct RollState { var heldMs = 0.0, active = false, nextMs = 0.0, strikeVelocity = 0 }
 
     private(set) var preset: Preset
     let routing: Routing
     var macros = Array(repeating: Macro(), count: MappingConstants.slotsPerQuadrant)
     private(set) var sources = Array(repeating: SourceValues(), count: 4)
     private(set) var heldPerQuad = [0, 0, 0, 0]
+    /// Strikes (claimed note-ons) per quadrant since start; roll repeats are not strikes.
+    private(set) var strikeCount = [0, 0, 0, 0]
     private var active: [NoteKey: Held] = [:]
     private var outRefs = InsertionOrdered<NoteKey, Int>()
     private var smooth = InsertionOrdered<SlotKey, Smooth>()
     private var lastSent: [SendKey: Int] = [:]
+    private var rolls = Array(repeating: RollState(), count: 4)
     /// D-Thing `next` actions: the index of the step the next hit plays (the unit reports nothing back).
     private var nextStep = 0
 
@@ -92,9 +97,10 @@ final class MappingEngine {
         return (q, out)
     }
 
-    /// Advances smoothing by dtMs and returns the values that changed.
+    /// Advances smoothing and pressure rolls by dtMs and returns what they send.
     func tick(_ dtMs: Double) -> [OutMessage] {
         var out: [OutMessage] = []
+        for q in 0..<4 { advanceRoll(&out, q, dtMs) }
         for key in smooth.keys {
             guard var sm = smooth[key] else { continue }
             let slot = preset.quadrants[key.quadrant].mods[key.slot]
@@ -109,8 +115,47 @@ final class MappingEngine {
         return out
     }
 
-    /// True while any slot is gliding (the owner only needs to tick then).
-    var isSmoothing: Bool { !smooth.isEmpty }
+    /// True while any slot is gliding or a held quadrant may roll (the owner only needs to tick then).
+    var needsTick: Bool { !smooth.isEmpty || (0..<4).contains { heldPerQuad[$0] > 0 && preset.quadrants[$0].roll.enabled } }
+
+    /// Quadrants whose pressure roll is repeating now.
+    var rolling: [Bool] { rolls.map(\.active) }
+
+    // MARK: pressure roll
+
+    private func advanceRoll(_ out: inout [OutMessage], _ q: Int, _ dtMs: Double) {
+        let roll = preset.quadrants[q].roll
+        guard heldPerQuad[q] > 0, roll.enabled else { rolls[q].active = false; return }
+        rolls[q].heldMs += dtMs
+        let pressure = sources[q].pressure
+        if !rolls[q].active {
+            guard rolls[q].heldMs >= Double(roll.holdMs), pressure >= roll.threshold else { return }
+            rolls[q].active = true
+            rolls[q].nextMs = 0
+        } else if pressure < roll.threshold - RollLimits.hysteresis {
+            rolls[q].active = false
+            return
+        }
+        rolls[q].nextMs -= dtMs
+        guard rolls[q].nextMs <= 0 else { return }
+        let interval = roll.division.intervalMs(preset.tempo)
+        rolls[q].nextMs = max(rolls[q].nextMs + interval, interval / 2)   // a late tick never bunches repeats
+        let vel = roll.followPressure
+            ? clamp(Int((pressure * 127).rounded()), RollLimits.minVelocity, 127) : max(rolls[q].strikeVelocity, 1)
+        retrigger(&out, q, vel)
+    }
+
+    /// Plays the quadrant's sounding notes again (off, then on), leaving the held-note bookkeeping as it is.
+    private func retrigger(_ out: inout [OutMessage], _ q: Int, _ vel: Int) {
+        var seen = Set<NoteKey>()
+        for held in active.values where held.quadrant == q && held.channel >= 1 {
+            let key = NoteKey(channel: held.channel, note: held.note)
+            guard seen.insert(key).inserted else { continue }
+            let ch = UInt8(held.channel - 1), note = UInt8(held.note)
+            out.append(OutMessage(channel: held.channel, bytes: [0x80 + ch, note, 0], quadrant: q, slot: nil, value: 0, isRoll: true))
+            out.append(OutMessage(channel: held.channel, bytes: [0x90 + ch, note, UInt8(vel)], quadrant: q, slot: nil, value: vel, isRoll: true))
+        }
+    }
 
     // MARK: preset changes
 
@@ -158,6 +203,7 @@ final class MappingEngine {
         outRefs.removeAll()
         smooth.removeAll()
         heldPerQuad = [0, 0, 0, 0]
+        rolls = Array(repeating: RollState(), count: 4)
         return out
     }
 
@@ -193,7 +239,9 @@ final class MappingEngine {
         let key = NoteKey(channel: ch, note: note)
         if active[key] != nil { noteOff(&out, ch, note) }   // a re-strike before the release: close the old one first
         sources[q].velocity = Double(vel) / 127
+        strikeCount[q] += 1
         if !sources[q].haveInitialRadius { sources[q].initialRadius = sources[q].radius }
+        if heldPerQuad[q] == 0 { rolls[q] = RollState(strikeVelocity: vel) }   // a fresh strike: its roll starts over
         heldPerQuad[q] += 1
         // velocity and initial-radius modulations land before the trig, so the hit already carries them (D7)
         evaluate(&out, q, [.velocity, .initialRadius])
@@ -222,6 +270,7 @@ final class MappingEngine {
         heldPerQuad[held.quadrant] -= 1
         if heldPerQuad[held.quadrant] <= 0 {
             heldPerQuad[held.quadrant] = 0
+            rolls[held.quadrant].active = false
             sources[held.quadrant].haveInitialRadius = false
             sources[held.quadrant].haveRelativeRadius = false
             release(&out, held.quadrant)
