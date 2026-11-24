@@ -58,6 +58,24 @@ enum PadBackup {
         return items.map { Int($0.number ?? 0) }
     }
 
+    /// The edit buffer and slots 1–4 in a new `native-<time>` folder; it becomes the restore point unless the edit
+    /// buffer already is a Native profile (restore goes back to the user's own preset).
+    /// - Returns: the folder
+    static func saveAll(edit: [Int], slots: [[Int]]) throws -> URL {
+        let folder = AppConstants.backupsFolder.appendingPathComponent("native-\(stamp())", isDirectory: true)
+        try save(edit, slot: 0, to: folder.appendingPathComponent("edit.json"))
+        for (i, slot) in slots.enumerated() { try save(slot, slot: i + 1, to: folder.appendingPathComponent("slot\(i + 1).json")) }
+        if !NativeProfile.isApplied(edit) { try folder.path.write(to: latestFile, atomically: true, encoding: .utf8) }
+        return folder
+    }
+
+    /// The newest backup that holds the user's own edit buffer.
+    static func latest() -> URL? {
+        (try? String(contentsOf: latestFile, encoding: .utf8)).map { URL(fileURLWithPath: $0.trimmingCharacters(in: .whitespacesAndNewlines)) }
+    }
+
+    private static var latestFile: URL { AppConstants.backupsFolder.appendingPathComponent("native-latest.txt") }
+
     /// A file-name-safe timestamp.
     static func stamp() -> String {
         ISO8601DateFormatter().string(from: Date()).replacingOccurrences(of: ":", with: "-")

@@ -127,3 +127,16 @@ edit buffer only, by live edits (0x21, hardware-verified), after a backup of the
 [folder] | capture <s> <file>`; restore defaults to the newest backup that is not itself a Native profile. Firmware
 and the MIDI Expander field are out of scope. Measurements: `research/analyze_capture.py`, results in
 docs/EXPRESSION_RESEARCH.md.
+
+**D19 — Expression layer and the Expression Lab (2026-11-24, user brief "Expressive Performance Engine").**
+`Sources/Expression/` is independent of every sound engine: `ExpressionInput` turns the Native profile's MIDI into
+per-quadrant conditioned streams (calibration floor/ceiling, dead zone, power curve, 1€ adaptive smoothing: 2 Hz at
+rest, β 5, 10 Hz derivative, so ±2 LSB hold jitter drops ~10× and a full step lands within 12 ms) and feeds a
+`GestureDetector` per quadrant. Gestures are features of the measured stream, not separate hardware events: STRIKE
+(note-on), PRESS (held ≥ 0.12 s with pressure ≥ 0.15), SLIDE/BEND (radial displacement ≥ 0.08 from where the finger
+settled, 30 ms after landing: the radius jumps on the first frame), SCRUB (also moving ≥ 0.8/s), ROLL (≥ 3 strikes
+< 0.13 s apart), CHOKE (soft landing < 0.25 that squeezes ≥ 0.45 within 90 ms), RELEASE (note-off, speed = pressure
+lost per second over the last 4 frames). SLIDE, BEND and SCRUB are one physical motion; the expression mode decides
+which reading it uses. All thresholds are per quadrant. The lab runs on the engine queue (no UI work there); the
+EXPRESSION tab reads a snapshot (`queue.sync`) only while shown. Pressure noise is measured as raw − processed so a
+deliberate swell is not counted. Calibration is in memory only until expression presets (stage 6) give it a file.

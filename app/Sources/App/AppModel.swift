@@ -3,7 +3,7 @@ import Foundation
 
 /// The two main tabs (user request 2026-11-24): set up each quadrant's response, or play. Both read the one engine.
 enum AppTab: String, CaseIterable {
-    case trigger = "TRIGGER", playing = "PLAYING"
+    case trigger = "TRIGGER", playing = "PLAYING", expression = "EXPRESSION"
 }
 
 /// The app's state for the window: the active software preset, the mapping rows, the live view, the pad and the
@@ -32,6 +32,12 @@ final class AppModel: ObservableObject {
         didSet { UserDefaults.standard.set(selectOnHit, forKey: AppConstants.DefaultsKey.selectOnHit) }
     }
     @Published var editing: RowID?
+    /// EXPRESSION tab (D19): the lab's live view, the quadrant it shows and every quadrant's calibration.
+    @Published private(set) var lab = LabSnapshot()
+    @Published var labQuadrant = 0
+    @Published var expression = Array(repeating: ExpressionInput.QuadrantSettings(), count: 4) {
+        didSet { engine.configureExpression(expression) }
+    }
     /// The pad slot a SWITCH asked for, until a read-back confirms it.
     @Published private(set) var slotRequest: Int?
 
@@ -71,7 +77,7 @@ final class AppModel: ObservableObject {
         if !sampler.problem.isEmpty { message = sampler.problem }
         engine = LiveEngine(preset: start.preset, catalog: catalog, output: MidiAndMacOutput(io: io, sampler: sampler))
         // the only place the pad's input is wired: set once here, never by a view, so tabs cannot add listeners
-        io.onChannelMessage = { [engine] bytes in engine.input(bytes) }
+        io.onTimedChannelMessage = { [engine] bytes, host in engine.input(bytes, arrival: HostClock.uptime(host)) }
         io.onSysex = { [weak self] bytes in
             link?.fromPad(bytes)
             Task { @MainActor in self?.padSysex(bytes) }
@@ -132,7 +138,11 @@ final class AppModel: ObservableObject {
         if selectOnHit, let q = (0..<4).max(by: { next.strikeAt[$0] < next.strikeAt[$1] }),
            next.strikeCount[q] != live.strikeCount[q] { selected = q }
         if a != b || live.isAnimating || next.isAnimating { live = next }
+        if tab == .expression { lab = engine.readLab() }
     }
+
+    /// RESET RANGE in the lab: min/max of the shown quadrant start again.
+    func resetLabRanges() { engine.resetLabRanges(labQuadrant) }
 
     // MARK: preset edits
 
@@ -337,6 +347,43 @@ final class AppModel: ObservableObject {
         readPad()
     }
 
+    /// LOAD NATIVE (D18): backs up the edit buffer and slots 1–4, then live-edits the Native Expression Profile into
+    /// the edit buffer (never a stored slot) and reads back. Needs a full read first.
+    func loadNativeProfile() {
+        guard let io, midi.padConnected else { say("BopPad not connected"); return }
+        guard let edit = pad.editBuffer, pad.slots.allSatisfy({ $0 != nil }) else {
+            readPad()
+            say("Reading the pad first: press LOAD NATIVE again when it is read")
+            return
+        }
+        let folder: URL
+        do { folder = try PadBackup.saveAll(edit: edit, slots: pad.slots.compactMap { $0 }) } catch {
+            say("Native profile not loaded: backup failed (\(error.localizedDescription))")
+            return
+        }
+        sendEdits(io, PadFields.diff(edit, NativeProfile.fields(edit)))
+        say("Native profile loaded into the edit buffer (backup \(folder.lastPathComponent)); reading back…")
+    }
+
+    /// RESTORE PAD: the edit buffer from the newest backup that is not a Native profile.
+    func restorePadEditBuffer() {
+        guard let io, midi.padConnected, let edit = pad.editBuffer else { readPad(); say("Read the pad first"); return }
+        guard let folder = PadBackup.latest(), let original = try? PadBackup.load(folder.appendingPathComponent("edit.json")) else {
+            say("No backup to restore")
+            return
+        }
+        sendEdits(io, PadFields.diff(edit, original))
+        say("Restored the edit buffer from \(folder.lastPathComponent); reading back…")
+    }
+
+    var nativeProfileLoaded: Bool { pad.editBuffer.map(NativeProfile.isApplied) ?? false }
+
+    private func sendEdits(_ io: MidiIO, _ changes: [(index: Int, value: Int)]) {
+        for c in changes { _ = io.sendToPad(PadSysex.editMessage(index: c.index, value: c.value)) }
+        pad.apply(changes)
+        readPad()
+    }
+
     /// SWITCH PAD SLOT: Program Change slot−1 (verified on the pad 2026-11-05: PC 0–3 = slots 1–4, any channel),
     /// then a read-back confirms the edit buffer now equals that slot. Nothing is written.
     func selectPadSlot(_ slot: Int) {
@@ -393,9 +440,11 @@ final class AppModel: ObservableObject {
     private func say(_ text: String) { message = text }
 
     /// Sets what the snapshot shows (no MIDI in snapshot mode).
-    func showDemo(status: MidiStatus, live demo: LiveSnapshot, message text: String, tab shown: AppTab) {
+    func showDemo(status: MidiStatus, live demo: LiveSnapshot, message text: String, tab shown: AppTab,
+                  lab demoLab: LabSnapshot = LabSnapshot()) {
         midi = status
         live = demo
+        lab = demoLab
         message = text
         tab = shown
     }

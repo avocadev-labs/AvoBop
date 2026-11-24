@@ -16,7 +16,7 @@ enum NativeTool {
         switch command {
         case "backup": return backup(session) == nil ? 1 : 0
         case "apply": return apply(session, source: args.count > 1 ? ModSource(rawValue: args[1]) : .pressure)
-        case "restore": return restore(session, folder: args.count > 1 ? URL(fileURLWithPath: args[1]) : latestBackup())
+        case "restore": return restore(session, folder: args.count > 1 ? URL(fileURLWithPath: args[1]) : PadBackup.latest())
         case "capture":
             guard args.count > 2, let seconds = Double(args[1]) else { break }
             return capture(session, seconds: seconds, to: URL(fileURLWithPath: args[2]))
@@ -36,14 +36,9 @@ enum NativeTool {
             print("FAIL the pad did not send all five presets")
             return nil
         }
-        let folder = AppConstants.backupsFolder.appendingPathComponent("native-\(PadBackup.stamp())", isDirectory: true)
+        let folder: URL
         do {
-            try PadBackup.save(edit, slot: 0, to: folder.appendingPathComponent("edit.json"))
-            for (i, slot) in pad.slots.enumerated() {
-                if let slot { try PadBackup.save(slot, slot: i + 1, to: folder.appendingPathComponent("slot\(i + 1).json")) }
-            }
-            // restore goes back to the user's own edit buffer, never to an earlier Native profile
-            if !NativeProfile.isApplied(edit) { try folder.path.write(to: latestFile, atomically: true, encoding: .utf8) }
+            folder = try PadBackup.saveAll(edit: edit, slots: pad.slots.compactMap { $0 })
         } catch {
             print("FAIL backup: \(error.localizedDescription)")
             return nil
@@ -132,13 +127,5 @@ enum NativeTool {
             print("\(MappingConstants.quadrantLetters[q]): " + GestureKind.allCases.map { "\($0.rawValue) \(c[$0] ?? 0)" }.joined(separator: " · "))
         }
         return 0
-    }
-
-    // MARK: latest backup
-
-    private static var latestFile: URL { AppConstants.backupsFolder.appendingPathComponent("native-latest.txt") }
-
-    private static func latestBackup() -> URL? {
-        (try? String(contentsOf: latestFile, encoding: .utf8)).map { URL(fileURLWithPath: $0.trimmingCharacters(in: .whitespacesAndNewlines)) }
     }
 }

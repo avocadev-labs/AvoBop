@@ -52,6 +52,8 @@ struct GestureEvent: Equatable {
     let kind: GestureKind
     let strength: Double
     let at: Double
+    /// Set by the lab (−1 = the detector's own quadrant).
+    var quadrant = -1
 }
 
 struct GestureDetector {

@@ -78,6 +78,8 @@ final class LiveEngine {
     private let output: LiveOutput
     private let lock = NSLock()
     private var snapshot = LiveSnapshot()
+    /// The Expression Lab's measurements (D19); read only while the EXPRESSION tab shows.
+    private var lab = ExpressionLab()
     private var ticker: DispatchSourceTimer?
     private var roll = PressureRoll(origin: LiveSnapshot.now())
     private var scheduled: [Scheduled] = []
@@ -113,8 +115,11 @@ final class LiveEngine {
     /// - Parameters:
     ///   - bytes: a complete channel message
     ///   - delay: seconds from now (0 = at once)
-    func input(_ bytes: [UInt8], after delay: Double = 0) {
+    ///   - arrival: the pad message's CoreMIDI arrival (systemUptime seconds); nil = now (the app's own gestures)
+    func input(_ bytes: [UInt8], after delay: Double = 0, arrival: Double? = nil) {
         let run = { [self] in
+            let now = LiveSnapshot.now()
+            lab.receive(bytes, arrivedAt: arrival ?? now, now: now)
             let routed = engine.route(bytes)
             if let q = routed.quadrant { followRoll(q, bytes) }   // a release unschedules before its note-off leaves
             deliver(routed.out)
@@ -151,6 +156,24 @@ final class LiveEngine {
             deliver(engine.allNotesOff())
             rollWake()
         }
+    }
+
+    /// The Expression Lab's view of the last seconds (waits for the engine queue: call at the view's refresh rate).
+    func readLab() -> LabSnapshot {
+        queue.sync {
+            let now = LiveSnapshot.now()
+            lab.refresh(at: now)
+            return lab.snapshot(at: now)
+        }
+    }
+
+    /// New per-quadrant calibration and gesture thresholds, applied from the next message.
+    func configureExpression(_ settings: [ExpressionInput.QuadrantSettings]) {
+        queue.async { [self] in lab.configure(settings) }
+    }
+
+    func resetLabRanges(_ q: Int) {
+        queue.async { [self] in lab.resetRanges(q) }
     }
 
     /// The latest snapshot, stamped with the current time.

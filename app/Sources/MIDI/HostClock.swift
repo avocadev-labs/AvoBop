@@ -20,4 +20,12 @@ enum HostClock {
     /// - Parameter host: a CoreMIDI / mach host time
     /// - Returns: the same moment in nanoseconds
     static func nanoseconds(_ host: UInt64) -> UInt64 { UInt64(Double(host) / ticksPerSecond * 1e9) }
+
+    /// - Parameter host: a CoreMIDI host time (0 = none)
+    /// - Returns: that moment on the systemUptime clock (now for 0)
+    static func uptime(_ host: UInt64) -> Double {
+        let now = ProcessInfo.processInfo.systemUptime
+        guard host > 0 else { return now }
+        return now - (Double(mach_absolute_time()) - Double(host)) / ticksPerSecond
+    }
 }

@@ -12,6 +12,7 @@ struct MainView: View {
             switch model.tab {
             case .trigger: TriggerTab(model: model)
             case .playing: PlayingTab(model: model)
+            case .expression: ExpressionTab(model: model)
             }
         }
         .background(Theme.window)

@@ -32,3 +32,10 @@ Consequences for the engine:
 Open (needs capture 2 with the protocol in EXPRESSION_PLAN.md): full velocity and pressure range per quadrant,
 radius linearity centre → rim, slide speed, roll rate limit (Strike Density), release slope vs lift speed,
 crosstalk with clean strikes, quadrant differences.
+
+## Capture 2 — 2026-11-24, 600 s (no playing)
+
+No note-on at all: quadrant A held one resting touch for the whole 10 minutes (left over from capture 1). As an
+unplanned static-load test: pressure stayed within 14–16 and radius within 60–63 (no drift), and frames came every
+**9.4 ms (106 Hz) with one quadrant touched vs 11.0 ms with two** in capture 1. Tentative: the scan slows with the
+number of touched quadrants; to confirm with deliberate playing.
