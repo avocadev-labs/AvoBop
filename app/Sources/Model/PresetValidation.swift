@@ -60,6 +60,8 @@ struct PresetValidator {
         p.id = readString(raw, "id", 64, "")
         p.destination = readString(raw, "destination", 128, "")
         p.hardwareSlot = readInt(raw, "hardwareSlot", 0, MappingConstants.hardwareSlots.upperBound, 0, "")
+        p.tempo = readNum(raw, "tempo", AppConstants.Roll.tempoRange.lowerBound, AppConstants.Roll.tempoRange.upperBound,
+                          AppConstants.Roll.bpm, "")
         return ValidationResult(ok: true, preset: p, errors: errors)
     }
 
@@ -176,7 +178,11 @@ struct PresetValidator {
             mods: readMods(target, raw["mods"], d.mods, at),
             label: readString(raw, "label", MappingConstants.labelLength, at),
             action: readAction(target, raw, at),
-            roll: raw["roll"]?.truthy ?? false)
+            roll: raw["roll"]?.truthy ?? false,
+            rollThreshold: readNum(raw, "rollThreshold", AppConstants.Roll.thresholdRange.lowerBound,
+                                   AppConstants.Roll.thresholdRange.upperBound, d.rollThreshold, at),
+            rollHoldMs: readInt(raw, "rollHoldMs", AppConstants.Roll.holdMsRange.lowerBound,
+                                AppConstants.Roll.holdMsRange.upperBound, d.rollHoldMs, at))
     }
 
     private mutating func readMods(_ target: TargetInfo, _ raw: JSON?, _ dflt: [ModSlot], _ at: String) -> [ModSlot] {

@@ -48,6 +48,8 @@ final class MappingEngine {
     var macros = Array(repeating: Macro(), count: MappingConstants.slotsPerQuadrant)
     private(set) var sources = Array(repeating: SourceValues(), count: 4)
     private(set) var heldPerQuad = [0, 0, 0, 0]
+    /// Strikes (claimed note-ons) per quadrant since start; roll repeats are not strikes.
+    private(set) var strikeCount = [0, 0, 0, 0]
     private var active: [NoteKey: Held] = [:]
     private var outRefs = InsertionOrdered<NoteKey, Int>()
     private var smooth = InsertionOrdered<SlotKey, Smooth>()
@@ -193,6 +195,7 @@ final class MappingEngine {
         let key = NoteKey(channel: ch, note: note)
         if active[key] != nil { noteOff(&out, ch, note) }   // a re-strike before the release: close the old one first
         sources[q].velocity = Double(vel) / 127
+        strikeCount[q] += 1
         if !sources[q].haveInitialRadius { sources[q].initialRadius = sources[q].radius }
         heldPerQuad[q] += 1
         // velocity and initial-radius modulations land before the trig, so the hit already carries them (D7)

@@ -14,6 +14,7 @@ extension Preset {
             ("id", .string(id)),
             ("destination", .string(destination)),
             ("hardwareSlot", num(hardwareSlot)),
+            ("tempo", .number(tempo)),
             ("profile", .object([("device", .string(TargetID.deviceName(target))),
                                  ("version", num(MappingConstants.profileVersion))])),
         ])
@@ -64,7 +65,15 @@ extension Quadrant {
             ("mods", .array(mods.map(\.json))),
             ("label", .string(label)),
             ("action", .string(action)),
-        ] + (roll ? [("roll", .bool(true))] : []))   // written only when on: files without a roll stay as they were
+        ] + rollFields)
+    }
+
+    /// Roll fields, each written only when it differs from the default: files without a roll stay as they were.
+    private var rollFields: [(key: String, value: JSON)] {
+        var out: [(key: String, value: JSON)] = roll ? [("roll", .bool(true))] : []
+        if rollThreshold != AppConstants.Roll.startPressure { out.append(("rollThreshold", .number(rollThreshold))) }
+        if rollHoldMs != Quadrant.defaultRollHoldMs { out.append(("rollHoldMs", num(rollHoldMs))) }
+        return out
     }
 }
 

@@ -1,9 +1,12 @@
 # AVO BOP app (macOS, SwiftUI)
 
-A standalone BopPad performance controller for the Analog Rytm MKII and the D-Thing (Moog DFAM). Three tabs:
-**BOPPAD** (the pad's four stored slots, what it sends now, the software preset library), **ANALOG RYTM** and
-**D-THING** (that device's presets, click = SWITCH; the round pad as it lies on the table; the mapping table). One row
-per mapping, in the play order C → D → A → B: the BopPad gesture with a live meter on the left, the device's track /
+A standalone BopPad performance controller for the Analog Rytm MKII and the D-Thing (Moog DFAM). Two tabs (D17)
+under one top bar (kit selector, tempo, SAVE, ports): **PLAYING** (opens by default; the four quadrants as large tiles
+laid out like the pad, sound name, flash on every strike, held pressure and ROLL on their own bar; click a tile to
+play it) and **TRIGGER** (the round pad as it lies on the table: click a quadrant or turn on *Select on hit*; the
+selected quadrant's live strike velocity, pressure and radius; SOUND = its trigger, auditioned on every change;
+RESPONSE = its pressure roll threshold and hold time with TEST TAP / TEST HOLD; its mapping rows). The pad's stored
+slots and the kit files are in TRIGGER › PAD & LIBRARY…. One row per mapping, in the play order C → D → A → B: the BopPad gesture with a live meter on the left, the device's track /
 section / parameter, the exact MIDI message and channel on the right. A row glows in its quadrant's colour when its
 message goes out (outlined only, value in parentheses, when no output is connected).
 
@@ -16,7 +19,8 @@ message goes out (outlined only, value in parentheses, when no output is connect
 | Build `build/AVO BOP.app` (no install) | `sh app/build.sh` (`--debug` for -Onone) |
 | Tests (fixtures, validation, BopPad SysEx, rows) | `sh app/test.sh` |
 | Check against the real pad (headless) | `"build/AVO BOP.app/Contents/MacOS/AVO BOP" --probe` |
-| Render the window to a PNG | `"build/AVO BOP.app/Contents/MacOS/AVO BOP" --snapshot app/docs/screenshot.png [rytm\|dthing\|boppad\|dt3]` |
+| Render the window to a PNG | `"build/AVO BOP.app/Contents/MacOS/AVO BOP" --snapshot app/docs/screenshot.png [playing\|trigger] [ar1…ar4\|dt1…dt3]` |
+| Strikes + tab switches, headless (PNGs into a folder) | `"build/AVO BOP.app/Contents/MacOS/AVO BOP" --selftest <folder>` |
 | Install | copy `build/AVO BOP.app` to `/Applications` (not done by any script) |
 
 swiftc + the Command Line Tools SDK (SwiftPM is broken on this machine); `app/sdk.sh` picks MacOSX26.5.sdk first
@@ -46,7 +50,7 @@ because the 27 SDK's SwiftUI macros need Xcode. Warnings are errors.
   buffer: quadrant channels, note filters and the CCs it reads come from what the pad sends (FOLLOW PAD).
   **WRITE TO PAD** sends live edits to the pad's edit buffer so it sends what the rows expect (MATCH PAD TO AVO;
   used pressure/radius sources the pad does not send yet get CC 20–23). Nothing is stored in a pad slot.
-  **SELECT** (BOPPAD tab) sends Program Change slot−1 and confirms by reading the pad back; **STORE…** asks first,
+  **SELECT** (TRIGGER › PAD & LIBRARY) sends Program Change slot−1 and confirms by reading the pad back; **STORE…** asks first,
   backs the old slot up to `~/Documents/AVO BOP/Backups`, then writes the slot (`22 20`, preset_num 1–4).
   A preset with `hardwareSlot` also SELECTs that slot when switched to (never a write).
 - **Device link** (`Link/`): the app answers the AVO BOP Max device on OSC 47480/47481 like the AVO BOP Link helper

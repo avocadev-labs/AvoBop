@@ -102,3 +102,16 @@ waiting voices) and hands other quadrants' repeats out again. WRITE TO PAD count
 Built-in AR 4 — Snare Roll = AR 1 with the roll on D (SD); AR 1–3 are unchanged. The Mac's sound (`Sound/DrumSampler`):
 the Rytm's INIT one-shots from the SamplePad 4 "Rytm Mono Short" set, played only for note-ons no MIDI output took, so
 it never doubles a connected Rytm.
+
+**D17 — Two tabs: TRIGGER and PLAYING (2026-11-24, user request).** The window is one compact top bar (tabs, kit =
+software preset, tempo, SAVE, ports) over exactly two tabs; PLAYING opens by default. Both tabs are pure views of the
+one AppModel/LiveEngine: the pad's input is wired once in AppModel.init, no view opens MIDI or sends on appear, so a
+tab switch never adds a listener or retriggers, and a held note or roll keeps going and ends on release from either
+tab (`--selftest` checks this, plus one note-on per strike). The engine counts strikes at the note-on (roll repeats
+and D-Thing action messages are not strikes); the snapshot carries the last strike's velocity (bright for 3 s, then
+dimmed), `rolling` and the repeats since the strike. The D16 constants become defaults: each quadrant may set its own
+`rollThreshold` (start pressure; stop = start − 0.13) and `rollHoldMs`, each written only when not the default, and a
+kit has a `tempo` (40–300, default 140) for its 1/16 grid. Older files load unchanged. The app's own gestures (TEST
+TAP / HOLD, AUDITION, the PLAYING tiles) are the byte stream the pad would send (`Engine/Gestures.swift`), so they
+take the pad's path and sound through the Rytm or the Mac sampler alike. The former BOPPAD page is a sheet (PAD &
+LIBRARY…); the device preset lists became the kit menu.

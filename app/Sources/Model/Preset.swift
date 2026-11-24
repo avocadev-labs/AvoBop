@@ -113,6 +113,12 @@ struct Quadrant: Equatable {
     var action = ""
     /// Pressure roll (D16): holding the pad with pressure repeats the hit on the tempo grid. Off = plain hits.
     var roll = false
+    /// Smoothed pressure 0–1 that starts this quadrant's roll (TRIGGER, user request 2026-11-24).
+    var rollThreshold = AppConstants.Roll.startPressure
+    /// How long a hit must stay held before pressure may roll, so a hard short tap stays one hit.
+    var rollHoldMs = Quadrant.defaultRollHoldMs
+
+    static let defaultRollHoldMs = Int((AppConstants.Roll.armSeconds * 1000).rounded())
 }
 
 /// An AVO BOP preset, version 3 (`*.avobop.json`). `id`, `destination` and `hardwareSlot` are optional additions
@@ -130,4 +136,6 @@ struct Preset: Equatable {
     var destination = ""
     /// The BopPad slot 1–4 this preset expects the pad on (selected by Program Change on SWITCH); 0 = leave the pad.
     var hardwareSlot = 0
+    /// BPM of the kit's roll grid (the PLAYING top bar); files without one keep the D16 tempo.
+    var tempo = AppConstants.Roll.bpm
 }

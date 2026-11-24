@@ -18,6 +18,7 @@ enum AppConstants {
         /// The file of the last preset, before preset ids (read once, so an older install starts where it was).
         static let lastPreset = "lastPresetPath"
         static let lastPresetId = "lastPresetId"
+        static let selectOnHit = "selectOnHit"
     }
 
     /// Selecting the pad's stored slots (Program Change 0–3; measured 2026-11-05 on firmware 3.0.3: channels 1 and 16
@@ -44,6 +45,12 @@ enum AppConstants {
         static let velocityFadeSeconds = 0.6
         static let rescanSeconds = 2.0         // MIDI ports are re-found this often besides setup notifications
         static let probeTimeoutSeconds = 4.0
+        static let strikeFlashSeconds = 0.18   // a quadrant flashes this long on a strike or roll repeat
+        static let rollFlashLevel = 0.4        // a roll repeat flashes at this fraction of a strike
+        static let strikeReadSeconds = 3.0     // the last strike velocity reads as current this long, then dims
+        static let auditionGapSeconds = 0.15   // edits audition at most this often
+        static let tapSeconds = 0.06           // a simulated TAP: strike, pressure spike, release
+        static let holdSeconds = 1.4           // a simulated HOLD: strike, pressure ramp, release
     }
 
     /// Pressure roll (D16). The app has no clock of its own, so the roll grid runs at this tempo from app start.
@@ -62,6 +69,19 @@ enum AppConstants {
         static let maxVelocity = 127
         /// A repeat is decided this early and sent with its exact time (wake-up timers ran up to 15 ms late).
         static let lookaheadSeconds = 0.025
+        /// What TRIGGER (per quadrant) and the top bar (per kit) may set; a quadrant's stop level keeps the
+        /// default gap below its start level.
+        static let thresholdRange = 0.05...0.95
+        static let holdMsRange = 40...600
+        static let tempoRange = 40.0...300.0
+        static let hysteresis = startPressure - stopPressure
+    }
+
+    /// The hits the app plays itself (auditions, TEST TAP / HOLD, the PLAYING tiles).
+    enum Audition {
+        static let velocity = 100
+        static let holdVelocity = 90
+        static let holdPressure = 0.85
     }
 
     /// The Mac's own drum sound: plays a hit when no MIDI output took it (no Rytm connected), so the pad is
@@ -86,6 +106,6 @@ enum AppConstants {
 
     enum Window {
         static let width = 1220.0
-        static let height = 640.0
+        static let height = 760.0
     }
 }

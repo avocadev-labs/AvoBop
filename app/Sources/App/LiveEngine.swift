@@ -7,11 +7,21 @@ struct RowFlash: Equatable {
     let delivered: Bool
 }
 
-/// What the live view shows: source values per quadrant, held state, hit times and row flashes.
+/// What both tabs show: source values per quadrant, held state, strikes, rolls and row flashes. One snapshot from
+/// one engine, so TRIGGER and PLAYING always agree.
 struct LiveSnapshot: Equatable {
     var sources = Array(repeating: SourceValues(), count: 4)
     var held = [false, false, false, false]
+    /// Last time a quadrant sounded (its strike or a roll repeat): drives the velocity fade and the flash.
     var hitAt = Array(repeating: -Double.infinity, count: 4)
+    /// Last strike only (never a roll repeat), its velocity 1–127, and how many strikes so far.
+    var strikeAt = Array(repeating: -Double.infinity, count: 4)
+    var strikeVelocity = [0, 0, 0, 0]
+    var strikeCount = [0, 0, 0, 0]
+    /// The pressure roll is repeating now.
+    var rolling = [false, false, false, false]
+    /// Roll repeats since the quadrant's last strike (0 = that strike stayed one hit).
+    var rollRepeats = [0, 0, 0, 0]
     var flashes: [RowID: RowFlash] = [:]
     /// The clock the snapshot was read at (seconds since boot).
     var time = 0.0
@@ -31,10 +41,22 @@ struct LiveSnapshot: Equatable {
         return clamp(1 - (time - f.at) / AppConstants.Timing.flashSeconds, 0, 1)
     }
 
+    /// Glow 0–1 of a quadrant's flash: full on a strike, softer on a roll repeat so strikes stand out in a roll.
+    func strikeFlash(_ q: Int) -> Double {
+        let fade = { (at: Double) in clamp(1 - (time - at) / AppConstants.Timing.strikeFlashSeconds, 0, 1) }
+        return max(fade(strikeAt[q]), AppConstants.Timing.rollFlashLevel * fade(hitAt[q]))
+    }
+
+    /// True while the last strike velocity is fresh enough to read as current.
+    func strikeIsFresh(_ q: Int) -> Bool { time - strikeAt[q] < AppConstants.Timing.strikeReadSeconds }
+
     /// True while something is still fading (the view must keep refreshing).
     var isAnimating: Bool {
         flashes.values.contains { time - $0.at < AppConstants.Timing.flashSeconds }
-            || (0..<4).contains { !held[$0] && time - hitAt[$0] < AppConstants.Timing.velocityHoldSeconds + AppConstants.Timing.velocityFadeSeconds }
+            || (0..<4).contains { q in
+                held[q] || time - hitAt[q] < AppConstants.Timing.velocityHoldSeconds + AppConstants.Timing.velocityFadeSeconds
+                    || time - strikeAt[q] < AppConstants.Timing.strikeReadSeconds + 0.1
+            }
     }
 
     static func now() -> Double { ProcessInfo.processInfo.systemUptime }
@@ -69,6 +91,7 @@ final class LiveEngine {
     init(preset: Preset, catalog: ParamCatalog, output: LiveOutput) {
         engine = MappingEngine(preset: preset, catalog: catalog)
         self.output = output
+        roll.configure(from: preset)
         rollTimer = DispatchSource.makeTimerSource(flags: .strict, queue: queue)
         let t = DispatchSource.makeTimerSource(queue: queue)
         let interval = AppConstants.Timing.tickMs / 1000
@@ -85,20 +108,27 @@ final class LiveEngine {
         rollTimer.cancel()
     }
 
-    /// One channel message from the pad. Its hit goes out at once; the roll only follows it.
-    func input(_ bytes: [UInt8]) {
-        queue.async { [self] in
+    /// One channel message from the pad (or a gesture the app plays, which takes the very same path). Its hit goes
+    /// out at once; the roll only follows it.
+    /// - Parameters:
+    ///   - bytes: a complete channel message
+    ///   - delay: seconds from now (0 = at once)
+    func input(_ bytes: [UInt8], after delay: Double = 0) {
+        let run = { [self] in
             let routed = engine.route(bytes)
             if let q = routed.quadrant { followRoll(q, bytes) }   // a release unschedules before its note-off leaves
             deliver(routed.out)
             rollWake()
         }
+        if delay > 0 { queue.asyncAfter(deadline: .now() + delay, execute: run) } else { queue.async(execute: run) }
     }
 
-    /// An edited preset: applied without ending held notes. A quadrant whose roll was switched off stops rolling.
+    /// An edited preset: applied without ending held notes. A quadrant whose roll was switched off stops rolling;
+    /// new thresholds, hold times and tempo apply to the next wake.
     func update(_ preset: Preset) {
         queue.async { [self] in
             engine.update(preset)
+            roll.configure(from: preset)
             for q in 0..<4 where !rollsOn(q) { stopRoll(q) }
             rollWake()
         }
@@ -108,6 +138,7 @@ final class LiveEngine {
     func load(_ preset: Preset) {
         queue.async { [self] in
             stopAllRolls()
+            roll.configure(from: preset)
             deliver(engine.load(preset))
             rollWake()
         }
@@ -177,6 +208,8 @@ final class LiveEngine {
             scheduled.append(Scheduled(quadrant: hit.quadrant, at: hit.at, messages: messages))
             deliver(messages, at: hit.at)
         }
+        let rolling = (0..<4).map(roll.isRolling)
+        lock.withLock { snapshot.rolling = rolling }
         guard let next = roll.nextWake(after: now) else { rollTimer.schedule(deadline: .distantFuture); return }
         rollTimer.schedule(deadline: .now() + max(0, next - now), leeway: .microseconds(200))
     }
@@ -211,6 +244,8 @@ final class LiveEngine {
         output.play(track: engine.preset.quadrants[q].instrument, velocity: Int(m.bytes[2]), at: at)
     }
 
+    /// Sends messages and records what the tabs show. Only roll repeats carry a time (`at`); strikes are counted
+    /// by the engine at their note-on, so a D-Thing action's extra messages never count twice.
     private func deliver(_ out: [OutMessage], at: Double? = nil) {
         let now = LiveSnapshot.now(), shown = at ?? now
         var flashes: [RowID: RowFlash] = [:]
@@ -222,11 +257,19 @@ final class LiveEngine {
             if isHit { hits.append(q) }
             if m.slot != nil || isHit { flashes[RowID(quadrant: q, slot: m.slot)] = RowFlash(at: shown, value: m.value, delivered: delivered) }
         }
-        let sources = engine.sources, held = engine.heldPerQuad.map { $0 > 0 }
+        let sources = engine.sources, held = engine.heldPerQuad.map { $0 > 0 }, strikes = engine.strikeCount
         lock.withLock {
             snapshot.sources = sources
             snapshot.held = held
             for q in hits { snapshot.hitAt[q] = shown }
+            for q in 0..<4 where strikes[q] != snapshot.strikeCount[q] {
+                snapshot.strikeAt[q] = now
+                snapshot.hitAt[q] = now
+                snapshot.strikeVelocity[q] = Int((sources[q].velocity * 127).rounded())
+                snapshot.strikeCount[q] = strikes[q]
+                snapshot.rollRepeats[q] = 0
+            }
+            if at != nil { for q in Set(hits) { snapshot.rollRepeats[q] += 1 } }
             snapshot.flashes.merge(flashes) { $1 }
         }
     }

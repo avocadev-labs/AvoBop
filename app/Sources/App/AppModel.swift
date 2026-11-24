@@ -1,12 +1,9 @@
 import Combine
 import Foundation
 
-/// The three main tabs (user request 2026-11-05).
+/// The two main tabs (user request 2026-11-24): set up each quadrant's response, or play. Both read the one engine.
 enum AppTab: String, CaseIterable {
-    case boppad = "BOPPAD", rytm = "ANALOG RYTM", dthing = "D-THING"
-
-    /// The device tab of a target.
-    static func of(_ target: TargetID) -> AppTab { target == .rytm ? .rytm : .dthing }
+    case trigger = "TRIGGER", playing = "PLAYING"
 }
 
 /// The app's state for the window: the active software preset, the mapping rows, the live view, the pad and the
@@ -27,10 +24,14 @@ final class AppModel: ObservableObject {
     @Published private(set) var message = ""
     @Published private(set) var entries: [PresetEntry] = []
     @Published private(set) var activeId = ""
-    @Published var tab = AppTab.rytm
+    @Published var tab = AppTab.playing
+    /// The quadrant TRIGGER edits (UI only, never saved, never affects playing).
+    @Published var selected = 0
+    /// TRIGGER: striking a quadrant on the pad selects it.
+    @Published var selectOnHit = UserDefaults.standard.bool(forKey: AppConstants.DefaultsKey.selectOnHit) {
+        didSet { UserDefaults.standard.set(selectOnHit, forKey: AppConstants.DefaultsKey.selectOnHit) }
+    }
     @Published var editing: RowID?
-    /// The quadrant whose trigger editor is open from the round pad.
-    @Published var padEditing: Int?
     /// The pad slot a SWITCH asked for, until a read-back confirms it.
     @Published private(set) var slotRequest: Int?
 
@@ -41,12 +42,14 @@ final class AppModel: ObservableObject {
     private var following = false
     private var writePending = false
     private var sessionEdits: [String: Preset] = [:]
+    private var lastAudition = -Double.infinity
 
     /// - Parameters:
     ///   - catalog: parameter databases
     ///   - io: CoreMIDI, nil for the snapshot demo (no ports opened)
     ///   - link: the Max device's link, nil when the AVO BOP Link helper serves it (or in the snapshot demo)
-    init(catalog: ParamCatalog, io: MidiIO?, link: DeviceLink? = nil) {
+    ///   - output: without `io`, where the engine's output goes (the self-test records it); nil = silent
+    init(catalog: ParamCatalog, io: MidiIO?, link: DeviceLink? = nil, output: LiveOutput? = nil) {
         self.catalog = catalog
         self.io = io
         self.link = link
@@ -58,15 +61,16 @@ final class AppModel: ObservableObject {
         preset = start.preset
         entries = all
         activeId = start.id
-        tab = AppTab.of(start.target)
+        selected = start.preset.selected
         message = "Active preset: \(start.name)"
-        guard let io else {   // the snapshot demo: no ports, no sound
-            engine = LiveEngine(preset: start.preset, catalog: catalog, output: SilentOutput())
+        guard let io else {   // the snapshot demo and the self-test: no ports, no sound
+            engine = LiveEngine(preset: start.preset, catalog: catalog, output: output ?? SilentOutput())
             return
         }
         let sampler = DrumSampler()
         if !sampler.problem.isEmpty { message = sampler.problem }
         engine = LiveEngine(preset: start.preset, catalog: catalog, output: MidiAndMacOutput(io: io, sampler: sampler))
+        // the only place the pad's input is wired: set once here, never by a view, so tabs cannot add listeners
         io.onChannelMessage = { [engine] bytes in engine.input(bytes) }
         io.onSysex = { [weak self] bytes in
             link?.fromPad(bytes)
@@ -120,10 +124,13 @@ final class AppModel: ObservableObject {
         timers = [refresh, rescan]
     }
 
-    private func refreshLive() {
+    /// Reads the engine's snapshot into `live` (both tabs draw from it). Internal so the self-test can pump it.
+    func refreshLive() {
         let next = engine.read()
         var a = next, b = live
         a.time = 0; b.time = 0
+        if selectOnHit, let q = (0..<4).max(by: { next.strikeAt[$0] < next.strikeAt[$1] }),
+           next.strikeCount[q] != live.strikeCount[q] { selected = q }
         if a != b || live.isAnimating || next.isAnimating { live = next }
     }
 
@@ -133,17 +140,50 @@ final class AppModel: ObservableObject {
         guard preset != old else { return }
         engine.update(preset)
         if preset.destination != old.destination || preset.target != old.target { io?.setOutput(outputRule) }
-        if !following { dirty = true }
+        if !following {
+            dirty = true
+            if tab == .trigger && soundChanged(old, selected) { audition(selected) }
+        }
     }
 
-    /// Adds a mapping row (to the quadrant of the row being edited, else A) and opens its editor.
+    /// True when an edit changed what the quadrant plays (not only how it responds).
+    private func soundChanged(_ old: Preset, _ q: Int) -> Bool {
+        let a = old.quadrants[q], b = preset.quadrants[q], routing = list.routing
+        let before = routing.triggerTarget(old, q), after = routing.triggerTarget(preset, q)
+        return a.instrument != b.instrument || a.action != b.action || before.channel != after.channel || before.note != after.note
+    }
+
+    // MARK: playing from the app
+
+    /// Plays a gesture on a quadrant through the engine, exactly as if the pad had sent it.
+    func play(_ gesture: Gesture, on q: Int) {
+        for m in GestureScript.messages(gesture, preset: preset, quadrant: q) { engine.input(m.bytes, after: m.delay) }
+    }
+
+    /// One short hit of the quadrant's sound, so an edit is heard (at most every `auditionGapSeconds`).
+    func audition(_ q: Int) {
+        let now = LiveSnapshot.now()
+        guard now - lastAudition >= AppConstants.Timing.auditionGapSeconds else { return }
+        lastAudition = now
+        play(.tap(velocity: AppConstants.Audition.velocity), on: q)
+    }
+
+    /// Selects the quadrant TRIGGER edits.
+    func select(_ q: Int) {
+        guard (0..<4).contains(q) else { return }
+        selected = q
+        closeEditor()
+    }
+
+    /// Adds a mapping row (to the selected quadrant when it has a free slot) and opens its editor; the selection
+    /// follows the row, since TRIGGER lists the selected quadrant's rows.
     func addMapping() {
-        guard let (p, id) = list.add(preset, preferred: editing?.quadrant ?? padEditing ?? 0) else {
+        guard let (p, id) = list.add(preset, preferred: selected) else {
             say("All 16 modulation slots are in use (4 per quadrant)")
             return
         }
         preset = p
-        padEditing = nil
+        selected = id.quadrant
         editing = id
     }
 
@@ -158,14 +198,11 @@ final class AppModel: ObservableObject {
         let (p, id) = list.move(preset, row, to: q)
         if id == row && q != row.quadrant { say("Quadrant \(MappingConstants.quadrantLetters[q]) has no free slot") }
         preset = p
-        if editing == row { editing = id }
+        if editing == row { editing = id; selected = id.quadrant }
     }
 
-    /// Closes whichever editor is open (a row's or the round pad's).
-    func closeEditor() {
-        editing = nil
-        padEditing = nil
-    }
+    /// Closes the open mapping-row editor.
+    func closeEditor() { editing = nil }
 
     // MARK: software presets
 
@@ -205,7 +242,6 @@ final class AppModel: ObservableObject {
         dirty = isDirty
         activeId = id
         closeEditor()
-        if tab != .boppad { tab = AppTab.of(next.target) }
         guard let io else { return }   // the snapshot demo leaves the user's defaults alone
         io.setOutput(outputRule)
         UserDefaults.standard.set(id, forKey: AppConstants.DefaultsKey.lastPresetId)

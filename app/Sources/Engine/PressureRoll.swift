@@ -48,7 +48,23 @@ struct PressureRoll {
         var raw = 0.0, from = 0.0, at = 0.0
     }
 
-    let settings: Settings
+    /// One quadrant's gesture rule (TRIGGER): the smoothed pressure that starts its roll, the lower one that pauses
+    /// it, and how long a hit must stay held first.
+    struct QuadrantRule: Equatable {
+        var startPressure: Double
+        var stopPressure: Double
+        var armSeconds: Double
+
+        /// A quadrant's rule from its threshold; the stop level keeps the default gap below it.
+        static func of(_ quadrant: Quadrant) -> QuadrantRule {
+            QuadrantRule(startPressure: quadrant.rollThreshold,
+                         stopPressure: max(0.01, quadrant.rollThreshold - AppConstants.Roll.hysteresis),
+                         armSeconds: Double(quadrant.rollHoldMs) / 1000)
+        }
+    }
+
+    private(set) var settings: Settings
+    private(set) var rules: [QuadrantRule]
     /// Grid origin: every repeat lands on origin + n·step, so rolls on different quadrants stay in time together.
     let origin: Double
     private(set) var phases = Array(repeating: Phase.idle, count: 4)
@@ -61,6 +77,15 @@ struct PressureRoll {
     init(origin: Double, settings: Settings = Settings()) {
         self.origin = origin
         self.settings = settings
+        rules = Array(repeating: QuadrantRule(startPressure: settings.startPressure, stopPressure: settings.stopPressure,
+                                              armSeconds: settings.armSeconds), count: 4)
+    }
+
+    /// Takes a kit's tempo and its quadrants' thresholds and hold times. Rolling quadrants keep going; a tempo
+    /// change applies from the next repeat.
+    mutating func configure(from preset: Preset) {
+        settings.bpm = preset.tempo
+        rules = preset.quadrants.map(QuadrantRule.of)
     }
 
     // MARK: input
@@ -90,13 +115,14 @@ struct PressureRoll {
     mutating func wake(at t: Double) -> [RollHit] {
         var hits: [RollHit] = []
         for q in 0..<4 {
-            if phases[q] == .held, t >= struckAt[q] + settings.armSeconds, smoothed(q, t) >= settings.startPressure {
+            let rule = rules[q]
+            if phases[q] == .held, t >= struckAt[q] + rule.armSeconds, smoothed(q, t) >= rule.startPressure {
                 phases[q] = .rolling(next: gridAfter(t))
             }
             guard case .rolling(let next) = phases[q], t >= next - settings.lookaheadSeconds - Self.earlyTolerance else { continue }
             let p = smoothed(q, next)   // the pressure as it will be at the grid line (the raw value held until then)
-            if p < settings.stopPressure { phases[q] = .held; continue }
-            hits.append(RollHit(quadrant: q, velocity: velocity(p), at: next))
+            if p < rule.stopPressure { phases[q] = .held; continue }
+            hits.append(RollHit(quadrant: q, velocity: velocity(p, stop: rule.stopPressure), at: next))
             phases[q] = .rolling(next: max(next + settings.stepSeconds, gridAfter(t)))
         }
         return hits
@@ -109,16 +135,19 @@ struct PressureRoll {
             case .idle: return nil
             case .rolling(let next): return next - settings.lookaheadSeconds
             case .held:
-                let armed = struckAt[q] + settings.armSeconds
-                guard let reach = timeToReach(q, settings.startPressure, after: t) else { return nil }
+                let armed = struckAt[q] + rules[q].armSeconds
+                guard let reach = timeToReach(q, rules[q].startPressure, after: t) else { return nil }
                 return max(armed, reach)
             }
         }.min()
     }
 
     /// Repeat velocity for a smoothed pressure: stop pressure → minVelocity, full pressure → maxVelocity.
-    func velocity(_ p: Double) -> Int {
-        let s = settings, x = clamp((p - s.stopPressure) / (1 - s.stopPressure), 0, 1)
+    /// - Parameters:
+    ///   - p: smoothed pressure 0–1
+    ///   - stop: the quadrant's stop pressure (nil = the default)
+    func velocity(_ p: Double, stop: Double? = nil) -> Int {
+        let s = settings, low = stop ?? s.stopPressure, x = clamp((p - low) / (1 - low), 0, 1)
         return Int((Double(s.minVelocity) + Double(s.maxVelocity - s.minVelocity) * x).rounded())
     }
 
