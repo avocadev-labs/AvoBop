@@ -115,3 +115,15 @@ kit has a `tempo` (40–300, default 140) for its 1/16 grid. Older files load un
 TAP / HOLD, AUDITION, the PLAYING tiles) are the byte stream the pad would send (`Engine/Gestures.swift`), so they
 take the pad's path and sound through the Rytm or the Mac sampler alike. The former BOPPAD page is a sheet (PAD &
 LIBRARY…); the device preset lists became the kit menu.
+
+**D18 — Native Expression Profile (2026-11-24, user request "AVO BOP Native Expression Profile").** The pad sends
+every sensor stream raw and AVO BOP does all interpretation, so expression modes switch in software, never by pad
+preset changes. Profile (`BopPad/NativeProfile.swift`, built on the pad's current fields so sensitivity, density,
+gain and unknown bytes stay): quadrant q on channel q+1, its note with linear velocity 1–127, CC 20–23 = pressure /
+radius / initial radius / relative radius (linear, unity gain, 0–127), modline 6 = Pitch Bend from one chosen source
+(a channel has one Pitch Bend) to measure whether 14-bit output carries more than 7 bits of sensor. Written to the
+edit buffer only, by live edits (0x21, hardware-verified), after a backup of the edit buffer and slots 1–4 to
+`Backups/native-<time>/`; stored slots are never written. `AVO BOP --native backup | apply [source] | restore
+[folder] | capture <s> <file>`; restore defaults to the newest backup that is not itself a Native profile. Firmware
+and the MIDI Expander field are out of scope. Measurements: `research/analyze_capture.py`, results in
+docs/EXPRESSION_RESEARCH.md.

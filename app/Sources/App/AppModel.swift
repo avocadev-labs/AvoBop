@@ -365,11 +365,8 @@ final class AppModel: ObservableObject {
 
     /// Saves a slot's fields before it is overwritten (`~/Documents/AVO BOP/Backups/boppad-slot<n>-<time>.json`).
     private static func backup(_ fields: [Int], slot: Int) throws {
-        let folder = AppConstants.backupsFolder
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        let stamp = ISO8601DateFormatter().string(from: Date()).replacingOccurrences(of: ":", with: "-")
-        let json = JSON.object([("slot", .number(Double(slot))), ("fields", .array(fields.map { .number(Double($0)) }))])
-        try Data(json.serialized().utf8).write(to: folder.appendingPathComponent("boppad-slot\(slot)-\(stamp).json"))
+        let url = AppConstants.backupsFolder.appendingPathComponent("boppad-slot\(slot)-\(PadBackup.stamp()).json")
+        try PadBackup.save(fields, slot: slot, to: url)
     }
 
     private func padSysex(_ bytes: [UInt8]) {

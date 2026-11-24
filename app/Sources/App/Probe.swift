@@ -5,25 +5,15 @@ import Foundation
 enum Probe {
     /// - Returns: the exit status (0 = the pad answered with its edit buffer)
     static func run() -> Int32 {
-        let io = MidiIO(rule: .automatic(.rytm))
-        let lock = NSLock()
-        var pad = PadState()
-        io.onSysex = { bytes in lock.withLock { _ = pad.receive(bytes) } }
-        let status = io.status
+        let session = PadSession()
+        let status = session.io.status
         print("AVO BOP probe")
         print("BopPad in:  \(status.padIn ? "found" : "NOT FOUND")   out: \(status.padOut ? "found" : "NOT FOUND")")
         print("Output:     \(status.output ?? "none (no port named Rytm)") (automatic Rytm)")
         print("Ports:      \(status.destinations.map(\.name).joined(separator: ", "))")
         guard status.padConnected else { print("FAIL the BopPad is not connected"); return 1 }
 
-        lock.withLock { pad.requested() }
-        io.sendToPad(PadSysex.identityRequest)
-        io.sendToPad(PadSysex.requestPresets())
-        let deadline = Date().addingTimeInterval(AppConstants.Timing.probeTimeoutSeconds)
-        while Date() < deadline && lock.withLock({ pad.isReading || pad.firmware == nil }) {
-            RunLoop.current.run(until: Date().addingTimeInterval(0.05))
-        }
-        let result = lock.withLock { pad }
+        let result = session.read()
         print("Firmware:   \(result.firmware ?? "no identity reply")")
         guard let edit = result.editBuffer else { print("FAIL no preset dump within \(Int(AppConstants.Timing.probeTimeoutSeconds)) s"); return 1 }
         let name = PadFields.name(edit)

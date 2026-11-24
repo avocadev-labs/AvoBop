@@ -26,6 +26,7 @@ enum AppConstants {
     enum Pad {
         static let programChannel = 1
         static let programSettleSeconds = 0.3   // then the read-back that confirms the switch
+        static let editGapSeconds = 0.002       // between live edits of a long write (the Native profile)
     }
 
     /// The OSC link to the AVO BOP Max device (docs/LINK.md; same values as link/main.swift).

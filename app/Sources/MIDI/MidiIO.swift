@@ -45,6 +45,8 @@ struct MidiStatus: Equatable {
 final class MidiIO: @unchecked Sendable {
     /// A complete channel message from the BopPad.
     var onChannelMessage: (([UInt8]) -> Void)?
+    /// The same message with its packet's CoreMIDI host time (the driver's arrival stamp; 0 = none), for measuring.
+    var onTimedChannelMessage: (([UInt8], UInt64) -> Void)?
     /// A complete SysEx message (F0 … F7) from the BopPad.
     var onSysex: (([UInt8]) -> Void)?
     /// The ports changed.
@@ -173,7 +175,11 @@ final class MidiIO: @unchecked Sendable {
             var i = 0
             while i < words.count {
                 let type = words[i] >> 28, size = UMP.words(forType: type)
-                if type == 0x2 { onChannelMessage?(UMP.channelBytes(words[i])) }
+                if type == 0x2 {
+                    let bytes = UMP.channelBytes(words[i])
+                    onChannelMessage?(bytes)
+                    onTimedChannelMessage?(bytes, packet.pointee.timeStamp)
+                }
                 else if type == 0x3, i + 1 < words.count, let m = assembler.feed(words[i], words[i + 1]) { onSysex?(m) }
                 i += size
             }

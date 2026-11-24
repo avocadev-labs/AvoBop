@@ -2,12 +2,13 @@ import AppKit
 import SwiftUI
 
 /// Entry: `--probe` (headless pad check), `--snapshot <png> [playing|trigger] [<built-in id>]` (render the window),
-/// `--selftest <folder>` (strikes and tab switches, headless), else the app.
+/// `--native <command>` (Native Expression Profile, NativeTool), `--selftest <folder>` (strikes and tab switches, headless), else the app.
 @main
 enum AvoBopMain {
     static func main() {
         let args = CommandLine.arguments
         if args.contains("--probe") { exit(Probe.run()) }
+        if let i = args.firstIndex(of: "--native") { exit(NativeTool.run(Array(args[(i + 1)...]))) }
         guard let resources = Bundle.main.resourceURL, let catalog = try? ParamCatalog.load(from: resources) else {
             FileHandle.standardError.write(Data("AVO BOP: parameter databases missing from the app bundle\n".utf8))
             exit(1)

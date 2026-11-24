@@ -11,6 +11,7 @@ enum TestMain {
             ("validation", { check in try ValidationTests.run(check, repo: repo, catalog: try catalog(repo)) }),
             ("boppad", { check in try PadTests.run(check, repo: repo) }),
             ("pad match", { check in PadTests.runMatch(check, catalog: try catalog(repo)) }),
+            ("native profile", { check in NativeProfileTests.run(check) }),
             ("rows", { check in try RowTests.run(check, catalog: try catalog(repo)) }),
             ("devices", { check in try DeviceTests.run(check, catalog: try catalog(repo)) }),
             ("library", { check in try LibraryTests.run(check, repo: repo, catalog: try catalog(repo)) }),
