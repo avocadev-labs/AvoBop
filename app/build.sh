@@ -12,7 +12,7 @@ echo "using SDK $SDK"
 mkdir -p "$ROOT/build"
 BIN="$ROOT/build/avobop-app"
 swiftc $OPT $SWIFT_FLAGS -module-name AVOBOP \
-  -framework AppKit -framework SwiftUI -framework CoreMIDI \
+  -framework AppKit -framework SwiftUI -framework CoreMIDI -framework AVFoundation -framework AudioToolbox \
   $(find "$APP_SRC/Sources" -name '*.swift' | sort) -o "$BIN"
 
 APP="$ROOT/build/AVO BOP.app"

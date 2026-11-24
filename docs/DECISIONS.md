@@ -87,3 +87,18 @@ MAX / SUM / AVERAGE) with deterministic tie-breaks; CCs are deduplicated and rat
 could leave the joystick deflected (reset, CC/channel change, device off, preset load, tab switch) re-centres it.
 The Pad Instrument / Trigger / Note Live parameters belong to the Rytm / D-Thing presets and are left alone while the
 SYNTRX plays; the Mod 1–4 macros act on every device. AVO BOP now also plays D-Thing presets (D-THING tab).
+
+**D16 — Pressure roll and the Mac's own sound (2026-11-24, user request "pressure-controlled snare roll").** App only
+(`app/Sources/Engine/PressureRoll.swift`, `App/LiveEngine.swift`); `core.js`, the fixtures and the Max device are
+unchanged, and a quadrant's `roll: true` is written to the preset file only when on. A roll quadrant's hit goes out
+through MappingEngine at once as before; the roll adds repeats of the same trigger note (off then on, so every on has
+one off) when the note is still held 150 ms after the strike AND the smoothed pressure (40 ms one-pole) reaches 0.25.
+That arm time plus the smoothing keep a tap and a hard short strike (a pressure spike) to one hit. Repeats sit on a
+1/16 grid at 140 BPM counted from app start (the app has no clock yet; reuse Live's or the Rytm's later). Velocity
+follows the pressure (0.12 → 24, 1.0 → 127); pressure under 0.12 pauses the roll until it rises again. A strict
+dispatch timer ran up to 15 ms late under load, so each repeat is decided 25 ms ahead and sent with its exact time
+(CoreMIDI timestamp, AVAudioPlayerNode start time); a release unschedules what is pending (MIDIFlushOutput + stopping
+waiting voices) and hands other quadrants' repeats out again. WRITE TO PAD counts a roll as using pressure (CC 20).
+Built-in AR 4 — Snare Roll = AR 1 with the roll on D (SD); AR 1–3 are unchanged. The Mac's sound (`Sound/DrumSampler`):
+the Rytm's INIT one-shots from the SamplePad 4 "Rytm Mono Short" set, played only for note-ons no MIDI output took, so
+it never doubles a connected Rytm.

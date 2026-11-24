@@ -25,8 +25,8 @@ enum DeviceTests {
     private static func builtIns(_ check: Check, _ catalog: ParamCatalog) {
         check.eq(MappingConstants.performanceOrder.map { MappingConstants.quadrantLetters[$0] }, order, "performance order is C D A B")
         let all = BuiltInPresets.all(catalog)
-        check.eq(all.map(\.id), BuiltInPresets.rytmIds + BuiltInPresets.dthingIds, "six built-ins with stable ids")
-        let expected = [["BD", "SD", "RS", "CP"], ["BT", "LT", "MT", "HT"], ["CH", "OH", "CY", "CB"],
+        check.eq(all.map(\.id), BuiltInPresets.rytmIds + BuiltInPresets.dthingIds, "seven built-ins with stable ids")
+        let expected = [["BD", "SD", "RS", "CP"], ["BT", "LT", "MT", "HT"], ["CH", "OH", "CY", "CB"], ["BD", "Snare Roll", "RS", "CP"],
                         ["Trigger", "Accent", "Reset", "Fill"], ["Step", "Run", "Stop", "Reset"],
                         ["Pitch", "Filter", "Decay", "Modulation Amount"]]
         for (p, names) in zip(all, expected) { check.eq(self.names(p, catalog), names, "\(p.name): C D A B = \(names)") }
@@ -35,7 +35,8 @@ enum DeviceTests {
             check.eq(res.errors, [], "\(p.id) is a valid preset")
             check.eq(res.preset, p, "\(p.id) survives a JSON round trip")
         }
-        let dt3 = all[5], target = TargetInfo.of(.dthing, catalog)
+        let target = TargetInfo.of(.dthing, catalog)
+        guard let dt3 = all.first(where: { $0.id == "dt3" }) else { check.ok(false, "D-THING 3 exists"); return }
         check.ok(dt3.quadrants.allSatisfy { target.action($0.action)?.isAvailable == false }, "D-THING 3 functions are all unavailable")
         check.ok(target.actions.filter { !$0.isAvailable }.allSatisfy { $0.reason != nil && $0.suggest != nil },
                  "every unavailable D-Thing function carries a reason and a suggestion")

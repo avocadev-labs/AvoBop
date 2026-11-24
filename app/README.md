@@ -57,16 +57,25 @@ because the 27 SDK's SwiftUI macros need Xcode. Warnings are errors.
 ## Layout
 
 ```
-Sources/App/      entry (--probe, --snapshot), AppModel, LiveEngine (engine queue), PresetStore/Library, menu bar
+Sources/App/      entry (--probe, --snapshot), AppModel, LiveEngine (engine queue) + LiveOutput, PresetStore/Library, menu bar
 Sources/Model/    Preset types, JSON, validation (+ v1 migration), defaults, parameter catalog
-Sources/Engine/   MappingEngine (core.js runtime), Routing (channels, encodings), Shaping (value chain)
+Sources/Engine/   MappingEngine (core.js runtime), Routing (channels, encodings), Shaping (value chain), PressureRoll (D16)
 Sources/Mapping/  rows and row edits
 Sources/Link/     OSC link to the Max device (DeviceLink, OSC encoding + SysEx fragments)
 Sources/BopPad/   SysEx (7-in-8 packing, dumps, live edits), fields, FOLLOW/WRITE matching, pad state
-Sources/MIDI/     CoreMIDI ports, UMP helpers
+Sources/MIDI/     CoreMIDI ports, UMP helpers, HostClock (timestamps)
+Sources/Sound/    DrumSampler: the Mac's own drum sound (AVAudioEngine)
 Sources/UI/       SwiftUI views (BopPad Editor palette, Lato): tabs, round pad, mapping table, row editor
 tests/            assert-based runner (no XCTest), run by test.sh
 ```
+
+## Pressure roll and the Mac's sound (D16)
+
+- **PRESSURE ROLL** (trigger row editor, Rytm presets; built-in **AR 4 — Snare Roll** has it on D = SD): a tap or a
+  hard short hit plays one hit; hit, keep the hand on the pad and press = 1/16 repeats at 140 BPM, pressure sets their
+  level; lift = stop at once. Needs the pad to send pressure: WRITE TO PAD (CC 20). Tunables: `AppConstants.Roll`.
+- **Mac sound**: with no MIDI output connected, every hit plays on the Mac from the Rytm's INIT one-shots
+  (`AppConstants.Sound.folder`); with the Rytm connected it stays silent. A missing folder shows in the status line.
 
 ## Known limits
 

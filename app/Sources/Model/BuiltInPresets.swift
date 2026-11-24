@@ -7,17 +7,19 @@ enum BuiltInPresets {
         var label = ""
         var action = ""
         var mods: [ModSlot] = []
+        var roll = false
     }
 
     /// The trigger note sent on a Rytm track's own channel (C4: the sound at its own pitch).
     static let rytmTrackNote = 60
-    static let rytmIds = ["ar1", "ar2", "ar3"]
+    static let rytmIds = ["ar1", "ar2", "ar3", "ar4"]
     static let dthingIds = ["dt1", "dt2", "dt3"]
 
     /// Every built-in, Rytm first.
     static func all(_ catalog: ParamCatalog) -> [Preset] { rytm(catalog) + dthing(catalog) }
 
-    /// AR 1–3: each quadrant plays one Rytm track; pressure and radius shape that track.
+    /// AR 1–3: each quadrant plays one Rytm track; pressure and radius shape that track. AR 4 = AR 1 with a pressure
+    /// roll on the snare (D, top left): there pressure sets the roll's dynamics instead of the decay.
     static func rytm(_ catalog: ParamCatalog) -> [Preset] {
         let target = TargetInfo.of(.rytm, catalog)
         func pad(_ track: String, _ pressure: String, _ radius: String) -> Pad {
@@ -33,7 +35,17 @@ enum BuiltInPresets {
                   ["BT", "LT", "MT", "HT"].map { pad($0, "filter.cutoff", "amp.decay") }),
             build(target, id: "ar3", name: "AR 3 — Drum Group 3",
                   ["CH", "OH", "CY", "CB"].map { pad($0, "amp.decay", "filter.cutoff") }),
+            build(target, id: "ar4", name: "AR 4 — Snare Roll", [
+                pad("BD", "filter.cutoff", "filter.resonance"), snareRoll(target),
+                pad("RS", "filter.resonance", "filter.cutoff"), pad("CP", "amp.reverbsend", "amp.delaysend"),
+            ]),
         ].map(rytmTriggers)
+    }
+
+    /// The SD pad of AR 4: a hit plays SD, held pressure rolls it, radius opens the filter.
+    private static func snareRoll(_ target: TargetInfo) -> Pad {
+        Pad(instrument: target.instruments.firstIndex(of: "SD") ?? 1, label: "Snare Roll",
+            mods: [PresetDefaults.slot(.radius, "filter.cutoff")], roll: true)
     }
 
     /// D-THING 1–3: the proposed layouts. Functions the DFAM has no MIDI path to keep their action id, so the UI
@@ -62,6 +74,7 @@ enum BuiltInPresets {
             p.quadrants[q].instrument = pad.instrument
             p.quadrants[q].label = pad.label
             p.quadrants[q].action = pad.action
+            p.quadrants[q].roll = pad.roll
             p.quadrants[q].mods = (0..<MappingConstants.slotsPerQuadrant).map { $0 < pad.mods.count ? pad.mods[$0] : PresetDefaults.slot() }
         }
         p.selected = MappingConstants.performanceOrder[0]

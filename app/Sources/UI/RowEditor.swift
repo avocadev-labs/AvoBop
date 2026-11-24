@@ -83,6 +83,10 @@ struct RowEditor: View {
                 value: $model.preset.global.trackChannels[quadrant.instrument], in: 0...16)
         Text("Sends note \(trigger.note) on \(RowLabels.channel(trigger.channel)) (Rytm MIDI CONFIG › CHANNELS must match).")
             .font(.caption).foregroundStyle(.secondary)
+        Toggle("Pressure roll", isOn: binding(\.roll))
+        Text("Hit, keep the hand on the pad and press: 1/16 repeats at \(Int(AppConstants.Roll.bpm)) BPM, pressure sets "
+             + "their level; lift to stop. A tap or a hard short hit stays one hit. Needs pressure from the pad (WRITE TO PAD).")
+            .font(.caption).foregroundStyle(.secondary)
     }
 
     // MARK: modulation

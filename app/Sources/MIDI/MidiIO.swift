@@ -103,19 +103,28 @@ final class MidiIO: @unchecked Sendable {
     }
 
     /// Sends channel messages (several may be concatenated) to the output. No-op without an output.
+    /// - Parameters:
+    ///   - bytes: the wire bytes
+    ///   - at: when CoreMIDI delivers them (systemUptime seconds); nil = now
     /// - Returns: true when an output took them
     @discardableResult
-    func send(_ bytes: [UInt8]) -> Bool {
+    func send(_ bytes: [UInt8], at: Double? = nil) -> Bool {
         guard let dest = lock.withLock({ output }) else { return false }
-        return MidiIO.sendWords(outPort, dest, UMP.channelWords(bytes))
+        return MidiIO.sendWords(outPort, dest, UMP.channelWords(bytes), time: at.map(HostClock.hostTime) ?? 0)
     }
 
-    private static func sendWords(_ port: MIDIPortRef, _ dest: MIDIEndpointRef, _ words: [UInt32]) -> Bool {
+    /// Unschedules everything sent with a future time that has not left yet (a released roll's next repeat).
+    func flushScheduled() {
+        guard let dest = lock.withLock({ output }) else { return }
+        MIDIFlushOutput(dest)
+    }
+
+    private static func sendWords(_ port: MIDIPortRef, _ dest: MIDIEndpointRef, _ words: [UInt32], time: MIDITimeStamp = 0) -> Bool {
         var words = words
         guard !words.isEmpty else { return false }
         var list = MIDIEventList()
         let packet = MIDIEventListInit(&list, ._1_0)
-        _ = MIDIEventListAdd(&list, MemoryLayout<MIDIEventList>.size, packet, 0, words.count, &words)
+        _ = MIDIEventListAdd(&list, MemoryLayout<MIDIEventList>.size, packet, time, words.count, &words)
         return MIDISendEventList(port, dest, &list) == noErr
     }
 

@@ -15,7 +15,7 @@ enum LibraryTests {
         try FileManager.default.copyItem(at: repo.appendingPathComponent("shared/presets/Default.avobop.json"),
                                          to: folder.appendingPathComponent("Default.avobop.json"))
         let entries = library.entries()
-        check.eq(entries.count, 7, "a saved built-in replaces it; a file without id is added")
+        check.eq(entries.count, 8, "a saved built-in replaces it; a file without id is added")
         check.eq(entries[0].preset.quadrants[2].mods[0].max, 90, "AR 1 comes from its saved file")
         check.eq([entries[0].builtIn, entries[0].url != nil], [true, true], "and is still listed as a built-in")
         check.eq(entries.last?.id, "file:Default.avobop.json", "a pre-D14 file is known by its file name")
@@ -23,7 +23,7 @@ enum LibraryTests {
         let (imported, file) = try library.importFile(folder.appendingPathComponent("Default.avobop.json"))
         check.eq(file.lastPathComponent, "Default 2.avobop.json", "import never replaces a file of the same name")
         check.ok(!imported.id.isEmpty, "an imported preset gets an id")
-        check.eq(library.entries().count, 8, "and joins the library")
+        check.eq(library.entries().count, 9, "and joins the library")
 
         var pad = PadState()
         var fields = Array(repeating: 0, count: PadSysex.fieldCount)

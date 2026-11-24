@@ -64,7 +64,7 @@ extension Quadrant {
             ("mods", .array(mods.map(\.json))),
             ("label", .string(label)),
             ("action", .string(action)),
-        ])
+        ] + (roll ? [("roll", .bool(true))] : []))   // written only when on: files without a roll stay as they were
     }
 }
 

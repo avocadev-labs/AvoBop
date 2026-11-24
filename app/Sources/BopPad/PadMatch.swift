@@ -14,9 +14,10 @@ enum PadMatch {
         return p
     }
 
-    /// Expression sources some enabled slot uses.
+    /// Expression sources some enabled slot uses; a pressure roll (D16) uses pressure.
     static func usedSources(_ preset: Preset) -> [ModSource] {
-        let used = Set(preset.quadrants.flatMap { $0.mods.filter(\.enabled).map(\.source) })
+        var used = Set(preset.quadrants.flatMap { $0.mods.filter(\.enabled).map(\.source) })
+        if preset.target == .rytm && preset.quadrants.contains(where: \.roll) { used.insert(.pressure) }
         return InputProfile.sources.filter(used.contains)
     }
 

@@ -175,7 +175,8 @@ struct PresetValidator {
                                    d.chromaticNote, at),
             mods: readMods(target, raw["mods"], d.mods, at),
             label: readString(raw, "label", MappingConstants.labelLength, at),
-            action: readAction(target, raw, at))
+            action: readAction(target, raw, at),
+            roll: raw["roll"]?.truthy ?? false)
     }
 
     private mutating func readMods(_ target: TargetInfo, _ raw: JSON?, _ dflt: [ModSlot], _ at: String) -> [ModSlot] {

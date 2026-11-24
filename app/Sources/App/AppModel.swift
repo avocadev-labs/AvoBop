@@ -60,8 +60,13 @@ final class AppModel: ObservableObject {
         activeId = start.id
         tab = AppTab.of(start.target)
         message = "Active preset: \(start.name)"
-        engine = LiveEngine(preset: start.preset, catalog: catalog) { bytes in io?.send(bytes) ?? false }
-        guard let io else { return }
+        guard let io else {   // the snapshot demo: no ports, no sound
+            engine = LiveEngine(preset: start.preset, catalog: catalog, output: SilentOutput())
+            return
+        }
+        let sampler = DrumSampler()
+        if !sampler.problem.isEmpty { message = sampler.problem }
+        engine = LiveEngine(preset: start.preset, catalog: catalog, output: MidiAndMacOutput(io: io, sampler: sampler))
         io.onChannelMessage = { [engine] bytes in engine.input(bytes) }
         io.onSysex = { [weak self] bytes in
             link?.fromPad(bytes)

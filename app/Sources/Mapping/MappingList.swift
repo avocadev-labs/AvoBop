@@ -27,7 +27,7 @@ struct MappingList {
         }
         guard preset.target == .dthing, let action = info.action(quad.action) else {
             let name = quad.label.isEmpty ? (quad.triggerMode == .chromatic ? "chromatic" : "trig") : quad.label
-            return row(track, name, "note \(t.note)", t.channel)
+            return row(track, name, "note \(t.note)" + (quad.roll ? " + roll" : ""), t.channel)
         }
         let name = quad.label.isEmpty ? action.name : quad.label, notes = info.notes
         switch action.kind {

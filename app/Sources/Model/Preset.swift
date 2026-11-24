@@ -111,6 +111,8 @@ struct Quadrant: Equatable {
     var label = ""
     /// D-Thing: the id of the hit's action in dthing_params.json `actions`; "" = play the step (trigger).
     var action = ""
+    /// Pressure roll (D16): holding the pad with pressure repeats the hit on the tempo grid. Off = plain hits.
+    var roll = false
 }
 
 /// An AVO BOP preset, version 3 (`*.avobop.json`). `id`, `destination` and `hardwareSlot` are optional additions
