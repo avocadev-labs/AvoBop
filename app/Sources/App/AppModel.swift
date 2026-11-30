@@ -3,7 +3,7 @@ import Foundation
 
 /// The two main tabs (user request 2026-11-24): set up each quadrant's response, or play. Both read the one engine.
 enum AppTab: String, CaseIterable {
-    case trigger = "TRIGGER", playing = "PLAYING", expression = "EXPRESSION"
+    case trigger = "TRIGGER", playing = "PLAYING", expression = "EXPRESSION", sound = "SOUND"
 }
 
 /// The app's state for the window: the active software preset, the mapping rows, the live view, the pad and the
@@ -15,6 +15,8 @@ final class AppModel: ObservableObject {
     let list: MappingList
     let store: PresetStore
     let library: PresetLibrary
+    /// SOUND tab (D20): did each strike come back as sound on an audio input?
+    let sound: SoundDetector
 
     @Published var preset: Preset { didSet { presetChanged(from: oldValue) } }
     @Published private(set) var dirty = false
@@ -69,6 +71,7 @@ final class AppModel: ObservableObject {
         activeId = start.id
         selected = start.preset.selected
         message = "Active preset: \(start.name)"
+        sound = SoundDetector(autostart: io != nil)
         guard let io else {   // the snapshot demo and the self-test: no ports, no sound
             engine = LiveEngine(preset: start.preset, catalog: catalog, output: output ?? SilentOutput())
             return
@@ -139,6 +142,7 @@ final class AppModel: ObservableObject {
            next.strikeCount[q] != live.strikeCount[q] { selected = q }
         if a != b || live.isAnimating || next.isAnimating { live = next }
         if tab == .expression { lab = engine.readLab() }
+        sound.refresh(next)
     }
 
     /// RESET RANGE in the lab: min/max of the shown quadrant start again.

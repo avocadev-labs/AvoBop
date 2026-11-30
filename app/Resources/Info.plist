@@ -30,6 +30,8 @@
 	<string>NSApplication</string>
 	<key>NSHumanReadableCopyright</key>
 	<string>BopPad → Analog Rytm MKII mapper.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>The SOUND tab listens to an audio input to check that every pad strike came back as sound.</string>
 	<key>LSUIElement</key>
 	<true/>
 </dict>

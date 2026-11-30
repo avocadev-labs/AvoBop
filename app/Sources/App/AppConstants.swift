@@ -19,6 +19,11 @@ enum AppConstants {
         static let lastPreset = "lastPresetPath"
         static let lastPresetId = "lastPresetId"
         static let selectOnHit = "selectOnHit"
+        static let soundListening = "soundListening"
+        static let soundDevice = "soundDeviceUID"
+        static let soundChannel = "soundChannel"
+        static let soundThreshold = "soundThresholdDb"
+        static let soundWindow = "soundWindowMs"
     }
 
     /// Selecting the pad's stored slots (Program Change 0–3; measured 2026-11-05 on firmware 3.0.3: channels 1 and 16
@@ -103,6 +108,22 @@ enum AppConstants {
         static let bufferFrames: UInt32 = 128
         /// Gain = (velocity / 127) ^ this: a light tap is clearly quieter than a hard one.
         static let velocityCurve = 1.5
+    }
+
+    /// The SOUND tab's detector (D20): did each strike come back as sound on an audio input?
+    enum SoundCheck {
+        /// Frames per level slice: 1.3 ms at 48 kHz, the timing resolution of a detected sound.
+        static let sliceFrames = 64
+        /// Largest callback the capture buffers take.
+        static let maxFrames = 8192
+        /// Slices kept between two UI reads (~5 s at 48 kHz) so a stalled window never grows the buffer.
+        static let keptFrames = 4000
+        /// Input still arriving after a strike's window closes (capture buffer + UI read period).
+        static let slackSeconds = 0.06
+        static let thresholdRange = -80.0 ... -6.0
+        static let windowMsRange = 50.0 ... 1000.0
+        /// The level meter's bottom (dBFS).
+        static let meterFloorDb = -80.0
     }
 
     enum Window {

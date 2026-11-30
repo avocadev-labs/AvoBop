@@ -13,6 +13,7 @@ struct MainView: View {
             case .trigger: TriggerTab(model: model)
             case .playing: PlayingTab(model: model)
             case .expression: ExpressionTab(model: model)
+            case .sound: SoundTab(model: model, sound: model.sound)
             }
         }
         .background(Theme.window)
@@ -51,9 +52,9 @@ struct TopBar: View {
         HStack(spacing: 0) {
             ForEach(AppTab.allCases, id: \.self) { tab in
                 Button { model.tab = tab } label: {
-                    Text(tab.rawValue).font(Theme.font(12, .bold)).tracking(1.5)
+                    Text(tab.rawValue).font(Theme.font(12, .bold)).tracking(1.5).fixedSize()
                         .foregroundStyle(model.tab == tab ? Theme.window : Theme.dim)
-                        .padding(.horizontal, 14).frame(height: 28)
+                        .padding(.horizontal, 12).frame(height: 28)
                         .background(model.tab == tab ? Theme.text : Theme.cell)
                         .contentShape(Rectangle())
                 }

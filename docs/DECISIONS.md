@@ -140,3 +140,19 @@ lost per second over the last 4 frames). SLIDE, BEND and SCRUB are one physical 
 which reading it uses. All thresholds are per quadrant. The lab runs on the engine queue (no UI work there); the
 EXPRESSION tab reads a snapshot (`queue.sync`) only while shown. Pressure noise is measured as raw − processed so a
 deliberate swell is not counted. Calibration is in memory only until expression presets (stage 6) give it a file.
+
+**D20 — SOUND tab: did each strike come back as sound? (2026-11-30, user request "SOUND AUDIO detector").**
+The app listens to one audio input (the Rytm's return on the interface; any CoreAudio input, one channel or the
+loudest of all) through an input-only AUHAL (`Sound/AudioInput.swift`), so the Mac drum sampler's output is never
+touched. The audio thread only cuts 64-frame slices (1.3 ms at 48 kHz) into peak values stamped on the engine clock
+(callback host time − device latency − safety offset). `Detect/SoundCheck.swift` (pure, `tests/SoundCheckTests.swift`):
+a sound starts when a slice reaches the threshold (default −45 dBFS) AND is ≥ 6 dB over an envelope that falls
+60 dB/s (so a retrigger over a ringing tail counts; 30 ms refractory); its peak is the loudest slice in the next
+20 ms. A strike (the engine's note-on send time, read from the live snapshot's strike count) is HEARD when a sound
+starts within −3 ms … +window (default 250 ms), latency = start − send; SILENT when the window plus 60 ms slack passes
+without one. Strikes and slices may arrive in any order (strikes are read at 30 Hz), so sounds are kept 2 s and
+matched in `evaluate`. One mono input cannot tell sources apart: a sound answers every strike whose window holds
+it; a sound no strike claims counts as a stray. Roll repeats are not checked (only strikes). Settings (LISTEN,
+input UID, channel, threshold, window) live in UserDefaults; recording needs Microphone access
+(NSMicrophoneUsageDescription). `--sound-probe [s] [device] [ch]` records headless; macOS hands a process without
+Microphone access exact zeros.

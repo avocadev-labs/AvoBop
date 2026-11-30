@@ -6,7 +6,9 @@ laid out like the pad, sound name, flash on every strike, held pressure and ROLL
 play it) and **TRIGGER** (the round pad as it lies on the table: click a quadrant or turn on *Select on hit*; the
 selected quadrant's live strike velocity, pressure and radius; SOUND = its trigger, auditioned on every change;
 RESPONSE = its pressure roll threshold and hold time with TEST TAP / TEST HOLD; its mapping rows). The pad's stored
-slots and the kit files are in TRIGGER › PAD & LIBRARY…. One row per mapping, in the play order C → D → A → B: the BopPad gesture with a live meter on the left, the device's track /
+slots and the kit files are in TRIGGER › PAD & LIBRARY…. **EXPRESSION** is the lab (D19); **SOUND** (D20) listens
+to an audio input (the Rytm's return) and shows per quadrant whether each strike came back as sound (SOUND / NO
+SOUND), its latency and peak, a tally, and the last strikes. One row per mapping, in the play order C → D → A → B: the BopPad gesture with a live meter on the left, the device's track /
 section / parameter, the exact MIDI message and channel on the right. A row glows in its quadrant's colour when its
 message goes out (outlined only, value in parentheses, when no output is connected).
 
@@ -21,6 +23,7 @@ message goes out (outlined only, value in parentheses, when no output is connect
 | Check against the real pad (headless) | `"build/AVO BOP.app/Contents/MacOS/AVO BOP" --probe` |
 | Render the window to a PNG | `"build/AVO BOP.app/Contents/MacOS/AVO BOP" --snapshot app/docs/screenshot.png [playing\|trigger] [ar1…ar4\|dt1…dt3]` |
 | Strikes + tab switches, headless (PNGs into a folder) | `"build/AVO BOP.app/Contents/MacOS/AVO BOP" --selftest <folder>` |
+| Record an input headless (levels, sounds) | `"build/AVO BOP.app/Contents/MacOS/AVO BOP" --sound-probe [seconds] [device name part] [channel]` |
 | Install | copy `build/AVO BOP.app` to `/Applications` (not done by any script) |
 
 swiftc + the Command Line Tools SDK (SwiftPM is broken on this machine); `app/sdk.sh` picks MacOSX26.5.sdk first

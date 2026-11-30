@@ -20,6 +20,7 @@ enum TestMain {
             ("link", { check in LinkTests.run(check) }),
             ("roll", { check in RollTests.run(check, catalog: try catalog(repo)) }),
             ("trigger", { check in try TriggerTests.run(check, catalog: try catalog(repo)) }),
+            ("sound check", { check in SoundCheckTests.run(check) }),
         ]
         var failed = false
         for (name, run) in suites {
