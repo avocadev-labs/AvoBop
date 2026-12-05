@@ -1,0 +1,21 @@
+{
+  "$schema": "https://raw.githubusercontent.com/dorefraim-dev/AvocadoSync/main/docs/avocado.schema.json",
+  "id": "avo-bop",
+  "name": "AVO BOP",
+  "type": "device",
+  "summary": "Max for Live performance device.",
+  "repository": "dorefraim-dev/AvoBop",
+  "platforms": ["macOS"],
+  "architectures": ["arm64"],
+  "tags": ["MIDI", "HARDWARE COMPANION"],
+  "components": [
+    { "kind": "m4l", "path": "AVO BOP", "destination": "$ABLETON_USER_LIBRARY/Presets/MIDI Effects/Max MIDI Effect" }
+  ],
+  "sync": [
+    { "name": "Presets", "path": "~/Documents/AVO BOP/Presets", "scope": "shared" }
+  ],
+  "build": {
+    "command": "python3 -W error m4l/build_device.py >/dev/null && rm -rf 'build/AVO BOP' && mkdir -p 'build/AVO BOP' && cp m4l/device/*.amxd m4l/device/avobop_*.js 'build/AVO BOP/'",
+    "products": ["build/AVO BOP"]
+  }
+}
