@@ -1,0 +1,177 @@
+{
+ "about": "Serendipity Synths D-Thing (DFAM Thing) MIDI destinations for AVO BOP's 'dthing' target. Sources: D-Thing manual (CC16/17/18, MIDI Mode step notes) and the fw 1.9 disassembly (band order, band 7 ignored by CC17/CC18) recorded in DThingController docs/CAPABILITIES.md. A 'band' value n goes out as CC value n*16. The CCs act only with the unit's Clock switch on MIDI; step notes only with its MIDI Mode menu item selected.",
+ "steps": [
+  "STEP 1",
+  "STEP 2",
+  "STEP 3",
+  "STEP 4",
+  "STEP 5",
+  "STEP 6",
+  "STEP 7",
+  "STEP 8"
+ ],
+ "stepNotes": [
+  60,
+  62,
+  64,
+  65,
+  67,
+  69,
+  70,
+  71
+ ],
+ "trackMachines": {},
+ "params": [
+  {
+   "id": "dthing.length",
+   "name": "Length",
+   "short": "LEN",
+   "category": "Sequencer",
+   "scope": "unit",
+   "encoding": {
+    "type": "band",
+    "cc": 16,
+    "step": 16
+   },
+   "range": [
+    0,
+    7
+   ],
+   "labels": [
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8"
+   ]
+  },
+  {
+   "id": "dthing.pattern",
+   "name": "Pattern",
+   "short": "PAT",
+   "category": "Sequencer",
+   "scope": "unit",
+   "encoding": {
+    "type": "band",
+    "cc": 17,
+    "step": 16
+   },
+   "range": [
+    0,
+    6
+   ],
+   "labels": [
+    "Normal",
+    "Reverse",
+    "Bounce",
+    "Odds & Evens",
+    "Shuffle",
+    "Random",
+    "Custom"
+   ]
+  },
+  {
+   "id": "dthing.clock",
+   "name": "Clock Mult",
+   "short": "CLK",
+   "category": "Sequencer",
+   "scope": "unit",
+   "encoding": {
+    "type": "band",
+    "cc": 18,
+    "step": 16
+   },
+   "range": [
+    0,
+    6
+   ],
+   "labels": [
+    "÷4",
+    "÷3",
+    "÷2",
+    "×1",
+    "×2",
+    "×3",
+    "×4"
+   ]
+  }
+ ],
+ "actionsAbout": "What a BopPad hit on a quadrant does on the D-Thing (AVO BOP 'action'). kind = the message AVO BOP sends: step = the quadrant's step note, next = the step after the last one AVO BOP played (1-8, AVO BOP counts), start/continue/stop = MIDI 0xFA/0xFB/0xFC, fill = CC17 pattern Random while held and Normal on release. No kind = the DFAM has no MIDI path to it: shown as unavailable with a suggested implementation. Sources: DThingController docs/CAPABILITIES.md (DOC + fw 1.9), DFAM patch bay = DFAM manual pp. 24-29.",
+ "actions": [
+  {
+   "id": "trigger",
+   "name": "Trigger",
+   "kind": "step",
+   "needs": "the D-Thing's MIDI Mode menu item selected"
+  },
+  {
+   "id": "accent",
+   "name": "Accent",
+   "kind": "step",
+   "needs": "the D-Thing's MIDI Mode menu item selected; the unit ignores MIDI velocity (fw), so turn this step's VELOCITY knob up on the DFAM"
+  },
+  {
+   "id": "step",
+   "name": "Step",
+   "kind": "next",
+   "needs": "the D-Thing's MIDI Mode menu item selected; AVO BOP counts steps 1-8 itself (the unit sends nothing back)"
+  },
+  {
+   "id": "run",
+   "name": "Run",
+   "kind": "start",
+   "needs": "the D-Thing's Clock switch on MIDI and a MIDI clock running (D-Thing Companion SYNC CLK, or Live MIDI Sync)"
+  },
+  {
+   "id": "continue",
+   "name": "Continue",
+   "kind": "continue",
+   "needs": "the D-Thing's Clock switch on MIDI and a MIDI clock running (D-Thing Companion SYNC CLK, or Live MIDI Sync)"
+  },
+  {
+   "id": "stop",
+   "name": "Stop",
+   "kind": "stop",
+   "needs": "the D-Thing's Clock switch on MIDI"
+  },
+  {
+   "id": "reset",
+   "name": "Reset",
+   "kind": "start",
+   "needs": "the D-Thing's Clock switch on MIDI and a MIDI clock running (D-Thing Companion SYNC CLK, or Live MIDI Sync); MIDI Start restarts from step 1 (DOC)"
+  },
+  {
+   "id": "fill",
+   "name": "Fill",
+   "kind": "fill",
+   "needs": "the D-Thing's Clock switch on MIDI; pattern Random while held, Normal on release"
+  },
+  {
+   "id": "pitch",
+   "name": "Pitch",
+   "reason": "The DFAM's pitch comes from its knobs and the VCO 1 CV / VCO 2 CV inputs; the D-Thing only advances and triggers steps.",
+   "suggest": "A MIDI-to-CV interface into the DFAM's VCO 1 CV (or VCO 2 CV) patch point, driven by this quadrant's pressure."
+  },
+  {
+   "id": "filter",
+   "name": "Filter",
+   "reason": "The DFAM's filter is analog (CUTOFF knob, VCF MOD input); no MIDI reaches it through the D-Thing.",
+   "suggest": "A MIDI-to-CV interface into the DFAM's VCF MOD patch point, driven by pressure."
+  },
+  {
+   "id": "decay",
+   "name": "Decay",
+   "reason": "The DFAM's decays are knobs with CV inputs (VCA DECAY, VCF DECAY, VCO DECAY); the D-Thing has no MIDI path to them.",
+   "suggest": "A MIDI-to-CV interface into VCA DECAY (or VCF DECAY), driven by radius."
+  },
+  {
+   "id": "modamount",
+   "name": "Modulation Amount",
+   "reason": "FM and envelope amounts are DFAM knobs; the D-Thing has no MIDI path to them.",
+   "suggest": "A MIDI-to-CV interface into the DFAM's 1→2 FM AMT patch point, driven by radius."
+  }
+ ]
+}

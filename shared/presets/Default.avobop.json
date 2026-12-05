@@ -1,0 +1,401 @@
+{
+ "format": "avobop.preset",
+ "version": 3,
+ "target": "rytm",
+ "name": "Default",
+ "selected": 0,
+ "global": {
+  "outputMode": "direct",
+  "autoChannel": 14,
+  "fxChannel": 13,
+  "perfChannel": 15,
+  "trackChannels": [
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   9,
+   10,
+   11,
+   12
+  ],
+  "normalTriggerChannel": "auto",
+  "chromaticChannel": "auto",
+  "input": {
+   "pressure": {
+    "type": "cc",
+    "cc": 20
+   },
+   "radius": {
+    "type": "cc",
+    "cc": 21
+   },
+   "initialRadius": {
+    "type": "cc",
+    "cc": 22
+   },
+   "relativeRadius": {
+    "type": "cc",
+    "cc": 23
+   },
+   "acceptChannelPressure": true,
+   "acceptPolyPressure": true
+  }
+ },
+ "instruments": [
+  {
+   "id": "BD",
+   "machine": ""
+  },
+  {
+   "id": "SD",
+   "machine": ""
+  },
+  {
+   "id": "RS",
+   "machine": ""
+  },
+  {
+   "id": "CP",
+   "machine": ""
+  },
+  {
+   "id": "BT",
+   "machine": ""
+  },
+  {
+   "id": "LT",
+   "machine": ""
+  },
+  {
+   "id": "MT",
+   "machine": ""
+  },
+  {
+   "id": "HT",
+   "machine": ""
+  },
+  {
+   "id": "CH",
+   "machine": ""
+  },
+  {
+   "id": "OH",
+   "machine": ""
+  },
+  {
+   "id": "CY",
+   "machine": ""
+  },
+  {
+   "id": "CB",
+   "machine": ""
+  }
+ ],
+ "quadrants": [
+  {
+   "id": "A",
+   "channel": 1,
+   "note": -1,
+   "instrument": 0,
+   "triggerMode": "normal",
+   "triggerNote": -1,
+   "chromaticNote": 36,
+   "mods": [
+    {
+     "enabled": true,
+     "source": "pressure",
+     "dest": "filter.cutoff",
+     "min": 0,
+     "max": 127,
+     "gain": 1,
+     "offset": 0,
+     "curve": "linear",
+     "invert": false,
+     "smoothing": 0,
+     "channel": 0,
+     "release": "hold",
+     "base": 64,
+     "original": null
+    },
+    {
+     "enabled": true,
+     "source": "radius",
+     "dest": "filter.resonance",
+     "min": 0,
+     "max": 127,
+     "gain": 1,
+     "offset": 0,
+     "curve": "linear",
+     "invert": false,
+     "smoothing": 0,
+     "channel": 0,
+     "release": "hold",
+     "base": 64,
+     "original": null
+    },
+    {
+     "enabled": true,
+     "source": "velocity",
+     "dest": "amp.decay",
+     "min": 0,
+     "max": 127,
+     "gain": 1,
+     "offset": 0,
+     "curve": "linear",
+     "invert": false,
+     "smoothing": 0,
+     "channel": 0,
+     "release": "hold",
+     "base": 64,
+     "original": null
+    },
+    {
+     "enabled": false,
+     "source": "off",
+     "dest": "",
+     "min": 0,
+     "max": 127,
+     "gain": 1,
+     "offset": 0,
+     "curve": "linear",
+     "invert": false,
+     "smoothing": 0,
+     "channel": 0,
+     "release": "hold",
+     "base": 64,
+     "original": null
+    }
+   ]
+  },
+  {
+   "id": "B",
+   "channel": 2,
+   "note": -1,
+   "instrument": 1,
+   "triggerMode": "normal",
+   "triggerNote": -1,
+   "chromaticNote": 36,
+   "mods": [
+    {
+     "enabled": true,
+     "source": "pressure",
+     "dest": "filter.cutoff",
+     "min": 0,
+     "max": 127,
+     "gain": 1,
+     "offset": 0,
+     "curve": "linear",
+     "invert": false,
+     "smoothing": 0,
+     "channel": 0,
+     "release": "hold",
+     "base": 64,
+     "original": null
+    },
+    {
+     "enabled": true,
+     "source": "radius",
+     "dest": "filter.resonance",
+     "min": 0,
+     "max": 127,
+     "gain": 1,
+     "offset": 0,
+     "curve": "linear",
+     "invert": false,
+     "smoothing": 0,
+     "channel": 0,
+     "release": "hold",
+     "base": 64,
+     "original": null
+    },
+    {
+     "enabled": true,
+     "source": "velocity",
+     "dest": "amp.decay",
+     "min": 0,
+     "max": 127,
+     "gain": 1,
+     "offset": 0,
+     "curve": "linear",
+     "invert": false,
+     "smoothing": 0,
+     "channel": 0,
+     "release": "hold",
+     "base": 64,
+     "original": null
+    },
+    {
+     "enabled": false,
+     "source": "off",
+     "dest": "",
+     "min": 0,
+     "max": 127,
+     "gain": 1,
+     "offset": 0,
+     "curve": "linear",
+     "invert": false,
+     "smoothing": 0,
+     "channel": 0,
+     "release": "hold",
+     "base": 64,
+     "original": null
+    }
+   ]
+  },
+  {
+   "id": "C",
+   "channel": 3,
+   "note": -1,
+   "instrument": 8,
+   "triggerMode": "normal",
+   "triggerNote": -1,
+   "chromaticNote": 36,
+   "mods": [
+    {
+     "enabled": true,
+     "source": "pressure",
+     "dest": "filter.cutoff",
+     "min": 0,
+     "max": 127,
+     "gain": 1,
+     "offset": 0,
+     "curve": "linear",
+     "invert": false,
+     "smoothing": 0,
+     "channel": 0,
+     "release": "hold",
+     "base": 64,
+     "original": null
+    },
+    {
+     "enabled": true,
+     "source": "radius",
+     "dest": "filter.resonance",
+     "min": 0,
+     "max": 127,
+     "gain": 1,
+     "offset": 0,
+     "curve": "linear",
+     "invert": false,
+     "smoothing": 0,
+     "channel": 0,
+     "release": "hold",
+     "base": 64,
+     "original": null
+    },
+    {
+     "enabled": true,
+     "source": "velocity",
+     "dest": "amp.decay",
+     "min": 0,
+     "max": 127,
+     "gain": 1,
+     "offset": 0,
+     "curve": "linear",
+     "invert": false,
+     "smoothing": 0,
+     "channel": 0,
+     "release": "hold",
+     "base": 64,
+     "original": null
+    },
+    {
+     "enabled": false,
+     "source": "off",
+     "dest": "",
+     "min": 0,
+     "max": 127,
+     "gain": 1,
+     "offset": 0,
+     "curve": "linear",
+     "invert": false,
+     "smoothing": 0,
+     "channel": 0,
+     "release": "hold",
+     "base": 64,
+     "original": null
+    }
+   ]
+  },
+  {
+   "id": "D",
+   "channel": 4,
+   "note": -1,
+   "instrument": 9,
+   "triggerMode": "normal",
+   "triggerNote": -1,
+   "chromaticNote": 36,
+   "mods": [
+    {
+     "enabled": true,
+     "source": "pressure",
+     "dest": "filter.cutoff",
+     "min": 0,
+     "max": 127,
+     "gain": 1,
+     "offset": 0,
+     "curve": "linear",
+     "invert": false,
+     "smoothing": 0,
+     "channel": 0,
+     "release": "hold",
+     "base": 64,
+     "original": null
+    },
+    {
+     "enabled": true,
+     "source": "radius",
+     "dest": "filter.resonance",
+     "min": 0,
+     "max": 127,
+     "gain": 1,
+     "offset": 0,
+     "curve": "linear",
+     "invert": false,
+     "smoothing": 0,
+     "channel": 0,
+     "release": "hold",
+     "base": 64,
+     "original": null
+    },
+    {
+     "enabled": true,
+     "source": "velocity",
+     "dest": "amp.decay",
+     "min": 0,
+     "max": 127,
+     "gain": 1,
+     "offset": 0,
+     "curve": "linear",
+     "invert": false,
+     "smoothing": 0,
+     "channel": 0,
+     "release": "hold",
+     "base": 64,
+     "original": null
+    },
+    {
+     "enabled": false,
+     "source": "off",
+     "dest": "",
+     "min": 0,
+     "max": 127,
+     "gain": 1,
+     "offset": 0,
+     "curve": "linear",
+     "invert": false,
+     "smoothing": 0,
+     "channel": 0,
+     "release": "hold",
+     "base": 64,
+     "original": null
+    }
+   ]
+  }
+ ]
+}
