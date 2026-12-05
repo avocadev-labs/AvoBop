@@ -1,0 +1,190 @@
+{
+ "about": "Behaviour fixtures shared by every AVO BOP implementation. Each case starts from defaultPreset(target) (target absent = rytm: quadrants A-D on channels 1-4 = BD, SD, CH, OH; dthing: steps 1-4 on the unit's channel 1, no modulation) patched with 'preset' (deep merge; objects keyed by index patch arrays), then runs the steps in order. A step is {in: bytes} (incoming MIDI), {select: q}, {assign: [q, instrument]} or {tick: ms}; 'out' lists every outgoing message's bytes in order. Status low nibble = channel - 1.",
+ "version": 3,
+ "cases": [
+  {
+   "name": "quadrant A (ch 1, BD): velocity modulation, then the trig on the AUTO channel",
+   "steps": [
+    {"in": [144, 36, 100], "out": [[176, 80, 100], [157, 0, 100]]},
+    {"in": [128, 36, 0], "out": [[141, 0, 0]]}
+   ]
+  },
+  {
+   "name": "note-on with velocity 0 is a note-off",
+   "steps": [
+    {"in": [144, 36, 100], "out": [[176, 80, 100], [157, 0, 100]]},
+    {"in": [144, 36, 0], "out": [[141, 0, 0]]}
+   ]
+  },
+  {
+   "name": "pressure and radius on quadrant A's channel reach BD's track channel; repeats are not resent",
+   "steps": [
+    {"in": [176, 20, 64], "out": [[176, 74, 64]]},
+    {"in": [176, 20, 64], "out": []},
+    {"in": [176, 21, 127], "out": [[176, 75, 127]]}
+   ]
+  },
+  {
+   "name": "four quadrants play their own instruments at the same time",
+   "steps": [
+    {"in": [144, 36, 90], "out": [[176, 80, 90], [157, 0, 90]]},
+    {"in": [145, 38, 90], "out": [[177, 80, 90], [157, 1, 90]]},
+    {"in": [146, 42, 80], "out": [[184, 80, 80], [157, 8, 80]]},
+    {"in": [179, 20, 50], "out": [[185, 74, 50]]},
+    {"in": [129, 38, 0], "out": [[141, 1, 0]]},
+    {"in": [128, 36, 0], "out": [[141, 0, 0]]},
+    {"in": [130, 42, 0], "out": [[141, 8, 0]]}
+   ]
+  },
+  {
+   "name": "selecting a quadrant for editing changes nothing that plays",
+   "steps": [
+    {"select": 3},
+    {"in": [144, 36, 100], "out": [[176, 80, 100], [157, 0, 100]]}
+   ]
+  },
+  {
+   "name": "reassigning a quadrant while a note is held: the held note ends on its old Rytm note, the rest follows the new instrument",
+   "steps": [
+    {"in": [144, 36, 90], "out": [[176, 80, 90], [157, 0, 90]]},
+    {"assign": [0, 1]},
+    {"in": [176, 20, 10], "out": [[177, 74, 10]]},
+    {"in": [128, 36, 0], "out": [[141, 0, 0]]},
+    {"in": [144, 36, 50], "out": [[177, 80, 50], [157, 1, 50]]}
+   ]
+  },
+  {
+   "name": "chromatic trigger: quadrant B (SD) note 40 on the AUTO channel",
+   "preset": {"quadrants": {"1": {"triggerMode": "chromatic", "chromaticNote": 40}}},
+   "steps": [
+    {"in": [145, 60, 127], "out": [[177, 80, 127], [157, 40, 127]]},
+    {"in": [129, 60, 0], "out": [[141, 40, 0]]}
+   ]
+  },
+  {
+   "name": "explicit normal trigger note instead of the instrument's own",
+   "preset": {"quadrants": {"0": {"triggerNote": 5}}},
+   "steps": [
+    {"in": [144, 36, 100], "out": [[176, 80, 100], [157, 5, 100]]}
+   ]
+  },
+  {
+   "name": "track channel OFF (user's BD): modulation is not sent, the trigger still is",
+   "preset": {"global": {"trackChannels": [0, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]}},
+   "steps": [
+    {"in": [144, 36, 100], "out": [[157, 0, 100]]},
+    {"in": [176, 20, 99], "out": []}
+   ]
+  },
+  {
+   "name": "normal trigger on the track channel instead of AUTO (quadrant A on RS)",
+   "preset": {"quadrants": {"0": {"instrument": 2}}, "global": {"normalTriggerChannel": "track"}},
+   "steps": [
+    {"in": [144, 36, 64], "out": [[178, 80, 64], [146, 2, 64]]}
+   ]
+  },
+  {
+   "name": "14-bit destinations: SY RAW DET as NRPN 1:4, LFO depth as CC 109 + 118",
+   "preset": {"instruments": {"0": {"machine": "SY RAW"}}, "quadrants": {"0": {"mods": {
+     "0": {"enabled": true, "source": "pressure", "dest": "synth.5", "min": 0, "max": 16383},
+     "1": {"enabled": true, "source": "radius", "dest": "lfo.depth", "min": 0, "max": 16383}}}}},
+   "steps": [
+    {"in": [176, 20, 127], "out": [[176, 99, 1, 176, 98, 4, 176, 6, 127, 176, 38, 127]]},
+    {"in": [176, 21, 0], "out": [[176, 109, 0, 176, 118, 0]]}
+   ]
+  },
+  {
+   "name": "release: return to a fixed base value after the note-off",
+   "preset": {"quadrants": {"0": {"mods": {"0": {"release": "base", "base": 20}}}}},
+   "steps": [
+    {"in": [144, 36, 100], "out": [[176, 80, 100], [157, 0, 100]]},
+    {"in": [176, 20, 100], "out": [[176, 74, 100]]},
+    {"in": [128, 36, 0], "out": [[141, 0, 0], [176, 74, 20]]}
+   ]
+  },
+  {
+   "name": "release 'original' with no known original value holds",
+   "preset": {"quadrants": {"0": {"mods": {"0": {"release": "original"}}}}},
+   "steps": [
+    {"in": [176, 20, 100], "out": [[176, 74, 100]]},
+    {"in": [144, 36, 100], "out": [[176, 80, 100], [157, 0, 100]]},
+    {"in": [128, 36, 0], "out": [[141, 0, 0]]}
+   ]
+  },
+  {
+   "name": "two quadrants on the same Rytm note: one note-off, after the last release",
+   "preset": {"quadrants": {"1": {"instrument": 0}}},
+   "steps": [
+    {"in": [144, 36, 100], "out": [[176, 80, 100], [157, 0, 100]]},
+    {"in": [145, 38, 80], "out": [[176, 80, 80], [157, 0, 80]]},
+    {"in": [128, 36, 0], "out": []},
+    {"in": [129, 38, 0], "out": [[141, 0, 0]]}
+   ]
+  },
+  {
+   "name": "orphan note-off and program change are dropped",
+   "steps": [
+    {"in": [128, 50, 0], "out": []},
+    {"in": [192, 5], "out": []}
+   ]
+  },
+  {
+   "name": "smoothing glides in 10 ms steps",
+   "preset": {"quadrants": {"0": {"mods": {"0": {"smoothing": 0.5}}}}},
+   "steps": [
+    {"in": [176, 20, 127], "out": [[176, 74, 127]]},
+    {"in": [176, 20, 0], "out": []},
+    {"tick": 10, "out": [[176, 74, 64]]},
+    {"tick": 10, "out": [[176, 74, 32]]}
+   ]
+  },
+  {
+   "name": "a channel no quadrant listens to is ignored",
+   "steps": [
+    {"in": [153, 36, 100], "out": []},
+    {"in": [147, 36, 100], "out": [[185, 80, 100], [157, 9, 100]]}
+   ]
+  },
+  {
+   "name": "quadrants sharing one channel are told apart by their note filter",
+   "preset": {"quadrants": {"0": {"note": 36}, "1": {"channel": 1, "note": 38}}},
+   "steps": [
+    {"in": [144, 38, 70], "out": [[177, 80, 70], [157, 1, 70]]},
+    {"in": [144, 36, 70], "out": [[176, 80, 70], [157, 0, 70]]}
+   ]
+  },
+  {
+   "name": "channel pressure counts as Pressure when the profile has no other use for it",
+   "steps": [
+    {"in": [208, 50], "out": [[176, 74, 50]]}
+   ]
+  },
+  {
+   "name": "D-Thing: quadrants A and B play steps 1 and 2 (MIDI Mode notes C and D) on the unit's channel, nothing else",
+   "target": "dthing",
+   "steps": [
+    {"in": [144, 36, 100], "out": [[144, 60, 100]]},
+    {"in": [128, 36, 0], "out": [[128, 60, 0]]},
+    {"in": [145, 40, 90], "out": [[144, 62, 90]]}
+   ]
+  },
+  {
+   "name": "D-Thing: Pressure on quadrant A drives Clock Mult as bands (CC18 = option x 16); repeats are not resent",
+   "target": "dthing",
+   "preset": {"quadrants": {"0": {"mods": {"0": {"enabled": true, "source": "pressure", "dest": "dthing.clock", "max": 6}}}}},
+   "steps": [
+    {"in": [176, 20, 127], "out": [[176, 18, 96]]},
+    {"in": [176, 20, 64], "out": [[176, 18, 48]]},
+    {"in": [176, 20, 65], "out": []}
+   ]
+  },
+  {
+   "name": "D-Thing: quadrant A reassigned to step 8 plays B",
+   "target": "dthing",
+   "steps": [
+    {"assign": [0, 7]},
+    {"in": [144, 36, 100], "out": [[144, 71, 100]]}
+   ]
+  }
+ ]
+}
