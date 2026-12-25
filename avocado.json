@@ -4,7 +4,7 @@
   "name": "AVO BOP",
   "type": "device",
   "summary": "Max for Live performance device.",
-  "repository": "dorefraim-dev/AvoBop",
+  "repository": "avocadev-labs/AvoBop",
   "platforms": ["macOS"],
   "architectures": ["arm64"],
   "tags": ["MIDI", "HARDWARE COMPANION"],
